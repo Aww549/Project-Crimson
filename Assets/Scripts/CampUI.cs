@@ -10,6 +10,7 @@ public class CampUI : MonoBehaviour
 {
     // === HIERARCHY: Main Panel ===
     [Header("Main Panel")]
+    [SerializeField] private Button StartRunButton;
     [SerializeField] private Button RosterButton;
     [SerializeField] private Button BackButton; // Assuming this is the exit button
     [SerializeField] private TextMeshProUGUI TotalScrap_Text;
@@ -48,6 +49,7 @@ public class CampUI : MonoBehaviour
     private void SetupButtonListeners()
     {
         // Navigation
+        if (StartRunButton != null) StartRunButton.onClick.AddListener(OnStartRun);
         if (RosterButton != null) RosterButton.onClick.AddListener(OnRosterButtonClick);
         if (BackButton != null) BackButton.onClick.AddListener(OnExitToMainMenu);
 
@@ -93,14 +95,19 @@ public class CampUI : MonoBehaviour
         }
     }
 
-    // --- Public Button Handlers ---
+    // --- Button Handlers ---
 
-    public void OnRosterButtonClick()
+    private void OnStartRun()
     {
-        SceneTransitionManager.Instance.LoadRosterScene();
+        SceneTransitionManager.Instance.LoadHighwayScene();
     }
 
-    public void OnExitToMainMenu()
+    private void OnRosterButtonClick()
+    {
+        SceneTransitionManager.Instance.OpenSanctuaryOverlay();
+    }
+
+    private void OnExitToMainMenu()
     {
         SceneManager.LoadScene("MainMenu");
     }
@@ -140,6 +147,7 @@ public class CampUI : MonoBehaviour
     private void OnDestroy()
     {
         // Clean up listeners
+        if (StartRunButton != null) StartRunButton.onClick.RemoveAllListeners();
         if (RosterButton != null) RosterButton.onClick.RemoveAllListeners();
         if (BackButton != null) BackButton.onClick.RemoveAllListeners();
         if (BuyDamage_Button != null) BuyDamage_Button.onClick.RemoveAllListeners();

@@ -14,6 +14,7 @@ public class SurvivorListItemUI : MonoBehaviour, IPointerClickHandler
 
     [Header("Front Panel")]
     [SerializeField] private TextMeshProUGUI survivorNameText;
+    [SerializeField] private TextMeshProUGUI statusBadgeText;
 
     [Header("Back Panel")]
     [SerializeField] private TextMeshProUGUI back_survivorNameText;
@@ -24,9 +25,24 @@ public class SurvivorListItemUI : MonoBehaviour, IPointerClickHandler
     public void Setup(Survivor survivor)
     {
         survivorNameText.text = survivor.survivorName;
+        statusBadgeText.text = BuildStatusText(survivor);
         back_survivorNameText.text = survivor.survivorName;
         back_traitsText.text = BuildTraitsText(survivor);
         ShowCurrentSide();
+    }
+
+    private static string BuildStatusText(Survivor survivor)
+    {
+        string color;
+        switch (survivor.status)
+        {
+            case SurvivorStatus.Recovering: color = "#FACC15"; break;
+            case SurvivorStatus.Downed: color = "#F87171"; break;
+            default: color = "#4ADE80"; break;
+        }
+
+        string text = $"<color={color}>{survivor.status.ToString().ToUpperInvariant()}</color>";
+        return survivor.isScarred ? text + "\n<color=#FB923C>SCARRED</color>" : text;
     }
 
     private static string BuildTraitsText(Survivor survivor)

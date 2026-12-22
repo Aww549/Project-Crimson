@@ -81,14 +81,14 @@ public class MainMenuStyler : MonoBehaviour
         titleRT.anchorMax = new Vector2(0.5f, 0.75f);
         titleRT.pivot = new Vector2(0.5f, 0.5f);
         titleRT.anchoredPosition = Vector2.zero;
-        titleRT.sizeDelta = new Vector2(1000, 0);
+        titleRT.sizeDelta = new Vector2(900, 0); // Fits the 1080-wide canvas on tall phones too.
 
         GameObject titleObject = new GameObject("TitleText");
         titleObject.transform.SetParent(titleContainer.transform, false);
         TextMeshProUGUI titleText = titleObject.AddComponent<TextMeshProUGUI>();
         titleText.text = "THE LAST MILE";
         titleText.font = titleFont;
-        titleText.fontSize = 140;
+        titleText.fontSize = 170;
         titleText.alignment = TextAlignmentOptions.Center;
         titleText.color = new Color32(226, 232, 240, 255);
         titleText.outlineColor = new Color32(220, 38, 38, 255);
@@ -100,7 +100,7 @@ public class MainMenuStyler : MonoBehaviour
         GameObject buttonContainer = new GameObject("ButtonContainer");
         buttonContainer.transform.SetParent(parentCanvas.transform, false);
         VerticalLayoutGroup layoutGroup = buttonContainer.AddComponent<VerticalLayoutGroup>();
-        layoutGroup.spacing = 20;
+        layoutGroup.spacing = 30;
         layoutGroup.childAlignment = TextAnchor.MiddleCenter;
 
         layoutGroup.padding = new RectOffset(10, 10, 10, 10);
@@ -112,7 +112,7 @@ public class MainMenuStyler : MonoBehaviour
         containerRT.anchorMax = new Vector2(0.5f, 0.5f);
         containerRT.pivot = new Vector2(0.5f, 0.5f);
         containerRT.anchoredPosition = new Vector2(0, -50);
-        containerRT.sizeDelta = new Vector2(400, 250);
+        containerRT.sizeDelta = new Vector2(640, 440);
 
         var buttonConfigs = new List<(string, UnityEngine.Events.UnityAction, MenuButtonAnimator.ButtonType)>
         {

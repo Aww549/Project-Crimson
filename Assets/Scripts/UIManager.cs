@@ -1,6 +1,6 @@
 using UnityEngine;
 using TMPro;
-using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
 {
@@ -12,13 +12,12 @@ public class UIManager : MonoBehaviour
 
     [Header("Game State UI")]
     public GameObject gameOverPanel;
-
-    [Header("Scene Management")]
-    public string mainMenuSceneName = "MainMenu";
+    public Button returnButton;
 
     void Start()
     {
         Time.timeScale = 1f;
+        if (returnButton != null) returnButton.onClick.AddListener(ReturnToSanctuary);
         if (gameOverPanel != null)
         {
             gameOverPanel.SetActive(false);
@@ -34,10 +33,10 @@ public class UIManager : MonoBehaviour
         Time.timeScale = 0f;
     }
 
-    public void GoToMainMenu()
+    private void ReturnToSanctuary()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene(mainMenuSceneName);
+        SceneTransitionManager.Instance.LoadCampScene();
     }
 
     /// <summary>

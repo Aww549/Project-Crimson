@@ -71,6 +71,8 @@ public class Spawner : MonoBehaviour
 
     void Update()
     {
+        if (playerTransform == null) return; // The player is destroyed on death.
+
         if (playerTransform.position.z > nextSpawnZ - spawnDistance)
         {
             SpawnRow();

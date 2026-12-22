@@ -25,6 +25,8 @@ public class RoadManager : MonoBehaviour
 
     void Update()
     {
+        if (playerTransform == null) return; // The player is destroyed on death.
+
         // This checks if the player has moved far enough to trigger the next tile move.
         // If the player's Z position is greater than the point where the first tile ends...
         if (playerTransform.position.z > spawnZ - (numberOfTiles * tileLength))

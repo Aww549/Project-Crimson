@@ -1,7 +1,10 @@
 using UnityEngine;
 
+[RequireComponent(typeof(Camera))]
 public class CameraFollow : MonoBehaviour
 {
+    private const float PORTRAIT_ASPECT = 9f / 16f;
+
     [Header("Target")]
     public Transform cameraTarget;
     public PlayerManager playerManager;
@@ -9,17 +12,27 @@ public class CameraFollow : MonoBehaviour
     [Header("Camera Settings")]
     public float followSmoothSpeed = 0.125f;
     public float zoomSmoothSpeed = 2.0f;
+    [Tooltip("Vertical field of view at 9:16.")]
+    public float portraitFieldOfView = 60f;
 
     [Header("Dynamic Offset")]
-    public Vector3 minOffset = new Vector3(0, 5, -8);
-    public Vector3 maxOffset = new Vector3(0, 10, -15);
+    public Vector3 minOffset = new Vector3(0, 10, -10);
+    public Vector3 maxOffset = new Vector3(0, 14, -14);
     public int survivorCountForMaxOffset = 20;
 
+    private Camera cam;
     private float currentZoomT = 0f;
+
+    void Awake()
+    {
+        cam = GetComponent<Camera>();
+    }
 
     // This is now called manually by the CameraManager.
     public void ManualUpdate()
     {
+        FitLanesToScreen();
+
         if (cameraTarget == null || playerManager == null)
         {
             return;
@@ -37,5 +50,18 @@ public class CameraFollow : MonoBehaviour
         transform.position = smoothedPosition;
 
         transform.LookAt(cameraTarget);
+    }
+
+    // On screens taller than 9:16, widen the vertical view so the road keeps the same width on screen.
+    private void FitLanesToScreen()
+    {
+        if (cam.aspect >= PORTRAIT_ASPECT)
+        {
+            cam.fieldOfView = portraitFieldOfView;
+            return;
+        }
+
+        float horizontal = Camera.VerticalToHorizontalFieldOfView(portraitFieldOfView, PORTRAIT_ASPECT);
+        cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(horizontal, cam.aspect);
     }
 }

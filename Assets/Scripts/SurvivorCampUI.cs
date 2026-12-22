@@ -1,9 +1,9 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Specialist roster screen.
+/// The read-only Specialist roster. Lives in the SanctuaryOverlay scene, which is
+/// loaded additively on top of SurvivorCamp.
 /// </summary>
 public class SurvivorCampUI : MonoBehaviour
 {
@@ -13,41 +13,37 @@ public class SurvivorCampUI : MonoBehaviour
     [Header("Roster")]
     [SerializeField] private Transform SurvivorRoster_Content;
     [SerializeField] private GameObject survivorListItemPrefab;
-
-    private readonly List<GameObject> spawnedRosterItems = new List<GameObject>();
+    [SerializeField] private GameObject emptyRosterMessage;
 
     void Start()
     {
-        if (BackToUpgradesButton != null) BackToUpgradesButton.onClick.AddListener(OnBackToCamp);
-        RefreshRoster();
+        BackToUpgradesButton.onClick.AddListener(OnClose);
+        BuildRoster();
     }
 
-    private void OnBackToCamp()
+    private void OnClose()
     {
-        gameObject.SetActive(false);
-        SceneTransitionManager.Instance.LoadCampScene();
+        BackToUpgradesButton.interactable = false;
+        SceneTransitionManager.Instance.CloseSanctuaryOverlay();
     }
 
-    private void RefreshRoster()
+    // Built once: the overlay is reloaded each time it opens.
+    private void BuildRoster()
     {
-        foreach (var item in spawnedRosterItems)
-        {
-            if (item != null) Destroy(item);
-        }
-        spawnedRosterItems.Clear();
-
         if (GameDataManager.Instance == null) return;
 
-        foreach (var survivor in GameDataManager.Instance.gameData.specialistRoster)
+        var roster = GameDataManager.Instance.gameData.specialistRoster;
+        emptyRosterMessage.SetActive(roster.Count == 0);
+
+        foreach (var survivor in roster)
         {
             GameObject itemGO = Instantiate(survivorListItemPrefab, SurvivorRoster_Content);
             itemGO.GetComponent<SurvivorListItemUI>().Setup(survivor);
-            spawnedRosterItems.Add(itemGO);
         }
     }
 
     private void OnDestroy()
     {
-        if (BackToUpgradesButton != null) BackToUpgradesButton.onClick.RemoveListener(OnBackToCamp);
+        if (BackToUpgradesButton != null) BackToUpgradesButton.onClick.RemoveListener(OnClose);
     }
 }

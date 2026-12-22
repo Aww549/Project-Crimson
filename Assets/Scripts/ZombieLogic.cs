@@ -65,7 +65,7 @@ public class ZombieLogic : MonoBehaviour
             else
             {
                 // If there's no shield, it's game over.
-                FindFirstObjectByType<UIManager>().GameOver();
+                FindAnyObjectByType<UIManager>().GameOver();
                 Destroy(other.gameObject);
             }
         }

@@ -10,7 +10,7 @@ public class SceneTransitionManager : MonoBehaviour
         {
             if (_instance == null)
             {
-                _instance = FindFirstObjectByType<SceneTransitionManager>();
+                _instance = FindAnyObjectByType<SceneTransitionManager>();
                 if (_instance == null)
                 {
                     GameObject go = new GameObject("SceneTransitionManager");
@@ -23,7 +23,8 @@ public class SceneTransitionManager : MonoBehaviour
     }
 
     public const string CAMP_SCENE = "SurvivorCamp";
-    public const string ROSTER_SCENE = "MissionUI";
+    public const string OVERLAY_SCENE = "SanctuaryOverlay";
+    public const string HIGHWAY_SCENE = "SampleScene";
 
     void Awake()
     {
@@ -36,9 +37,23 @@ public class SceneTransitionManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    public void LoadRosterScene()
+    /// <summary>Opens the roster on top of Sanctuary, which stays loaded underneath.</summary>
+    public void OpenSanctuaryOverlay()
     {
-        SceneManager.LoadScene(ROSTER_SCENE);
+        // Valid as soon as loading starts, so a double click cannot open it twice.
+        if (SceneManager.GetSceneByName(OVERLAY_SCENE).IsValid()) return;
+        SceneManager.LoadSceneAsync(OVERLAY_SCENE, LoadSceneMode.Additive);
+    }
+
+    public void CloseSanctuaryOverlay()
+    {
+        if (!SceneManager.GetSceneByName(OVERLAY_SCENE).isLoaded) return;
+        SceneManager.UnloadSceneAsync(OVERLAY_SCENE);
+    }
+
+    public void LoadHighwayScene()
+    {
+        SceneManager.LoadScene(HIGHWAY_SCENE);
     }
 
     public void LoadCampScene()
