@@ -102,9 +102,15 @@ public class PlayerManager : MonoBehaviour
         if (shieldCount > 0)
         {
             SetShields(shieldCount - 1);
+#if SWARM_SIM
+            SwarmTelemetry.ShieldBlocks++;
+#endif
             return;
         }
 
+#if SWARM_SIM
+        SwarmTelemetry.RecordHit(Mathf.Min(damage, CurrentHealth), damage >= CurrentHealth);
+#endif
         CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
         hitFlash.Flash(HURT_COLOR, HURT_FLASH_DURATION);
         if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);

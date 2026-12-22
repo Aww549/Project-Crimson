@@ -73,6 +73,9 @@ public class LaneStrike : MonoBehaviour
         GameObject impact = PoolManager.Instance.Spawn(impactPrefab, center, Quaternion.identity);
         impact.GetComponent<PooledEffect>().Play(new Vector3(laneWidth * LANE_FILL, IMPACT_HEIGHT, LENGTH));
 
+#if SWARM_SIM
+        SwarmTelemetry.NextHit = HitSource.Slam;
+#endif
         if (Mathf.Abs(squad.position.x - laneX) < laneWidth * 0.5f) PlayerManager.Instance.TakeHit(damage);
     }
 }

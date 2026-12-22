@@ -31,10 +31,14 @@ With `-File`, PowerShell cannot pass lists. For several profiles, run `& Tools\R
 `SwarmProfile` holds every number for Careful, Balanced, Greedy and Sloppy. `SwarmBot` drives and `SwarmPolicy` makes the Sanctuary choices.
 
 * **Ads on**, the same for every profile: 2x Scrap after every victory or extraction, never after a defeat, and a free Medevac for everyone Downed. This is the most any player could get from ads.
+* **Squad, the same for every profile:** Slot 2 is the first thing bought once two Ready Specialists of different classes could fill it and there is enough Scrap. A Medevac is always bought if nobody else is Ready.
 * **Farming:** after enough losses in a row, Careful and Balanced replay the last boss stage they cleared. Greedy and Sloppy play Endless. Everyone plays Endless until a boss has been cleared.
 * **Fixed gear** for the benchmarks is in `SwarmDriver`: Fresh, Stage 8 and Stage 15. The last two are estimates until a large batch shows what players really own by then.
 
 Bots show which stages and prices stand out. Their win rates are not real players' win rates.
+
+### What hurt the squad
+Each row of `runs_*.csv` splits the health lost by source (`lostShambler` to `lostHazard`), and names the last blow (`killedBy`), the deployed `classes` and the health when the boss arrived (`bossStartHp`, 0 if it never did). `bossLostZombies` is the part lost to zombies during the boss fight. Anything new that calls `PlayerManager.TakeHit` must set `SwarmTelemetry.NextHit` first, or the worker fails.
 
 ### Speed and accuracy
 Every frame is 1/60 of a second of game time, give or take 5% (`Time.captureDeltaTime`), and frames run as fast as the CPU allows. Firing, lane changes and contact all depend on frame length, so this plays like a 60 fps phone.

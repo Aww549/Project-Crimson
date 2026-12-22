@@ -77,6 +77,9 @@ public class SwarmPolicy
 
     private bool IsWorthSaving(Survivor specialist)
     {
+        // Nobody plays the next run alone if they can pay to avoid it, whatever their usual rule.
+        if (!data.specialistRoster.Exists(other => other.status == SurvivorStatus.Ready)) return true;
+
         switch (profile.medevac)
         {
             case MedevacRule.Everyone: return true;
@@ -121,11 +124,20 @@ public class SwarmPolicy
 
     private void Shop()
     {
+        // Before anything else, because comparing prices alone never shows what a second Specialist is worth.
+        if (data.squadSlots == 1 && CanFillSecondSlot()) BuySlot();
+
         while (true)
         {
             int choice = profile.choosesRandomly ? RandomPurchase() : BestPurchase();
             if (choice == SLOT ? !BuySlot() : choice >= UPGRADES.Length || !BuyUpgrade(choice)) return;
         }
+    }
+
+    // Only one of each class can deploy, so a second Specialist of the same class would not fill it.
+    private bool CanFillSecondSlot()
+    {
+        return data.specialistRoster.Where(s => s.status == SurvivorStatus.Ready).Select(s => s.archetypeName).Distinct().Count() >= 2;
     }
 
     private bool BuySlot()

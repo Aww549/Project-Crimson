@@ -5,16 +5,59 @@ using System.Globalization;
 using System.IO;
 using UnityEngine;
 
+/// <summary>Everything that can hurt the squad. Slam and Hazard are the bosses' own attacks.</summary>
+public enum HitSource { Unknown, Shambler, Runner, Heavy, Slam, Hazard }
+
 /// <summary>Counters that shipping scripts add to in a swarm build. Reset before every run.</summary>
 public static class SwarmTelemetry
 {
+    private static readonly int[] healthLost = new int[Enum.GetValues(typeof(HitSource)).Length];
+
     public static int VaultScrap;
     public static int Shots;
+    /// <summary>Hits that a shield absorbed. They cost no health, so they are not in HealthLost.</summary>
+    public static int ShieldBlocks;
+    /// <summary>Set by every attacker just before it calls TakeHit.</summary>
+    public static HitSource NextHit;
+    /// <summary>What landed the last blow, or Unknown if the squad survived.</summary>
+    public static HitSource KilledBy { get; private set; }
+    /// <summary>Health lost to zombies during a boss fight. Already part of HealthLost.</summary>
+    public static int BossZombieHealthLost { get; private set; }
 
     public static void Reset()
     {
         VaultScrap = 0;
         Shots = 0;
+        ShieldBlocks = 0;
+        NextHit = KilledBy = HitSource.Unknown;
+        BossZombieHealthLost = 0;
+        Array.Clear(healthLost, 0, healthLost.Length);
+    }
+
+    public static int HealthLost(HitSource source) => healthLost[(int)source];
+
+    public static HitSource SourceOf(ZombieArchetype archetype)
+    {
+        switch (archetype)
+        {
+            case ZombieArchetype.Shambler: return HitSource.Shambler;
+            case ZombieArchetype.Runner: return HitSource.Runner;
+            case ZombieArchetype.Heavy: return HitSource.Heavy;
+            default: throw new ArgumentOutOfRangeException(nameof(archetype));
+        }
+    }
+
+    /// <summary>Counts only the health really lost, so the sources of a defeat add up to the squad's full health.</summary>
+    public static void RecordHit(int lost, bool isFatal)
+    {
+        // An error fails the worker, so a new attacker cannot go uncounted unnoticed.
+        if (NextHit == HitSource.Unknown) Debug.LogError("Swarm: the squad was hit by something that did not set NextHit.");
+
+        healthLost[(int)NextHit] += lost;
+        bool isZombie = NextHit == HitSource.Shambler || NextHit == HitSource.Runner || NextHit == HitSource.Heavy;
+        if (isZombie && RunManager.Instance.IsBossFight) BossZombieHealthLost += lost;
+        if (isFatal) KilledBy = NextHit;
+        NextHit = HitSource.Unknown;
     }
 }
 

@@ -105,6 +105,9 @@ public class ZombieLogic : EnemyTarget
         // Reaching the squad is a leak, not a kill, so it earns nothing.
         Despawn();
         if (guardedRescue != null) guardedRescue.OnGuardLeaked();
+#if SWARM_SIM
+        SwarmTelemetry.NextHit = SwarmTelemetry.SourceOf(archetype);
+#endif
         player.TakeHit(contactDamage);
     }
 

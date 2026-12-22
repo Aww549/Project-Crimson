@@ -9,6 +9,8 @@ $invariant = [Globalization.CultureInfo]::InvariantCulture
 
 # What counts as an anomaly
 $MAX_LOSS_RATE = 0.4
+# Stages that lose more than this get a damage breakdown. Lower than an anomaly, to show trouble coming.
+$DAMAGE_LOSS_RATE = 0.25
 $MIN_BOSS_SECONDS = 15
 $MAX_BOSS_SECONDS = 60
 $MIN_UPGRADE_SHARE = 0.05
@@ -66,6 +68,16 @@ function Select-Rows($rows, [scriptblock]$filter) { , @(foreach ($row in $rows) 
 function Test-Win($row) { $row.outcome -eq 'Victory' -or $row.outcome -eq 'Extracted' }
 function Get-Wins($rows) { $wins = 0; foreach ($row in $rows) { if (Test-Win $row) { $wins++ } }; $wins }
 
+# Each campaign's earliest attempt, from attempts at one stage.
+function Get-FirstTries($rows) {
+    $first = @{}
+    foreach ($row in $rows) {
+        $key = "$($row.worker)/$($row.campaign)"
+        if (-not $first.ContainsKey($key) -or [int]$row.run -lt [int]$first[$key].run) { $first[$key] = $row }
+    }
+    , @($first.Values)
+}
+
 $report = New-Object Collections.Generic.List[string]
 function Add-Line($text = '') { $report.Add($text) }
 function Add-Table([string[]]$header, $rows) {
@@ -101,7 +113,8 @@ function Add-Stages($ad) {
         $group = $byStage[$stage]
         $wins = Get-Wins $group
         $won = Select-Rows $group { param($r) Test-Win $r }
-        $reached = (Group-Rows $group { param($r) "$($r.worker)/$($r.campaign)" }).Count
+        $firstTries = Get-FirstTries $group
+        $reached = $firstTries.Count
         $boss = Select-Rows $group { param($r) [double]::Parse($r.bossSeconds, $invariant) -gt 0 }
         $wonBoss = Select-Rows $won { param($r) [double]::Parse($r.bossSeconds, $invariant) -gt 0 }
         $byProfile = Group-Rows $group { param($r) $r.profile }
@@ -115,7 +128,8 @@ function Add-Stages($ad) {
             $anomalies.Add("**Stage $stage boss, $($adNames[$ad].ToLower()):** dies after $(Format-Number $bossTime '0') s on average$mark")
         }
 
-        $cells = @("$stage$mark", $group.Count, (Format-Share $wins $group.Count), (Format-Range $wins $group.Count))
+        $firstMark = if ($reached -lt $SMALL_SAMPLE) { '*' } else { '' }
+        $cells = @("$stage$mark", $group.Count, "$(Format-Share (Get-Wins $firstTries) $reached)$firstMark", (Format-Share $wins $group.Count), (Format-Range $wins $group.Count))
         foreach ($name in $PROFILES) {
             if ($byProfile.ContainsKey($name)) { $cells += Format-Share (Get-Wins $byProfile[$name]) $byProfile[$name].Count } else { $cells += '-' }
         }
@@ -124,7 +138,55 @@ function Add-Stages($ad) {
             (Format-Number (Get-Mean $won 'seconds') '0'), $(if ($boss.Count) { Format-Number $bossTime '0' } else { '' })
         , $cells
     }
-    Add-Table @(@('Stage', 'Attempts', 'Win', 'Likely range') + $PROFILES + @('Retries', 'HP left', 'Seconds', 'Boss seconds')) $table
+    Add-Table @(@('Stage', 'Attempts', 'First try', 'Win', 'Likely range') + $PROFILES + @('Retries', 'HP left', 'Seconds', 'Boss seconds')) $table
+}
+
+$SOURCES = [ordered]@{ lostShambler = 'Shambler'; lostRunner = 'Runner'; lostHeavy = 'Heavy'; lostSlam = 'Slam'; lostHazard = 'Hazard' }
+
+function Add-Damage($ad) {
+    $byStage = Group-Rows (Select-Rows $attempts { param($r) $r.ads -eq $ad }) { param($r) $r.stage }
+    $stages = @($byStage.Keys | Sort-Object { [int]$_ })
+
+    $table = @(foreach ($stage in $stages) {
+        $group = $byStage[$stage]
+        $lost = Select-Rows $group { param($r) $r.outcome -eq 'Defeat' }
+        $isBossStage = (Select-Rows $group { param($r) [int]$r.bossStartHp -gt 0 }).Count -gt 0
+        if (-not $isBossStage -and $lost.Count / $group.Count -le $DAMAGE_LOSS_RATE) { continue }
+
+        $total = 0.0
+        foreach ($column in $SOURCES.Keys) { $total += Get-Sum $group $column }
+        $mark = if ($group.Count -lt $SMALL_SAMPLE) { '*' } else { '' }
+        $cells = @("$stage$mark", $group.Count, (Format-Share $lost.Count $group.Count), (Format-Number ($total / $group.Count) '0'))
+        foreach ($column in $SOURCES.Keys) { $cells += Format-Share (Get-Sum $group $column) $total }
+        $killers = (Group-Rows $lost { param($r) $r.killedBy }).GetEnumerator() | Sort-Object { $_.Value.Count } -Descending |
+            ForEach-Object { "$($_.Key) $(Format-Share $_.Value.Count $lost.Count)" }
+        $cells += (Format-Number ((Get-Sum $group 'shieldBlocks') / $group.Count)), $(if ($lost.Count) { $killers -join ', ' } else { '-' })
+        , $cells
+    })
+    if ($table.Count -eq 0) { return }
+    Add-Line "### $($adNames[$ad])"
+    Add-Line
+    Add-Table @(@('Stage', 'Attempts', 'Lost', 'HP lost per run') + @($SOURCES.Values) + @('Shield blocks', 'Last blow in defeats')) $table
+
+    $table = @(foreach ($stage in $stages) {
+        $fights = Select-Rows $byStage[$stage] { param($r) [int]$r.bossStartHp -gt 0 }
+        if ($fights.Count -eq 0) { continue }
+        $won = Select-Rows $fights { param($r) Test-Win $r }
+        $lost = Select-Rows $fights { param($r) $r.outcome -eq 'Defeat' }
+        $zombies = Get-Sum $fights 'bossLostZombies'; $slam = Get-Sum $fights 'lostSlam'; $hazard = Get-Sum $fights 'lostHazard'
+        $total = $zombies + $slam + $hazard
+        $mark = if ($fights.Count -lt $SMALL_SAMPLE) { '*' } else { '' }
+        $startHealth = foreach ($rows in $won, $lost) {
+            $health = Get-Percentile (@(foreach ($r in $rows) { 100 * [double]$r.bossStartHp / [double]$r.maxHp })) 0.5
+            if ($null -eq $health) { '-' } else { "$(Format-Number $health '0')%" }
+        }
+        , (@("$stage$mark", $fights.Count, (Format-Share $won.Count $fights.Count)) + $startHealth +
+            @((Format-Number ($total / $fights.Count) '0'), (Format-Share $zombies $total), (Format-Share $slam $total), (Format-Share $hazard $total)))
+    })
+    if ($table.Count -eq 0) { return }
+    Add-Line 'Boss fights only:'
+    Add-Line
+    Add-Table 'Stage', 'Fights', 'Won', 'HP at start, wins', 'HP at start, defeats', 'HP lost per fight', 'Its zombies', 'Slam', 'Hazard' $table
 }
 
 function Add-Pacing {
@@ -262,9 +324,17 @@ function Add-AdsComparison {
 if ($attempts.Count -gt 0) {
     Add-Line '## Stages'
     Add-Line
-    Add-Line 'First clears only, without farming replays. HP left and seconds are for wins. Retries are per campaign that reached the stage.'
+    Add-Line 'First clears only, without farming replays. HP left and seconds are for wins. Retries are per campaign that reached the stage. First try is the share of campaigns that won their first attempt; Win counts every attempt, so a few struggling campaigns can pull it down.'
     Add-Line
     foreach ($ad in $adSettings) { Add-Stages $ad }
+}
+# Batches from before damage was recorded still get the rest of the report.
+if ($attempts.Count -gt 0 -and $attempts[0].PSObject.Properties['killedBy']) {
+    Add-Line '## What Hurts the Squad'
+    Add-Line
+    Add-Line "Boss stages, and stages that lose over $(Format-Share $DAMAGE_LOSS_RATE 1) of attempts. Shares are of the health lost, in wins and defeats. A hit that a shield blocks costs no health."
+    Add-Line
+    foreach ($ad in $adSettings) { Add-Damage $ad }
 }
 if ($campaigns.Count -gt 0) { Add-Line '## Campaign Pacing'; Add-Line; Add-Pacing }
 if ($runs.Count -gt 0) { Add-Line '## Economy and Attrition'; Add-Line; Add-Economy }

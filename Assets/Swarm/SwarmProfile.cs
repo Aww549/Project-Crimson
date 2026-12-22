@@ -44,7 +44,7 @@ public class SwarmProfile
         new SwarmProfile
         {
             name = "Careful", reactionDelay = 0.25f, laneErrorRate = 0.01f, anticipation = 1f,
-            vaultWeight = 0.4f, rescueWeight = 0.8f, grenadeCluster = 4, extractBelowHealth = 0.8f,
+            vaultWeight = 0.4f, rescueWeight = 0.8f, grenadeCluster = 3,extractBelowHealth = 0.8f,
             ammoWeight = 2f, trainingWeight = 1.2f, firstAidWeight = 5f, scavengingWeight = 0.5f, slotWeight = 1.5f,
             medevac = MedevacRule.Everyone, dismiss = DismissRule.ScarredThenLowestTier,
             lossesBeforeFarming = 2, farmsBosses = true

@@ -74,6 +74,9 @@ public class LaneHazard : MonoBehaviour
     {
         if (hasHit || !other.TryGetComponent(out PlayerManager player)) return;
         hasHit = true;
+#if SWARM_SIM
+        SwarmTelemetry.NextHit = HitSource.Hazard;
+#endif
         player.TakeHit(damage);
     }
 

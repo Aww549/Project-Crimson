@@ -44,8 +44,10 @@ public class SwarmDriver : MonoBehaviour
     private PlayerMovement movement;
     private LaneStrike strike;
     private float bossStartTime;
+    private int bossStartHealth;
     private float lastRunSeconds;
     private int deployedAtStart;
+    private string classesAtStart;
     private bool isSceneReady;
     private System.Random frameRandom;
     private int frames;
@@ -286,7 +288,12 @@ public class SwarmDriver : MonoBehaviour
         frameRandom = new System.Random(~seed);
         frames = 0;
         frameSeconds = frameSquares = 0f;
-        deployedAtStart = RosterRules.GetDeployed(data).Count;
+        bossStartHealth = 0;
+        // Now, because a defeat clears the squad. Sorted, so the same squad always reads the same.
+        List<string> classes = RosterRules.GetDeployed(data).ConvertAll(specialist => specialist.archetypeName);
+        classes.Sort(StringComparer.Ordinal);
+        deployedAtStart = classes.Count;
+        classesAtStart = classes.Count > 0 ? string.Join("+", classes) : "None";
 
         float startTime = Time.time;
         float limit = run.IsEndless ? MAX_ENDLESS_SECONDS : MAX_STAGE_SECONDS;
@@ -308,7 +315,11 @@ public class SwarmDriver : MonoBehaviour
         frames++;
         frameSeconds += Time.deltaTime;
         frameSquares += Time.deltaTime * Time.deltaTime;
-        if (run.IsBossFight && bossStartTime < 0f) bossStartTime = Time.time;
+        if (run.IsBossFight && bossStartTime < 0f)
+        {
+            bossStartTime = Time.time;
+            bossStartHealth = PlayerManager.Instance.CurrentHealth;
+        }
         bot.Tick();
         probe.Tick(movement, strike);
     }
@@ -322,7 +333,8 @@ public class SwarmDriver : MonoBehaviour
             "worker", "seed", "profile", "ads", "mode", "gear", "campaign", "run", "stage", "farming", "replay",
             "outcome", "hp", "maxHp", "seconds", "bossSeconds", "kills", "meters",
             "scrapVault", "scrapPickup", "scrapKills", "scrapReward", "rescueSeen", "rescued",
-            "ammo", "training", "firstAid", "scavenging", "slots", "deployed", "roster",
+            "ammo", "training", "firstAid", "scavenging", "slots", "deployed", "classes", "roster",
+            "lostShambler", "lostRunner", "lostHeavy", "lostSlam", "lostHazard", "shieldBlocks", "killedBy", "bossStartHp", "bossLostZombies",
             "shots", "laneChange", "lunge", "telegraph", "frameMs", "frameSpreadMs");
         campaigns = new SwarmCsv(Path.Combine(args.outDir, $"campaigns_{args.workerId}.csv"),
             "worker", "seed", "profile", "ads", "campaign", "cleared", "stoppedAt", "runs", "farmRuns", "seconds",
@@ -344,7 +356,10 @@ public class SwarmDriver : MonoBehaviour
             SwarmTelemetry.VaultScrap, player.scrapCount - SwarmTelemetry.VaultScrap, result.killScrap, result.stageReward,
             bot.SawRescue, isFinished && result.roster.rescued != null,
             data.fortifyAmmoLevel, data.combatTrainingLevel, data.firstAidKitLevel, data.scrapScavengingLevel, data.squadSlots,
-            deployedAtStart, data.specialistRoster.Count,
+            deployedAtStart, classesAtStart, data.specialistRoster.Count,
+            SwarmTelemetry.HealthLost(HitSource.Shambler), SwarmTelemetry.HealthLost(HitSource.Runner), SwarmTelemetry.HealthLost(HitSource.Heavy),
+            SwarmTelemetry.HealthLost(HitSource.Slam), SwarmTelemetry.HealthLost(HitSource.Hazard), SwarmTelemetry.ShieldBlocks,
+            SwarmTelemetry.KilledBy == HitSource.Unknown ? "None" : SwarmTelemetry.KilledBy.ToString(), bossStartHealth, SwarmTelemetry.BossZombieHealthLost,
             SwarmTelemetry.Shots, probe.laneChange.Value, probe.lunge.Value, probe.telegraph.Value,
             1000f * mean, 1000f * Mathf.Sqrt(Mathf.Max(0f, frameSquares / Mathf.Max(1, frames) - mean * mean)));
     }
