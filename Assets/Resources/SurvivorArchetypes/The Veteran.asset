@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f98013c7a511b14a9617a5597750ab7, type: 3}
+  m_Name: The Veteran
+  m_EditorClassIdentifier: 
+  archetypeName: The Veteran
+  description: 
+  rarity: 2
+  traits:
+  - {fileID: 11400000, guid: 1ce3043c935df48428321d9b268c2871, type: 2}
+  - {fileID: 11400000, guid: 9d8d691c9cb1d804d963c91db84aa85c, type: 2}

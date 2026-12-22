@@ -30,7 +30,6 @@
 
 # Build output
 *.exe
-*.dll
 *.so
 *.a
 *.dylib
@@ -39,11 +38,8 @@
 *.xap
 
 # Unity-specific files to ignore
-[Ll]ocal*
 *.~
 *.log
-*.asset
-*.meta
 *.unitypackage
 
 # Bursted files
