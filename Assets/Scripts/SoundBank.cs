@@ -54,6 +54,14 @@ public class MusicEntry
     public MusicTrack track;
     public AudioClip clip;
     [Range(0f, 1f)] public float volume = 1f;
+
+    [Header("Seconds into the clip. All 0 plays and loops the whole clip.")]
+    [Tooltip("Where the track starts when it is chosen. Use it to skip a slow intro.")]
+    [Min(0f)] public float startTime;
+    [Tooltip("Where each repeat continues from.")]
+    [Min(0f)] public float loopStart;
+    [Tooltip("Where the track jumps back to loopStart. 0 is the end of the clip. Use it to cut off a fade-out.")]
+    [Min(0f)] public float loopEnd;
 }
 
 /// <summary>

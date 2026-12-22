@@ -5,15 +5,14 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Synthesizes a stand-in for every sound and music track, and puts them in the SoundBank. Safe to run again:
-/// it always makes the same files, and never replaces a clip or a setting that someone chose themselves.
+/// Synthesizes a stand-in for every sound, and for each music track without a clip, and puts them in the SoundBank.
+/// Safe to run again: it always makes the same files, and never replaces a clip or a setting that someone chose.
 /// </summary>
 public static class PlaceholderAudioGenerator
 {
     private const string MENU = "The Last Mile/Audio/";
     private const string SFX_FOLDER = "Assets/Audio/Placeholder/SFX/";
     private const string MUSIC_FOLDER = "Assets/Audio/Placeholder/Music/";
-    private const string PLACEHOLDER_ROOT = "Assets/Audio/Placeholder/";
     private const string BANK_PATH = "Assets/Resources/" + SoundBank.RESOURCE_PATH + ".asset";
 
     // Menu items
@@ -22,14 +21,18 @@ public static class PlaceholderAudioGenerator
     public static void Generate()
     {
         Directory.CreateDirectory(SFX_FOLDER);
-        Directory.CreateDirectory(MUSIC_FOLDER);
         Directory.CreateDirectory(Path.GetDirectoryName(BANK_PATH));
 
         foreach (SoundId id in Enum.GetValues(typeof(SoundId))) WriteWav(SfxPath(id), BuildSound(id));
-        foreach (MusicTrack track in Enum.GetValues(typeof(MusicTrack))) WriteWav(MusicPath(track), BuildMusic(track));
+        SoundBank bank = LoadOrCreateBank();
+        foreach (MusicTrack track in Enum.GetValues(typeof(MusicTrack)))
+        {
+            if (HasMusic(bank, track)) continue;
+            Directory.CreateDirectory(MUSIC_FOLDER);
+            WriteWav(MusicPath(track), BuildMusic(track));
+        }
         AssetDatabase.Refresh();
 
-        SoundBank bank = LoadOrCreateBank();
         foreach (SoundId id in Enum.GetValues(typeof(SoundId))) FillSound(bank, id);
         foreach (MusicTrack track in Enum.GetValues(typeof(MusicTrack))) FillMusic(bank, track);
         EditorUtility.SetDirty(bank);
@@ -55,7 +58,7 @@ public static class PlaceholderAudioGenerator
         }
         foreach (MusicTrack track in Enum.GetValues(typeof(MusicTrack)))
         {
-            if (!bank.music.Exists(entry => entry.track == track && entry.clip != null)) missing.Add(track + " music");
+            if (!HasMusic(bank, track)) missing.Add(track + " music");
         }
 
         if (missing.Count > 0) Debug.LogWarning("SoundBank has no clip for: " + string.Join(", ", missing), bank);
@@ -68,7 +71,7 @@ public static class PlaceholderAudioGenerator
     private static string SfxPath(SoundId id) => SFX_FOLDER + "sfx_" + id + ".wav";
     private static string MusicPath(MusicTrack track) => MUSIC_FOLDER + "music_" + track + ".wav";
     private static bool HasClips(SoundEntry entry) => entry.clips.Length > 0 && Array.TrueForAll(entry.clips, clip => clip != null);
-    private static bool IsPlaceholder(AudioClip clip) => AssetDatabase.GetAssetPath(clip).StartsWith(PLACEHOLDER_ROOT);
+    private static bool HasMusic(SoundBank bank, MusicTrack track) => bank.music.Exists(entry => entry.track == track && entry.clip != null);
 
     private static SoundBank LoadOrCreateBank()
     {

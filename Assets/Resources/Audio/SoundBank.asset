@@ -183,14 +183,26 @@ MonoBehaviour:
     priority: 7
   music:
   - track: 0
-    clip: {fileID: 8300000, guid: fb7a21cd754067b46a7dd34df93ce5f1, type: 3}
+    clip: {fileID: 8300000, guid: 3129ef1484046664fa0b3cfdbe0a9f43, type: 3}
     volume: 0.7
+    startTime: 2
+    loopStart: 42
+    loopEnd: 162
   - track: 1
-    clip: {fileID: 8300000, guid: df5d1c2198f31fc4caaefbb6a08b18ad, type: 3}
+    clip: {fileID: 8300000, guid: 3129ef1484046664fa0b3cfdbe0a9f43, type: 3}
     volume: 0.7
+    startTime: 2
+    loopStart: 42
+    loopEnd: 162
   - track: 2
-    clip: {fileID: 8300000, guid: 1a67b6a47bd20be499aacfe3c491144d, type: 3}
+    clip: {fileID: 8300000, guid: cf2dfd5f0e5ce1f4b9d8b6e620110529, type: 3}
     volume: 0.7
+    startTime: 12.8
+    loopStart: 50.041
+    loopEnd: 146.04
   - track: 3
-    clip: {fileID: 8300000, guid: 48a364d7c6280db4ea320871fb685af6, type: 3}
+    clip: {fileID: 8300000, guid: 068251840775d9541885dc9d85485ba0, type: 3}
     volume: 0.7
+    startTime: 30.84
+    loopStart: 41.8
+    loopEnd: 74.44

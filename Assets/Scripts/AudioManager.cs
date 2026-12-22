@@ -11,6 +11,9 @@ public class AudioManager : MonoBehaviour
     private const int VOICES = 16;
     private const float MUSIC_FADE_SECONDS = 1f;
     private const float DUCKED_MUSIC = 0.35f;
+    private const float LOOP_FADE_SECONDS = 0.5f;
+    // How early a repeat is lined up. Long enough for the file to be read, and to survive a slow frame.
+    private const float LOOP_PREPARE_SECONDS = 2f;
 
     // Shots per second of a lone leader, and of a full squad in Overdrive.
     private const float CALM_FIRE_RATE = 2.3f;
@@ -38,6 +41,9 @@ public class AudioManager : MonoBehaviour
     private readonly MusicEntry[] musicPlaying = new MusicEntry[2];
     private readonly float[] musicFade = new float[2];
     private int activeMusic;
+    // While a track repeats, both sources play it: the idle one takes over at loopStart.
+    private bool isRepeating;
+    private double repeatTime;
     private AudioListener bootListener;
     private bool isDucked;
 
@@ -76,7 +82,6 @@ public class AudioManager : MonoBehaviour
         for (int i = 0; i < musicSources.Length; i++)
         {
             musicSources[i] = AddSource();
-            musicSources[i].loop = true;
             musicSources[i].priority = 0; // Unity's highest: a phone short on voices must not drop the music.
         }
 
@@ -219,38 +224,152 @@ public class AudioManager : MonoBehaviour
     {
         MusicEntry entry = tracks[(int)track];
         if (entry != null && entry.clip == null) entry = null;
-        if (musicPlaying[activeMusic] == entry) return;
+        // Tracks that share a clip carry on without a break, even in the middle of a repeat.
+        if (IsPlayingClipOf(activeMusic, entry))
+        {
+            musicPlaying[activeMusic] = entry;
+            return;
+        }
+        if (isRepeating) CutRepeatShort();
 
         activeMusic = 1 - activeMusic;
         // Still fading out from a moment ago: bring it back instead of restarting it.
-        if (musicPlaying[activeMusic] == entry) return;
+        if (IsPlayingClipOf(activeMusic, entry))
+        {
+            musicPlaying[activeMusic] = entry;
+            return;
+        }
 
+        StopMusic(activeMusic);
+        if (entry == null) return;
         musicPlaying[activeMusic] = entry;
-        musicFade[activeMusic] = 0f;
-        AudioSource source = musicSources[activeMusic];
-        source.Stop();
-        source.clip = entry?.clip;
+        PrepareSource(musicSources[activeMusic], entry, entry.startTime);
+        musicSources[activeMusic].Play();
+    }
+
+    private bool IsPlayingClipOf(int index, MusicEntry entry)
+    {
+        MusicEntry playing = musicPlaying[index];
+        return playing == entry || (playing != null && entry != null && playing.clip == entry.clip);
+    }
+
+    private static void PrepareSource(AudioSource source, MusicEntry entry, float seconds)
+    {
+        source.clip = entry.clip;
         source.volume = 0f;
-        if (entry != null) source.Play();
+        source.loop = !HasLoopPoints(entry);
+        source.timeSamples = Mathf.Clamp((int)(seconds * entry.clip.frequency), 0, entry.clip.samples - 1);
+    }
+
+    private void StopMusic(int index)
+    {
+        musicSources[index].Stop();
+        musicSources[index].clip = null;
+        musicPlaying[index] = null;
+        musicFade[index] = 0f;
     }
 
     // Real time, so music keeps fading while the run-end screen stops the game clock.
     void Update()
     {
         float step = Time.unscaledDeltaTime / MUSIC_FADE_SECONDS;
-        for (int i = 0; i < musicSources.Length; i++)
+        int other = 1 - activeMusic;
+
+        if (musicPlaying[other] != null)
         {
-            if (musicPlaying[i] == null) continue;
-
-            float target = i != activeMusic ? 0f : isDucked ? DUCKED_MUSIC : 1f;
-            musicFade[i] = Mathf.MoveTowards(musicFade[i], target, step);
-            musicSources[i].volume = musicFade[i] * musicPlaying[i].volume * musicVolume;
-
-            if (i == activeMusic || musicFade[i] > 0f) continue;
-            musicSources[i].Stop();
-            musicSources[i].clip = null;
-            musicPlaying[i] = null;
+            musicFade[other] = Mathf.MoveTowards(musicFade[other], 0f, step);
+            if (musicFade[other] > 0f) SetMusicVolume(other, musicPlaying[other], musicFade[other]);
+            else StopMusic(other);
         }
+
+        MusicEntry entry = musicPlaying[activeMusic];
+        if (entry == null) return;
+        musicFade[activeMusic] = Mathf.MoveTowards(musicFade[activeMusic], isDucked ? DUCKED_MUSIC : 1f, step);
+
+        if (!isRepeating && musicPlaying[other] == null && HasLoopPoints(entry)) PrepareRepeat(entry);
+        if (isRepeating) FadeRepeat(entry);
+        else SetMusicVolume(activeMusic, entry, musicFade[activeMusic]);
+    }
+
+    private void SetMusicVolume(int index, MusicEntry entry, float fade)
+    {
+        musicSources[index].volume = fade * entry.volume * musicVolume;
+    }
+    #endregion
+
+    // Music loop points
+    #region
+    // Without usable loop points the source repeats the whole clip by itself, which has no seam at all.
+    private static bool HasLoopPoints(MusicEntry entry)
+    {
+        return (entry.loopStart > 0f || entry.loopEnd > 0f) && LoopEnd(entry) - entry.loopStart > LOOP_PREPARE_SECONDS;
+    }
+
+    private static float LoopEnd(MusicEntry entry)
+    {
+        float length = entry.clip.length;
+        return entry.loopEnd > 0f && entry.loopEnd < length ? entry.loopEnd : length;
+    }
+
+    // The fade ends exactly at loopEnd. Both copies run the same distance ahead of their loop point meanwhile, so
+    // their beats line up. The audio clock starts the second one, because a frame is far too coarse for that.
+    private void PrepareRepeat(MusicEntry entry)
+    {
+        AudioSource source = musicSources[activeMusic];
+        float position = (float)source.timeSamples / entry.clip.frequency;
+        float wait = source.isPlaying ? LoopEnd(entry) - LOOP_FADE_SECONDS - position : 0f;
+        if (wait > LOOP_PREPARE_SECONDS) return;
+
+        repeatTime = AudioSettings.dspTime + Mathf.Max(0f, wait);
+        isRepeating = true;
+        AudioSource next = musicSources[1 - activeMusic];
+        PrepareSource(next, entry, entry.loopStart - LOOP_FADE_SECONDS);
+        next.PlayScheduled(repeatTime);
+    }
+
+    private float RepeatProgress => Mathf.Clamp01((float)(AudioSettings.dspTime - repeatTime) / LOOP_FADE_SECONDS);
+
+    // Sine and cosine keep the loudness level through the fade.
+    private void FadeRepeat(MusicEntry entry)
+    {
+        float progress = RepeatProgress;
+        float angle = progress * Mathf.PI * 0.5f;
+        SetMusicVolume(activeMusic, entry, musicFade[activeMusic] * Mathf.Cos(angle));
+        SetMusicVolume(1 - activeMusic, entry, musicFade[activeMusic] * Mathf.Sin(angle));
+        if (progress >= 1f) FinishRepeat(1f);
+    }
+
+    private void FinishRepeat(float volume)
+    {
+        int next = 1 - activeMusic;
+        musicPlaying[next] = musicPlaying[activeMusic];
+        musicFade[next] = musicFade[activeMusic] * volume;
+        StopMusic(activeMusic);
+        activeMusic = next;
+        isRepeating = false;
+    }
+
+    // A new track needs one of the sources, so only the louder copy stays to fade out.
+    private void CutRepeatShort()
+    {
+        float angle = RepeatProgress * Mathf.PI * 0.5f;
+        if (Mathf.Sin(angle) > Mathf.Cos(angle))
+        {
+            FinishRepeat(Mathf.Sin(angle));
+            return;
+        }
+        musicFade[activeMusic] *= Mathf.Cos(angle);
+        StopMusic(1 - activeMusic);
+        isRepeating = false;
+    }
+
+    /// <summary>For tuning by ear in Play Mode: right-click the component to hear the loop without waiting for it.</summary>
+    [ContextMenu("Skip To 5 Seconds Before The Loop")]
+    private void SkipToLoop()
+    {
+        MusicEntry entry = musicPlaying[activeMusic];
+        if (entry == null || isRepeating) return;
+        musicSources[activeMusic].timeSamples = (int)(Mathf.Max(0f, LoopEnd(entry) - 5f) * entry.clip.frequency);
     }
     #endregion
 }
