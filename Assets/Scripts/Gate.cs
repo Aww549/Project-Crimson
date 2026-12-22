@@ -9,36 +9,28 @@ public class Gate : MonoBehaviour
     public int value;
     public int shotsToActivate = 3;
 
-    private int currentShots = 0;
+    private int currentShots;
+
+    // Runs on every spawn, because gates are pooled.
+    void OnEnable()
+    {
+        currentShots = 0;
+    }
 
     public void TakeShot()
     {
+        // Several bullets can land in the same physics step. Only one may break the gate.
+        if (currentShots >= shotsToActivate) return;
+
         currentShots++;
-        if (currentShots >= shotsToActivate)
-        {
-            ActivateAndDestroy();
-        }
+        if (currentShots == shotsToActivate) Break();
     }
 
-    private void ActivateAndDestroy()
+    private void Break()
     {
-        // *** FIX: Use the reliable static instance instead of searching. ***
-        if (PlayerManager.Instance != null)
-        {
-            if (type == GateType.AddSurvivors)
-            {
-                PlayerManager.Instance.AddSurvivors(value);
-            }
-            else if (type == GateType.AddDamage)
-            {
-                PlayerManager.Instance.AddDamage((float)value);
-            }
-        }
-        else
-        {
-            Debug.LogError("Gate Error: Could not find PlayerManager.Instance!");
-        }
+        if (type == GateType.AddSurvivors) PlayerManager.Instance.AddSurvivors(value);
+        else PlayerManager.Instance.AddDamage(value);
 
-        Destroy(gameObject);
+        PoolManager.Release(gameObject);
     }
 }

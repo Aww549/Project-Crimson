@@ -14,12 +14,12 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
-  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  m_FogMode: 3
+  m_Fog: 1
+  m_FogColor: {r: 0.42, g: 0.47, b: 0.52, a: 1}
+  m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 0
-  m_LinearFogEnd: 300
+  m_LinearFogStart: 60
+  m_LinearFogEnd: 110
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
@@ -270,12 +270,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60b56e231595c624a9aff3bef494ddf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  zombiePrefab: {fileID: 2982229027328376070, guid: 3d9a92e4da70236478718a54ef5d5607, type: 3}
-  runnerZombiePrefab: {fileID: 2982229027328376070, guid: 150c2888d9a2b754f85f8c9b05251b97, type: 3}
-  gatePrefabs:
-  - {fileID: 5730060233235333242, guid: d5b451ca0ff49bc419dded10b621445c, type: 3}
-  - {fileID: 4895286494720772790, guid: 38cddc43cd0e0324891468c6219e61a8, type: 3}
-  scrapPrefab: {fileID: 2324658920541954161, guid: 013fcc5305b64f140a5814a0f9c261db, type: 3}
+  prefabs:
+  - kind: 0
+    prefab: {fileID: 2982229027328376070, guid: 3d9a92e4da70236478718a54ef5d5607, type: 3}
+  - kind: 1
+    prefab: {fileID: 2982229027328376070, guid: 150c2888d9a2b754f85f8c9b05251b97, type: 3}
+  - kind: 2
+    prefab: {fileID: 2982229027328376070, guid: 3d9a92e4da70236478718a54ef5d5607, type: 3}
+  - kind: 3
+    prefab: {fileID: 5730060233235333242, guid: d5b451ca0ff49bc419dded10b621445c, type: 3}
+  - kind: 4
+    prefab: {fileID: 4895286494720772790, guid: 38cddc43cd0e0324891468c6219e61a8, type: 3}
+  - kind: 5
+    prefab: {fileID: 4895286494720772790, guid: 38cddc43cd0e0324891468c6219e61a8, type: 3}
+  - kind: 6
+    prefab: {fileID: 5730060233235333242, guid: d5b451ca0ff49bc419dded10b621445c, type: 3}
+  - kind: 7
+    prefab: {fileID: 4895286494720772790, guid: 38cddc43cd0e0324891468c6219e61a8, type: 3}
+  - kind: 8
+    prefab: {fileID: 2324658920541954161, guid: 013fcc5305b64f140a5814a0f9c261db, type: 3}
   playerTransform: {fileID: 1689133616}
   helplessSurvivorPrefab: {fileID: 8965216372176542918, guid: b95ee4cdef3887b4580ed8cf08447daa, type: 3}
   commonArchetypes:
@@ -289,21 +302,20 @@ MonoBehaviour:
   legendaryArchetypes:
   - {fileID: 11400000, guid: 71a29190ba45d9841b2064e9b5d55658, type: 2}
   - {fileID: 11400000, guid: 90a01e04a9413504db6996b89f4d0b16, type: 2}
-  spawnDistance: 70
-  distanceBetweenRows: 15
+  spawnDistance: 140
   laneDistance: 5
+  distanceBetweenRows: 15
   zombieSpacing: 2.5
   lootWaveChance: 0.25
   runnerWaveChance: 0.15
+  eliteWaveChance: 0.33
+  minWaveForRunners: 4
+  minWaveForElites: 10
   baseSurvivorSpawnChance: 0.1
-  pityChanceIncrease: 0.05
   startZombies: 1
   maxZombies: 5
-  baseZombieHealth: 50
-  healthPerWave: 2
-  maxNormalZombieHealth: 200
-  minWaveForElites: 10
-  eliteColor: {r: 1, g: 0, b: 1, a: 1}
+  healthGrowthPerWave: 0.04
+  maxShamblerHealthMultiplier: 4
 --- !u!4 &36135674
 Transform:
   m_ObjectHideFlags: 0
@@ -333,8 +345,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   roadPrefab: {fileID: 504814209461366919, guid: 1e20507516ab24e42a6a30e2a9749519, type: 3}
   playerTransform: {fileID: 1689133616}
-  numberOfTiles: 3
+  numberOfTiles: 5
   tileLength: 50
+  recycleDistance: 15
 --- !u!1 &176368177
 GameObject:
   m_ObjectHideFlags: 0
@@ -589,8 +602,8 @@ Camera:
   m_GameObject: {fileID: 330585543}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.42, g: 0.47, b: 0.52, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -1712,6 +1725,7 @@ MonoBehaviour:
   scrapCountText: {fileID: 877103372}
   timerText: {fileID: 758881740}
   gameOverPanel: {fileID: 889896416}
+  runEndTitle: {fileID: 1146206172}
   returnButton: {fileID: 17791258}
 --- !u!4 &905533389
 Transform:
@@ -1723,6 +1737,65 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -3.3483725, y: 2.1299047, z: 48.10951}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1089927215
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1089927217}
+  - component: {fileID: 1089927216}
+  m_Layer: 0
+  m_Name: PoolManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1089927216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1089927215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0139ba7b27d5fd4458fc158805eacec4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PoolManager
+  prewarm:
+  - prefab: {fileID: 2646285273666271877, guid: 32a5b7ff9c780b64e8f75c0eb049107f, type: 3}
+    count: 30
+  - prefab: {fileID: 2982229027328376070, guid: 3d9a92e4da70236478718a54ef5d5607, type: 3}
+    count: 16
+  - prefab: {fileID: 2982229027328376070, guid: 150c2888d9a2b754f85f8c9b05251b97, type: 3}
+    count: 8
+  - prefab: {fileID: 5730060233235333242, guid: d5b451ca0ff49bc419dded10b621445c, type: 3}
+    count: 4
+  - prefab: {fileID: 4895286494720772790, guid: 38cddc43cd0e0324891468c6219e61a8, type: 3}
+    count: 4
+  - prefab: {fileID: 2324658920541954161, guid: 013fcc5305b64f140a5814a0f9c261db, type: 3}
+    count: 8
+  - prefab: {fileID: 463960546562622243, guid: 0c22449d5af34854e86acd519e3ce83a, type: 3}
+    count: 4
+--- !u!4 &1089927217
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1089927215}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2032,6 +2105,52 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1689133616}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1484926713
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1484926715}
+  - component: {fileID: 1484926714}
+  m_Layer: 0
+  m_Name: RunManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1484926714
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1484926713}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e567bcdfd0bef64aa0b2d1a2c46870f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RunManager
+  stage: {fileID: 11400000, guid: 4ad04b0b3413b4b4597eb8f1a04f5699, type: 2}
+  uiManager: {fileID: 905533388}
+--- !u!4 &1484926715
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1484926713}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1689133611
 GameObject:
@@ -2400,7 +2519,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81c8e214170777e468fb20f78ade4290, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  runDuration: 60
   uiManager: {fileID: 905533388}
 --- !u!4 &1961906459
 Transform:
@@ -2433,3 +2551,5 @@ SceneRoots:
   - {fileID: 812425982}
   - {fileID: 858637398}
   - {fileID: 1961906459}
+  - {fileID: 1089927217}
+  - {fileID: 1484926715}

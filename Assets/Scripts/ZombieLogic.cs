@@ -1,104 +1,84 @@
 using UnityEngine;
 
+public enum ZombieArchetype { Shambler, Runner, Heavy }
+
+/// <summary>Every zombie on the highway. Archetypes differ only by the values on their prefab.</summary>
 [RequireComponent(typeof(Rigidbody))]
 public class ZombieLogic : MonoBehaviour
 {
+    public ZombieArchetype archetype;
+
     [Header("Stats")]
+    [Tooltip("Starting health, before the wave's multiplier.")]
     public float health = 50f;
     public float moveSpeed = 1f;
 
     [Header("Activation")]
+    [Tooltip("Stands still until the squad is this close along the road.")]
     public float activationDistance = 30f;
 
-    private Transform playerTransform;
     private Rigidbody rb;
-    private Renderer objectRenderer;
-    private bool isActivated = false;
+    private float currentHealth;
+    private bool isActivated;
+    private bool isDead;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        objectRenderer = GetComponentInChildren<Renderer>();
+    }
 
-        if (rb == null)
-        {
-            Debug.LogError("ZombieLogic Error: Rigidbody component not found on " + gameObject.name);
-        }
+    // Runs on every spawn, because zombies are pooled.
+    void OnEnable()
+    {
+        currentHealth = health;
+        isActivated = false;
+        isDead = false;
+        rb.linearVelocity = Vector3.zero;
+    }
 
-        // Use the static instance for reliability
-        if (PlayerManager.Instance != null)
-        {
-            playerTransform = PlayerManager.Instance.transform;
-        }
+    public void SetHealthMultiplier(float multiplier)
+    {
+        currentHealth = health * multiplier;
     }
 
     void FixedUpdate()
     {
-        if (rb == null) return;
+        if (isActivated || PlayerManager.Instance == null) return;
 
-        if (!isActivated && playerTransform != null)
+        if (transform.position.z - PlayerManager.Instance.transform.position.z < activationDistance)
         {
-            if (Vector3.Distance(transform.position, playerTransform.position) < activationDistance)
-            {
-                isActivated = true;
-            }
-        }
-
-        if (isActivated)
-        {
+            isActivated = true;
             rb.linearVelocity = Vector3.back * moveSpeed;
         }
     }
 
     void OnTriggerEnter(Collider other)
     {
-        // Check if we hit the player
-        if (other.GetComponent<PlayerManager>() != null)
-        {
-            // *** NEW: Check if the player has a shield. ***
-            if (PlayerManager.Instance.shieldCount > 0)
-            {
-                // If they do, use the shield and the zombie dies.
-                PlayerManager.Instance.UseShield();
-                Die(); // The zombie sacrifices itself to break the shield.
-            }
-            else
-            {
-                // If there's no shield, it's game over.
-                FindAnyObjectByType<UIManager>().GameOver();
-                Destroy(other.gameObject);
-            }
-        }
-    }
+        if (isDead || !other.TryGetComponent(out PlayerManager player)) return;
 
-    public void MakeElite(Color eliteColor)
-    {
-        if (objectRenderer != null)
+        if (player.shieldCount > 0)
         {
-            objectRenderer.material.color = eliteColor;
-        }
-    }
-
-    public void SetInitialHealth(float amount)
-    {
-        health = amount;
-    }
-
-    public void TakeDamage(float damageAmount)
-    {
-        health -= damageAmount;
-        if (health <= 0f)
-        {
+            player.UseShield();
             Die();
         }
+        else
+        {
+            RunManager.Instance.EndRun(false);
+        }
     }
 
-    void Die()
+    public void TakeDamage(float amount)
     {
-        if (PlayerManager.Instance != null)
-        {
-            PlayerManager.Instance.zombiesKilled++;
-        }
-        Destroy(gameObject);
+        if (isDead) return;
+
+        currentHealth -= amount;
+        if (currentHealth <= 0f) Die();
+    }
+
+    private void Die()
+    {
+        isDead = true;
+        if (PlayerManager.Instance != null) PlayerManager.Instance.zombiesKilled++;
+        PoolManager.Release(gameObject);
     }
 }

@@ -18,7 +18,7 @@ public class ScrapPickup : MonoBehaviour
             }
 
             player.AddScrap(finalScrapValue);
-            Destroy(gameObject);
+            PoolManager.Release(gameObject);
         }
     }
 }

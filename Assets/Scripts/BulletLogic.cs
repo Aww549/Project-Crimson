@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[RequireComponent(typeof(Rigidbody))]
 public class BulletLogic : MonoBehaviour
 {
     [Header("Stats")]
@@ -8,41 +9,48 @@ public class BulletLogic : MonoBehaviour
     public float damage;
 
     private Rigidbody rb;
+    private float despawnTime;
 
-    void Start()
+    // One bullet can overlap two targets in the same physics step. Only the first counts.
+    private bool isSpent;
+
+    void Awake()
     {
         rb = GetComponent<Rigidbody>();
+    }
+
+    // Runs on every shot, because bullets are pooled.
+    void OnEnable()
+    {
+        isSpent = false;
+        despawnTime = Time.time + lifetime;
         rb.linearVelocity = transform.forward * moveSpeed;
-        Destroy(gameObject, lifetime);
+    }
+
+    void Update()
+    {
+        if (Time.time >= despawnTime) Despawn();
     }
 
     void OnTriggerEnter(Collider other)
     {
-        // --- UNIVERSAL ZOMBIE CHECK ---
-        // First, check if the object we hit is a normal zombie.
-        ZombieLogic normalZombie = other.GetComponent<ZombieLogic>();
-        if (normalZombie != null)
-        {
-            normalZombie.TakeDamage(damage);
-            Destroy(gameObject);
-            return; // Exit after dealing damage.
-        }
+        if (isSpent) return;
 
-        // If it's not a normal zombie, check if it's a Runner.
-        RunnerZombieLogic runnerZombie = other.GetComponent<RunnerZombieLogic>();
-        if (runnerZombie != null)
+        if (other.TryGetComponent(out ZombieLogic zombie))
         {
-            runnerZombie.TakeDamage(damage);
-            Destroy(gameObject);
-            return; // Exit after dealing damage.
+            zombie.TakeDamage(damage);
+            Despawn();
         }
-
-        // If it's not any type of zombie, check if it's a gate.
-        Gate gate = other.GetComponent<Gate>();
-        if (gate != null)
+        else if (other.TryGetComponent(out Gate gate))
         {
             gate.TakeShot();
-            Destroy(gameObject);
+            Despawn();
         }
+    }
+
+    private void Despawn()
+    {
+        isSpent = true;
+        PoolManager.Release(gameObject);
     }
 }

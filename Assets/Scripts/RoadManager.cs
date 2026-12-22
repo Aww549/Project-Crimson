@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Keeps road under the squad by moving tiles from behind the camera to the front.</summary>
 public class RoadManager : MonoBehaviour
 {
     [Header("References")]
@@ -8,49 +9,38 @@ public class RoadManager : MonoBehaviour
     public Transform playerTransform;
 
     [Header("Road Settings")]
-    public int numberOfTiles = 3; // How many road tiles to have active at once
-    public float tileLength = 50f; // The length of a single road tile (from its scale)
+    [Tooltip("Together the tiles must reach past the end of the fog.")]
+    public int numberOfTiles = 5;
+    [Tooltip("Length of the road prefab along Z.")]
+    public float tileLength = 50f;
+    [Tooltip("How far behind the squad a tile must end before it is reused. Must be behind the camera.")]
+    public float recycleDistance = 15f;
 
-    private List<GameObject> activeTiles = new List<GameObject>();
-    private float spawnZ = 0f; // The Z position where the next tile will spawn
+    // Oldest (rearmost) tile first. Tiles are positioned by their center.
+    private readonly Queue<Transform> tiles = new Queue<Transform>();
+    private float nextTileZ;
 
     void Start()
     {
-        // Spawn the initial set of tiles when the game starts
         for (int i = 0; i < numberOfTiles; i++)
         {
-            SpawnTile();
+            Place(Instantiate(roadPrefab, transform.position, Quaternion.identity).transform);
         }
     }
 
     void Update()
     {
-        if (playerTransform == null) return; // The player is destroyed on death.
-
-        // This checks if the player has moved far enough to trigger the next tile move.
-        // If the player's Z position is greater than the point where the first tile ends...
-        if (playerTransform.position.z > spawnZ - (numberOfTiles * tileLength))
+        float rearTileEnd = tiles.Peek().position.z + tileLength * 0.5f;
+        if (rearTileEnd < playerTransform.position.z - recycleDistance)
         {
-            // ...move the oldest tile to the front.
-            MoveTile();
+            Place(tiles.Dequeue());
         }
     }
 
-    // Spawns one new tile at the end of the road
-    private void SpawnTile()
+    private void Place(Transform tile)
     {
-        GameObject newTile = Instantiate(roadPrefab, Vector3.forward * spawnZ, Quaternion.identity);
-        activeTiles.Add(newTile);
-        spawnZ += tileLength;
-    }
-
-    // Moves the oldest tile (at the back) to the front of the line
-    private void MoveTile()
-    {
-        GameObject oldestTile = activeTiles[0]; // Get the first tile in the list
-        activeTiles.RemoveAt(0); // Remove it from the start of the list
-        oldestTile.transform.position = Vector3.forward * spawnZ; // Move it to the front
-        activeTiles.Add(oldestTile); // Add it to the end of the list
-        spawnZ += tileLength; // Update the position for the next spawn
+        tile.position = Vector3.forward * nextTileZ;
+        tiles.Enqueue(tile);
+        nextTileZ += tileLength;
     }
 }

@@ -4,33 +4,33 @@ using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
 {
+    private static readonly Color VICTORY_COLOR = new Color(0.35f, 0.9f, 0.4f);
+    private static readonly Color DEFEAT_COLOR = new Color(0.95f, 0.3f, 0.25f);
+
     [Header("In-Game UI")]
     public TextMeshProUGUI survivorCountText;
     public TextMeshProUGUI scrapCountText;
-    // *** NEW: A reference for the timer display. ***
     public TextMeshProUGUI timerText;
 
-    [Header("Game State UI")]
+    [Header("Run End UI")]
     public GameObject gameOverPanel;
+    public TextMeshProUGUI runEndTitle;
     public Button returnButton;
+
+    private int shownSeconds = -1;
 
     void Start()
     {
         Time.timeScale = 1f;
         if (returnButton != null) returnButton.onClick.AddListener(ReturnToSanctuary);
-        if (gameOverPanel != null)
-        {
-            gameOverPanel.SetActive(false);
-        }
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
     }
 
-    public void GameOver()
+    public void ShowRunEnd(RunResult result)
     {
-        if (gameOverPanel != null)
-        {
-            gameOverPanel.SetActive(true);
-        }
-        Time.timeScale = 0f;
+        runEndTitle.text = result.victory ? "STAGE CLEARED" : "SQUAD OVERRUN";
+        runEndTitle.color = result.victory ? VICTORY_COLOR : DEFEAT_COLOR;
+        gameOverPanel.SetActive(true);
     }
 
     private void ReturnToSanctuary()
@@ -39,38 +39,24 @@ public class UIManager : MonoBehaviour
         SceneTransitionManager.Instance.LoadCampScene();
     }
 
-    /// <summary>
-    /// *** NEW: Updates the timer text on the screen, formatted as Minutes:Seconds. ***
-    /// </summary>
-    public void UpdateTimerDisplay(float timeToDisplay)
+    /// <summary>Shows the time as Minutes:Seconds.</summary>
+    public void UpdateTimerDisplay(float time)
     {
-        if (timerText == null) return;
+        // Rebuilds the text once a second, not every frame.
+        int seconds = Mathf.CeilToInt(time);
+        if (timerText == null || seconds == shownSeconds) return;
 
-        if (timeToDisplay < 0)
-        {
-            timeToDisplay = 0;
-        }
-
-        // Format the time into minutes and seconds for the display
-        float minutes = Mathf.FloorToInt(timeToDisplay / 60);
-        float seconds = Mathf.FloorToInt(timeToDisplay % 60);
-
-        timerText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+        shownSeconds = seconds;
+        timerText.SetText("{0:00}:{1:00}", seconds / 60, seconds % 60);
     }
 
     public void UpdateSurvivorCount(int newCount)
     {
-        if (survivorCountText != null)
-        {
-            survivorCountText.text = "Survivors: " + newCount;
-        }
+        if (survivorCountText != null) survivorCountText.SetText("Survivors: {0}", newCount);
     }
 
     public void UpdateScrapCount(int newCount)
     {
-        if (scrapCountText != null)
-        {
-            scrapCountText.text = "Scrap: " + newCount;
-        }
+        if (scrapCountText != null) scrapCountText.SetText("Scrap: {0}", newCount);
     }
 }

@@ -1,5 +1,6 @@
 using UnityEngine;
 
+/// <summary>The squad's in-run stats and automatic fire. RunManager handles everything after the run.</summary>
 public class PlayerManager : MonoBehaviour
 {
     public static PlayerManager Instance { get; private set; }
@@ -30,18 +31,23 @@ public class PlayerManager : MonoBehaviour
         if (Instance == null) { Instance = this; } else { Destroy(gameObject); }
     }
 
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     void Start()
     {
         if (GameDataManager.Instance != null)
         {
-            survivorCount = GameDataManager.Instance.gameData.combatTrainingLevel;
-            float damageBonus = (GameDataManager.Instance.gameData.fortifyAmmoLevel - 1) * 5f;
-            bulletDamage += damageBonus;
-            shieldCount = GameDataManager.Instance.gameData.firstAidKitLevel;
+            GameData data = GameDataManager.Instance.gameData;
+            survivorCount = data.combatTrainingLevel;
+            bulletDamage += (data.fortifyAmmoLevel - 1) * 5f;
+            shieldCount = data.firstAidKitLevel;
 
-            // Reset the in-run survivor data at the start of a new run.
-            GameDataManager.Instance.gameData.survivorsRescuedThisRun = 0;
-            GameDataManager.Instance.gameData.rescuedSurvivorArchetypeName = null;
+            // Clears anything left over from a run that was quit.
+            data.survivorsRescuedThisRun = 0;
+            data.rescuedSurvivorArchetypeName = null;
         }
 
         UpdateShieldVisual();
@@ -61,55 +67,6 @@ public class PlayerManager : MonoBehaviour
         }
     }
 
-    void OnDestroy()
-    {
-        if (GameDataManager.Instance != null)
-        {
-            // --- DEFINITIVE FIX: Final Survivor Rescue Logic ---
-            string rescuedArchetypeName = GameDataManager.Instance.gameData.rescuedSurvivorArchetypeName;
-
-            if (!string.IsNullOrEmpty(rescuedArchetypeName))
-            {
-                // Load the SurvivorArchetype asset from the "Resources/SurvivorArchetypes" folder using its name.
-                SurvivorArchetype rescuedArchetype = Resources.Load<SurvivorArchetype>("SurvivorArchetypes/" + rescuedArchetypeName);
-
-                if (rescuedArchetype != null)
-                {
-                    Debug.Log($"Run ended. Processing rescued survivor: {rescuedArchetype.archetypeName}");
-                    SanctuaryManager.Instance.CreateAndAddSurvivor(rescuedArchetype);
-                }
-                else
-                {
-                    Debug.LogError($"CRITICAL ERROR: Failed to load SurvivorArchetype from Resources with name: {rescuedArchetypeName}. Ensure it exists in 'Assets/Resources/SurvivorArchetypes'.");
-                }
-            }
-            else
-            {
-                Debug.Log("Run ended. No survivor was rescued. Increasing pity timer.");
-                GameDataManager.Instance.gameData.survivorPityChance += 0.05f;
-            }
-
-            // --- Data Cleanup & Save ---
-            GameDataManager.Instance.gameData.survivorsRescuedThisRun = 0;
-            GameDataManager.Instance.gameData.rescuedSurvivorArchetypeName = null;
-
-            int baseReward = 20;
-            int bonusTiers = zombiesKilled / 10;
-            float killBonusMultiplier = 1.0f + (bonusTiers * 0.1f);
-            int killScrap = Mathf.RoundToInt(zombiesKilled * killBonusMultiplier);
-            int finalScrapTotal = baseReward + scrapCount + killScrap;
-
-            if (finalScrapTotal > 0)
-            {
-                GameDataManager.Instance.AddScrap(finalScrapTotal);
-            }
-
-            GameDataManager.Instance.SaveGame();
-        }
-    }
-
-    // --- Unchanged Methods ---
-    #region
     void Update()
     {
         fireCooldown -= Time.deltaTime;
@@ -149,7 +106,8 @@ public class PlayerManager : MonoBehaviour
 
     void Shoot()
     {
-        Instantiate(bulletPrefab, firePoint.position, firePoint.rotation).GetComponent<BulletLogic>().damage = bulletDamage;
+        GameObject bullet = PoolManager.Instance.Spawn(bulletPrefab, firePoint.position, firePoint.rotation);
+        bullet.GetComponent<BulletLogic>().damage = bulletDamage;
         if (playerVisuals != null)
         {
             playerVisuals.TriggerMuzzleFlash();
@@ -180,11 +138,9 @@ public class PlayerManager : MonoBehaviour
     public void AddScrap(int amount)
     {
         scrapCount += amount;
-        Debug.Log($"Player picked up {amount} scrap. Total in run: {scrapCount}");
         if (uiManager != null)
         {
             uiManager.UpdateScrapCount(scrapCount);
         }
     }
-    #endregion
 }

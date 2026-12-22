@@ -1,9 +1,17 @@
 using UnityEngine;
-using System.Collections;
 using System.Collections.Generic;
 
 public class PlayerVisuals : MonoBehaviour
 {
+    private const float FLASH_DURATION = 0.08f;
+    private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0f, 1.5f, 1f);
+
+    private struct Flash
+    {
+        public GameObject instance;
+        public float endTime;
+    }
+
     [Header("Visual Settings")]
     public GameObject survivorPrefab;
     public GameObject muzzleFlashPrefab;
@@ -14,7 +22,17 @@ public class PlayerVisuals : MonoBehaviour
     public float rowSpacing = 2.0f;
     public float positionSpacing = 1.5f;
 
-    private List<GameObject> visualSurvivors = new List<GameObject>();
+    private readonly List<Transform> visualSurvivors = new List<Transform>();
+    private readonly Queue<Flash> activeFlashes = new Queue<Flash>();
+
+    void Update()
+    {
+        // Every flash lasts equally long, so the oldest is always first.
+        while (activeFlashes.Count > 0 && Time.time >= activeFlashes.Peek().endTime)
+        {
+            PoolManager.Release(activeFlashes.Dequeue().instance);
+        }
+    }
 
     public void AddVisualSurvivor()
     {
@@ -31,40 +49,19 @@ public class PlayerVisuals : MonoBehaviour
         float xPos = (columnIndex - (survivorsPerRow - 1) * 0.5f) * positionSpacing;
         float zPos = -(rowIndex + 1) * rowSpacing;
 
-        Vector3 spawnPos = new Vector3(xPos, 0, zPos);
-
         // Spawn the survivor as a child of this object.
         GameObject newSurvivor = Instantiate(survivorPrefab, transform);
-        newSurvivor.transform.localPosition = spawnPos;
+        newSurvivor.transform.localPosition = new Vector3(xPos, 0, zPos);
 
-        visualSurvivors.Add(newSurvivor);
+        visualSurvivors.Add(newSurvivor.transform);
     }
 
     public void TriggerMuzzleFlash()
     {
-        if (visualSurvivors.Count == 0) return;
+        if (visualSurvivors.Count == 0 || muzzleFlashPrefab == null) return;
 
-        int randomIndex = Random.Range(0, visualSurvivors.Count);
-        GameObject randomSurvivor = visualSurvivors[randomIndex];
-        Transform firePoint = randomSurvivor.transform.Find("FirePoint");
-        if (firePoint == null)
-        {
-            GameObject fp = new GameObject("FirePoint");
-            fp.transform.SetParent(randomSurvivor.transform);
-            firePoint = fp.transform;
-        }
-        firePoint.transform.localPosition = new Vector3(0, 1.5f, 1f);
-
-        if (muzzleFlashPrefab != null)
-        {
-            StartCoroutine(FlashEffect(firePoint));
-        }
-    }
-
-    private IEnumerator FlashEffect(Transform spawnPoint)
-    {
-        GameObject flash = Instantiate(muzzleFlashPrefab, spawnPoint.position, spawnPoint.rotation);
-        yield return new WaitForSeconds(0.08f);
-        Destroy(flash);
+        Transform shooter = visualSurvivors[Random.Range(0, visualSurvivors.Count)];
+        GameObject flash = PoolManager.Instance.Spawn(muzzleFlashPrefab, shooter.TransformPoint(MUZZLE_OFFSET), shooter.rotation);
+        activeFlashes.Enqueue(new Flash { instance = flash, endTime = Time.time + FLASH_DURATION });
     }
 }

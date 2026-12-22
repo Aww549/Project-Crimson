@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Follows behind the player and destroys whatever they have passed, zombies included.
+/// Follows behind the player and recycles whatever they have passed, zombies included.
 /// It never damages the player.
 /// </summary>
 public class CleanupCrewLogic : MonoBehaviour
@@ -27,7 +27,7 @@ public class CleanupCrewLogic : MonoBehaviour
             objectLayer != LayerMask.NameToLayer("PlayerBullet") &&
             objectLayer != LayerMask.NameToLayer("Environment"))
         {
-            Destroy(other.gameObject);
+            PoolManager.Release(other.gameObject);
         }
     }
 }
