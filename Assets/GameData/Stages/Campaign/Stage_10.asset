@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 10
   biome: {fileID: 11400000, guid: 424b9cc2d0ef56d4db535e4ee4efac38, type: 2}
+  boss: {fileID: 1057513581321859758, guid: e95a98de9b7c2c141a5ee417874d0a78, type: 3}
   duration: 50
   scrapReward: 180
   waves:
   - arrivalTime: 4
     isBreather: 0
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
     - kind: 0
       count: 3
@@ -32,7 +33,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 8.5
     isBreather: 0
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
     - kind: 4
       count: 1
@@ -45,10 +46,10 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 13
     isBreather: 0
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
-    - kind: 2
-      count: 1
+    - kind: 0
+      count: 3
       spacing: 2.5
       delay: 0
     rightLane:
@@ -58,7 +59,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 17.5
     isBreather: 1
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
     - kind: 5
       count: 1
@@ -71,30 +72,8 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 22
     isBreather: 0
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
-    - kind: 0
-      count: 4
-      spacing: 2.5
-      delay: 0
-    - kind: 1
-      count: 1
-      spacing: 2.5
-      delay: 2
-    rightLane:
-    - kind: 4
-      count: 1
-      spacing: 2.5
-      delay: 0
-  - arrivalTime: 26.5
-    isBreather: 0
-    healthMultiplier: 1.7
-    leftLane:
-    - kind: 3
-      count: 1
-      spacing: 2.5
-      delay: 0
-    rightLane:
     - kind: 2
       count: 1
       spacing: 2.5
@@ -103,9 +82,27 @@ MonoBehaviour:
       count: 1
       spacing: 2.5
       delay: 0
+    rightLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 26.5
+    isBreather: 0
+    healthMultiplier: 1.5
+    leftLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 0
+      count: 4
+      spacing: 2.5
+      delay: 0
   - arrivalTime: 31
     isBreather: 0
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
     - kind: 4
       count: 1
@@ -113,16 +110,20 @@ MonoBehaviour:
       delay: 0
     rightLane:
     - kind: 0
-      count: 5
+      count: 3
       spacing: 2.5
       delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2
   - arrivalTime: 35.5
     isBreather: 0
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
     - kind: 1
-      count: 3
-      spacing: 6
+      count: 2
+      spacing: 7
       delay: 0
     rightLane:
     - kind: 3
@@ -131,10 +132,10 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 40
     isBreather: 0
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
     - kind: 0
-      count: 4
+      count: 3
       spacing: 2.5
       delay: 0
     rightLane:
@@ -144,7 +145,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 44.5
     isBreather: 1
-    healthMultiplier: 1.7
+    healthMultiplier: 1.5
     leftLane:
     - kind: 7
       count: 1

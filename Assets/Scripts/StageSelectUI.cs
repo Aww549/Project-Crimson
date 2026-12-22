@@ -60,7 +60,7 @@ public class StageSelectUI : MonoBehaviour
         stageText.text = $"STAGE {selected}";
         locationText.text = stage.biome != null ? stage.biome.locationName.ToUpperInvariant() : "";
 
-        string status = isCleared ? "CLEARED" : isUnlocked ? "NEXT" : "LOCKED";
+        string status = isCleared ? "CLEARED" : !isUnlocked ? "LOCKED" : selected == data.currentStage ? "NEXT" : "TEST UNLOCK";
         statusText.text = CampaignRules.IsBossStage(selected) ? "BOSS - " + status : status;
         statusText.color = isCleared ? CLEARED_COLOR : isUnlocked ? NEXT_COLOR : LOCKED_COLOR;
 

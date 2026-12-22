@@ -48,6 +48,8 @@ public class StageData : ScriptableObject
 {
     public string stageName = "New Stage";
     public BiomeData biome;
+    [Tooltip("Arrives when the timer reaches zero, and must be killed to win. Empty for a normal stage.")]
+    public BossController boss;
     [Min(1f)] public float duration = 60f;
     [Tooltip("Paid on Victory only.")]
     [Min(0)] public int scrapReward = 20;

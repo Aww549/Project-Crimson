@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public enum ZombieArchetype { Shambler, Runner, Heavy }
@@ -8,15 +7,12 @@ public enum ZombieArchetype { Shambler, Runner, Heavy }
 /// Whichever lane it is in, a zombie that gets close enough breaks lane and lunges at the squad.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
-public class ZombieLogic : MonoBehaviour
+public class ZombieLogic : EnemyTarget
 {
     private enum State { Idle, Advancing, Lunging, Gone }
 
     private const float LUNGE_CUE_DURATION = 0.2f;
     private static readonly Color LUNGE_COLOR = new Color(1f, 0.9f, 0.1f);
-
-    /// <summary>Every zombie on the road, for Specialist targeting. Killing one removes it from the list.</summary>
-    public static readonly List<ZombieLogic> Active = new List<ZombieLogic>();
 
     public ZombieArchetype archetype;
 
@@ -45,8 +41,8 @@ public class ZombieLogic : MonoBehaviour
     private float squadSpeed;
     private HelplessSurvivorPickup guardedRescue;
 
-    public float Health => currentHealth;
-    public bool IsLunging => state == State.Lunging;
+    public override float Health => currentHealth;
+    public override bool IsLunging => state == State.Lunging;
 
     void Awake()
     {
@@ -54,18 +50,13 @@ public class ZombieLogic : MonoBehaviour
     }
 
     // Runs on every spawn, because zombies are pooled.
-    void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         currentHealth = health;
         state = State.Idle;
         guardedRescue = null;
         rb.linearVelocity = Vector3.zero;
-        Active.Add(this);
-    }
-
-    void OnDisable()
-    {
-        Active.Remove(this);
     }
 
     public void SetHealthMultiplier(float multiplier)
@@ -117,7 +108,7 @@ public class ZombieLogic : MonoBehaviour
         player.TakeHit(contactDamage);
     }
 
-    public void TakeDamage(float amount)
+    public override void TakeDamage(float amount)
     {
         if (state == State.Gone) return;
 

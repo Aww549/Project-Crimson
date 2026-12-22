@@ -158,6 +158,25 @@ public class Spawner : MonoBehaviour
     }
     #endregion
 
+    // Boss support
+    #region
+    /// <summary>Sends zombies down one lane, starting a set distance ahead. The last entry gets the extras.</summary>
+    public void SpawnSupport(List<LaneSpawn> spawns, int extraOnLast, int lane, float distance, float healthMultiplier)
+    {
+        float z = playerTransform.position.z + distance;
+        for (int i = 0; i < spawns.Count; i++)
+        {
+            LaneSpawn spawn = spawns[i];
+            int count = WithExtraZombies(spawn.kind, spawn.count + (i == spawns.Count - 1 ? extraOnLast : 0));
+            for (int n = 0; n < count; n++)
+            {
+                Spawn(spawn.kind, lane, z, healthMultiplier);
+                z += spawn.spacing;
+            }
+        }
+    }
+    #endregion
+
     // Authored stages
     #region
     private void SpawnStageWave(StageWave wave)

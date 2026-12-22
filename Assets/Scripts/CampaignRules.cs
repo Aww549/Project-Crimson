@@ -4,13 +4,21 @@
 /// </summary>
 public static class CampaignRules
 {
+    public const string UNLOCK_ALL_KEY = "TheLastMile.UnlockAllStages";
     private const int STAGES_PER_BOSS = 5;
 
     public static bool IsBossStage(int number) => number > 0 && number % STAGES_PER_BOSS == 0;
 
     public static bool IsCleared(GameData data, int number) => number > 0 && number < data.currentStage;
 
-    public static bool IsUnlocked(GameData data, int number) => number > 0 && number <= data.currentStage;
+    public static bool IsUnlocked(GameData data, int number)
+    {
+#if UNITY_EDITOR
+        // Set from the debug menu, and on by default for playtesting. The save keeps the real progress.
+        if (UnityEditor.EditorPrefs.GetBool(UNLOCK_ALL_KEY, true)) return number > 0;
+#endif
+        return number > 0 && number <= data.currentStage;
+    }
 
     /// <summary>Full on the first clear. Replays pay half for a boss stage and nothing for the rest.</summary>
     public static int StageReward(StageData stage, int number, bool isReplay)

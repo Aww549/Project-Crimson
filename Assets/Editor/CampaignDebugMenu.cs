@@ -1,10 +1,27 @@
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Playtest shortcuts for campaign progress. These change the real save.</summary>
+/// <summary>Playtest shortcuts for campaign progress. All but the unlock toggle change the real save.</summary>
 public static class CampaignDebugMenu
 {
     private const string ROOT = "The Last Mile/Debug/Campaign Progress (Play Mode)/";
+
+    private const string UNLOCK_ALL = "The Last Mile/Debug/Unlock All Stages";
+
+    [MenuItem(UNLOCK_ALL)]
+    private static void ToggleUnlockAll()
+    {
+        EditorPrefs.SetBool(CampaignRules.UNLOCK_ALL_KEY, !IsUnlockAllOn);
+    }
+
+    [MenuItem(UNLOCK_ALL, true)]
+    private static bool ShowUnlockAllCheck()
+    {
+        Menu.SetChecked(UNLOCK_ALL, IsUnlockAllOn);
+        return true;
+    }
+
+    private static bool IsUnlockAllOn => EditorPrefs.GetBool(CampaignRules.UNLOCK_ALL_KEY, true);
 
     [MenuItem(ROOT + "Stage 1 Is Next")] private static void Stage1() => SetCurrentStage(1);
     [MenuItem(ROOT + "Stage 5 Is Next")] private static void Stage5() => SetCurrentStage(5);

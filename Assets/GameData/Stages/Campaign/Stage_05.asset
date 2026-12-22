@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 5
   biome: {fileID: 11400000, guid: cd1496df0bd67dd4eb75b18bc045c6d8, type: 2}
+  boss: {fileID: 2268206083463362748, guid: 1739c4664b5ef0c45a1ee8dad1a53137, type: 3}
   duration: 40
   scrapReward: 120
   waves:
   - arrivalTime: 4
     isBreather: 0
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
     - kind: 0
       count: 2
@@ -32,7 +33,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 8.5
     isBreather: 0
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
     - kind: 4
       count: 1
@@ -45,7 +46,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 13
     isBreather: 0
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
     - kind: 5
       count: 1
@@ -58,7 +59,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 17
     isBreather: 1
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
     - kind: 6
       count: 1
@@ -71,10 +72,10 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 21
     isBreather: 0
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
-    - kind: 2
-      count: 1
+    - kind: 0
+      count: 3
       spacing: 2.5
       delay: 0
     - kind: 10
@@ -88,7 +89,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 25.5
     isBreather: 0
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
     - kind: 4
       count: 1
@@ -96,21 +97,17 @@ MonoBehaviour:
       delay: 0
     rightLane:
     - kind: 0
-      count: 4
+      count: 3
       spacing: 2.5
       delay: 0
   - arrivalTime: 30
     isBreather: 0
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
-    - kind: 0
-      count: 3
-      spacing: 2.5
-      delay: 0
-    - kind: 1
+    - kind: 2
       count: 1
       spacing: 2.5
-      delay: 1.5
+      delay: 0
     rightLane:
     - kind: 3
       count: 1
@@ -118,7 +115,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 34.5
     isBreather: 1
-    healthMultiplier: 1.2
+    healthMultiplier: 1.1
     leftLane:
     - kind: 7
       count: 1

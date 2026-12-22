@@ -35,8 +35,10 @@ public class RunManager : MonoBehaviour
     [SerializeField] private CampaignData campaign;
     [SerializeField] private BiomeData endlessBiome;
     public UIManager uiManager;
+    [SerializeField] private Spawner spawner;
 
     public RunState State { get; private set; } = RunState.Running;
+    public bool IsBossFight { get; private set; }
 
     /// <summary>The campaign stage being played, or 0 outside the campaign.</summary>
     public int StageNumber { get; private set; }
@@ -45,6 +47,7 @@ public class RunManager : MonoBehaviour
 
     // Joins the roster on Victory only.
     private Survivor pendingRescue;
+    private BossController boss;
 
     void Awake()
     {
@@ -54,6 +57,14 @@ public class RunManager : MonoBehaviour
         if (selected == null) return;
         StageNumber = selected.Value;
         stage = campaign.GetStage(StageNumber);
+    }
+
+    // Built up front and hidden, so its arrival never causes a hitch.
+    void Start()
+    {
+        if (stage == null || stage.boss == null) return;
+        boss = Instantiate(stage.boss);
+        boss.gameObject.SetActive(false);
     }
 
     void OnDestroy()
@@ -66,10 +77,26 @@ public class RunManager : MonoBehaviour
         pendingRescue = specialist;
     }
 
+    /// <summary>A normal stage is won here. On a boss stage the boss arrives, and only killing it wins.</summary>
+    public void OnStageTimeUp()
+    {
+        if (boss == null)
+        {
+            EndRun(true);
+            return;
+        }
+
+        IsBossFight = true;
+        boss.gameObject.SetActive(true);
+        float zombieHealth = stage.waves.Count > 0 ? stage.waves[stage.waves.Count - 1].healthMultiplier : 1f;
+        boss.BeginFight(spawner, uiManager, zombieHealth);
+    }
+
     public void EndRun(bool victory)
     {
         if (State != RunState.Running) return;
         State = victory ? RunState.Victory : RunState.Defeat;
+        if (boss != null) boss.StopFight();
 
         RunResult result = BuildResult(victory);
         Bank(ref result);

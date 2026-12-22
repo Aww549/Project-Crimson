@@ -12,7 +12,7 @@ public class BulletLogic : MonoBehaviour
     public float lifetime = 1.5f;
 
     // Filled only by piercing bullets. Kept between shots so piercing never allocates.
-    private readonly List<ZombieLogic> piercedZombies = new List<ZombieLogic>(EXPECTED_PIERCES);
+    private readonly List<EnemyTarget> piercedEnemies = new List<EnemyTarget>(EXPECTED_PIERCES);
 
     private Rigidbody rb;
     private float damage;
@@ -38,7 +38,7 @@ public class BulletLogic : MonoBehaviour
 
     void OnDisable()
     {
-        piercedZombies.Clear();
+        piercedEnemies.Clear();
     }
 
     public void Launch(float bulletDamage, bool piercing)
@@ -56,15 +56,15 @@ public class BulletLogic : MonoBehaviour
     {
         if (isSpent) return;
 
-        if (other.TryGetComponent(out ZombieLogic zombie))
+        if (other.TryGetComponent(out EnemyTarget enemy))
         {
             if (isPiercing)
             {
-                if (piercedZombies.Contains(zombie)) return;
-                piercedZombies.Add(zombie);
+                if (piercedEnemies.Contains(enemy)) return;
+                piercedEnemies.Add(enemy);
             }
 
-            zombie.TakeDamage(damage);
+            enemy.TakeDamage(damage);
             if (!isPiercing) Despawn();
         }
         else if (other.TryGetComponent(out Gate gate) && gate.BlocksBullets)

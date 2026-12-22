@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Counts down the current stage and reports Victory at zero.
+/// Counts down the current stage and tells the RunManager when it reaches zero.
 /// With no stage (endless), it counts up and never ends the run.
 /// </summary>
 public class GameTimer : MonoBehaviour
@@ -14,7 +14,7 @@ public class GameTimer : MonoBehaviour
     void Update()
     {
         RunManager run = RunManager.Instance;
-        if (run == null || run.State != RunState.Running) return;
+        if (run == null || run.State != RunState.Running || run.IsBossFight) return;
 
         elapsed += Time.deltaTime;
 
@@ -26,6 +26,6 @@ public class GameTimer : MonoBehaviour
 
         float timeLeft = Mathf.Max(0f, run.stage.duration - elapsed);
         uiManager.UpdateTimerDisplay(timeLeft, elapsed / run.stage.duration);
-        if (timeLeft <= 0f) run.EndRun(true);
+        if (timeLeft <= 0f) run.OnStageTimeUp();
     }
 }

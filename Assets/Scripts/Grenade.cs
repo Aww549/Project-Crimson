@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Arcs to a point in one lane, then hits every zombie and shootable gate in a stretch of it.
+/// Arcs to a point in one lane, then hits every enemy and shootable gate in a stretch of it.
 /// Anything else on the road, such as a stranded Specialist, is unharmed.
 /// </summary>
 public class Grenade : MonoBehaviour
@@ -36,14 +36,14 @@ public class Grenade : MonoBehaviour
         flightTime = 0f;
     }
 
-    /// <summary>Finds the nearest zombie or unbroken shootable gate ahead in a lane.</summary>
+    /// <summary>Finds the nearest enemy or unbroken shootable gate ahead in a lane.</summary>
     public static bool TryFindTarget(float laneX, float squadZ, float range, float laneDistance, out float targetZ)
     {
         targetZ = float.MaxValue;
         int count = Overlap(laneX, squadZ + range * 0.5f, laneDistance * LANE_FILL, range);
         for (int i = 0; i < count; i++)
         {
-            bool isTarget = hits[i].TryGetComponent(out ZombieLogic _)
+            bool isTarget = hits[i].TryGetComponent(out EnemyTarget _)
                 || (hits[i].TryGetComponent(out Gate gate) && gate.IsShootable);
             if (isTarget) targetZ = Mathf.Min(targetZ, hits[i].transform.position.z);
         }
@@ -68,7 +68,7 @@ public class Grenade : MonoBehaviour
         int count = Overlap(end.x, centerZ, laneWidth, BLAST_LENGTH);
         for (int i = 0; i < count; i++)
         {
-            if (hits[i].TryGetComponent(out ZombieLogic zombie)) zombie.TakeDamage(damage);
+            if (hits[i].TryGetComponent(out EnemyTarget enemy)) enemy.TakeDamage(damage);
             else if (hits[i].TryGetComponent(out Gate gate) && gate.IsShootable) gate.TakeHit(damage, GATE_HITS);
         }
 

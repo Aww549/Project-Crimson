@@ -161,15 +161,15 @@ public class SpecialistSquad : MonoBehaviour
             from, new Vector3(movement.LaneX, 0f, targetZ), movement.laneDistance, Damage(grenadier));
     }
 
-    // The highest-health zombie in this lane, or lunging from either one. Pierces everything on the way.
+    // The highest-health enemy in this lane, or lunging from either one. Pierces everything on the way.
     private bool FireSniper(Unit sniper)
     {
-        ZombieLogic target = null;
-        foreach (ZombieLogic zombie in ZombieLogic.Active)
+        EnemyTarget target = null;
+        foreach (EnemyTarget enemy in EnemyTarget.Active)
         {
-            if (!IsInRange(zombie, sniper.archetype.range)) continue;
-            if (!zombie.IsLunging && !IsInLane(zombie, movement.LaneX)) continue;
-            if (target == null || zombie.Health > target.Health) target = zombie;
+            if (!IsInRange(enemy, sniper.archetype.range)) continue;
+            if (!enemy.IsLunging && !IsInLane(enemy, movement.LaneX)) continue;
+            if (target == null || enemy.Health > target.Health) target = enemy;
         }
         if (target == null) return false;
 
@@ -178,23 +178,23 @@ public class SpecialistSquad : MonoBehaviour
         float damage = Damage(sniper);
 
         // Backwards, because killed zombies leave the list.
-        for (int i = ZombieLogic.Active.Count - 1; i >= 0; i--)
+        for (int i = EnemyTarget.Active.Count - 1; i >= 0; i--)
         {
-            ZombieLogic zombie = ZombieLogic.Active[i];
-            if (zombie == target || IsOnShotPath(zombie.transform.position, from, to)) zombie.TakeDamage(damage);
+            EnemyTarget enemy = EnemyTarget.Active[i];
+            if (enemy == target || IsOnShotPath(enemy.transform.position, from, to)) enemy.TakeDamage(damage);
         }
         ShowTracer(from, to);
         return true;
     }
 
-    // The nearest zombie in the other lane.
+    // The nearest enemy in the other lane.
     private bool FireEngineer(Unit engineer)
     {
-        ZombieLogic target = null;
-        foreach (ZombieLogic zombie in ZombieLogic.Active)
+        EnemyTarget target = null;
+        foreach (EnemyTarget enemy in EnemyTarget.Active)
         {
-            if (!IsInRange(zombie, engineer.archetype.range) || !IsInLane(zombie, -movement.LaneX)) continue;
-            if (target == null || zombie.transform.position.z < target.transform.position.z) target = zombie;
+            if (!IsInRange(enemy, engineer.archetype.range) || !IsInLane(enemy, -movement.LaneX)) continue;
+            if (target == null || enemy.transform.position.z < target.transform.position.z) target = enemy;
         }
         if (target == null) return false;
 
@@ -207,15 +207,15 @@ public class SpecialistSquad : MonoBehaviour
 
     private static Vector3 ShotOrigin(Unit unit) => unit.visual.position + Vector3.up * SHOT_HEIGHT;
 
-    private bool IsInRange(ZombieLogic zombie, float range)
+    private bool IsInRange(EnemyTarget enemy, float range)
     {
-        float ahead = zombie.transform.position.z - transform.position.z;
+        float ahead = enemy.transform.position.z - transform.position.z;
         return ahead > -BEHIND_TOLERANCE && ahead < range;
     }
 
-    private bool IsInLane(ZombieLogic zombie, float laneX)
+    private bool IsInLane(EnemyTarget enemy, float laneX)
     {
-        return Mathf.Abs(zombie.transform.position.x - laneX) < movement.laneDistance * 0.5f;
+        return Mathf.Abs(enemy.transform.position.x - laneX) < movement.laneDistance * 0.5f;
     }
 
     private static bool IsOnShotPath(Vector3 point, Vector3 from, Vector3 to)

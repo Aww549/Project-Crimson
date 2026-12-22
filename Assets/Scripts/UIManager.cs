@@ -3,11 +3,16 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 
+public enum BossBarState { Armored, Barricaded, Vulnerable }
+
 /// <summary>The highway HUD and the end-of-run screen. Text is only rebuilt when its value changes.</summary>
 public class UIManager : MonoBehaviour
 {
     private static readonly Color VICTORY_COLOR = new Color(0.35f, 0.9f, 0.4f);
     private static readonly Color DEFEAT_COLOR = new Color(0.95f, 0.3f, 0.25f);
+    private static readonly Color BOSS_ARMORED_COLOR = new Color(0.75f, 0.15f, 0.12f);
+    private static readonly Color BOSS_BARRICADED_COLOR = new Color(0.45f, 0.55f, 0.65f);
+    private static readonly Color BOSS_VULNERABLE_COLOR = new Color(1f, 0.75f, 0.1f);
 
     [Header("HUD")]
     public TextMeshProUGUI survivorCountText;
@@ -20,6 +25,13 @@ public class UIManager : MonoBehaviour
     public RectTransform healthFill;
     [Tooltip("Resized through its right anchor.")]
     public RectTransform stageProgressFill;
+
+    [Header("Boss")]
+    public GameObject bossBar;
+    [Tooltip("Resized through its right anchor.")]
+    public RectTransform bossFill;
+    public Image bossFillImage;
+    public TextMeshProUGUI bossNameText;
 
     [Header("Run End UI")]
     public GameObject gameOverPanel;
@@ -37,6 +49,7 @@ public class UIManager : MonoBehaviour
         if (returnButton != null) returnButton.onClick.AddListener(ReturnToSanctuary);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         UpdateOverdrive(0);
+        bossBar.SetActive(false);
     }
 
     public void ShowRunEnd(RunResult result)
@@ -129,6 +142,23 @@ public class UIManager : MonoBehaviour
     {
         overdriveText.gameObject.SetActive(secondsLeft > 0);
         if (secondsLeft > 0) overdriveText.SetText("OVERDRIVE {0}", secondsLeft);
+    }
+
+    /// <summary>Swaps the stage countdown for the boss health bar.</summary>
+    public void ShowBoss(string bossName)
+    {
+        timerText.SetText("BOSS");
+        SetFill(stageProgressFill, 1f);
+        bossNameText.text = bossName;
+        bossBar.SetActive(true);
+    }
+
+    public void UpdateBoss(float healthFraction, BossBarState state)
+    {
+        SetFill(bossFill, healthFraction);
+        bossFillImage.color = state == BossBarState.Vulnerable ? BOSS_VULNERABLE_COLOR
+            : state == BossBarState.Barricaded ? BOSS_BARRICADED_COLOR
+            : BOSS_ARMORED_COLOR;
     }
 
     private static void SetFill(RectTransform fill, float amount)
