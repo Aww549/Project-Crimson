@@ -17,6 +17,11 @@ public class SwarmArgs
     public int stageRuns;
     /// <summary>Game seconds per frame, whatever the real time. 0 follows the wall clock instead, at timeScale.</summary>
     public float step = 1f / 60f;
+    /// <summary>
+    /// How much a lockstep frame can be shorter or longer than step, as a fraction. With perfectly even frames, a timer
+    /// that lasts a whole number of frames always rounds the same way, and every seed repeats the same mistakes.
+    /// </summary>
+    public float jitter = 0.05f;
     public float timeScale = 1f;
     public string outDir = ".";
 
@@ -50,6 +55,7 @@ public class SwarmArgs
             case "--endlessRuns": endlessRuns = Count(name, value); break;
             case "--stageRuns": stageRuns = Count(name, value); break;
             case "--step": step = Number(name, value, 0f, 0.1f); break;
+            case "--jitter": jitter = Number(name, value, 0f, 0.5f); break;
             case "--timeScale": timeScale = Number(name, value, 0.1f, 100f); break;
             case "--outDir": outDir = value; break;
             default: throw new ArgumentException($"Unknown option {name}.");

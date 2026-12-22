@@ -5,6 +5,9 @@
 # The main build folder
 /Builds/
 
+# Results of Tools/RunSwarm.ps1
+/SwarmOutput/
+
 # Unity-generated Library folder
 /Library/
 

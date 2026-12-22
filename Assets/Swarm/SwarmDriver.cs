@@ -47,6 +47,10 @@ public class SwarmDriver : MonoBehaviour
     private float lastRunSeconds;
     private int deployedAtStart;
     private bool isSceneReady;
+    private System.Random frameRandom;
+    private int frames;
+    private float frameSeconds;
+    private float frameSquares;
     private int errors;
 
     // Startup
@@ -279,6 +283,9 @@ public class SwarmDriver : MonoBehaviour
         bot = new SwarmBot(args.profile, new System.Random(seed), run, FindAnyObjectByType<GameTimer>(), strike);
         probe = new SwarmProbe();
         bossStartTime = -1f;
+        frameRandom = new System.Random(~seed);
+        frames = 0;
+        frameSeconds = frameSquares = 0f;
         deployedAtStart = RosterRules.GetDeployed(data).Count;
 
         float startTime = Time.time;
@@ -297,6 +304,10 @@ public class SwarmDriver : MonoBehaviour
 
         // UIManager.Start sets it back to 1 in every scene.
         if (!args.IsLockstep) Time.timeScale = args.timeScale;
+        else if (args.jitter > 0f) Time.captureDeltaTime = args.step * (1f + args.jitter * (float)(frameRandom.NextDouble() * 2.0 - 1.0));
+        frames++;
+        frameSeconds += Time.deltaTime;
+        frameSquares += Time.deltaTime * Time.deltaTime;
         if (run.IsBossFight && bossStartTime < 0f) bossStartTime = Time.time;
         bot.Tick();
         probe.Tick(movement, strike);
@@ -312,7 +323,7 @@ public class SwarmDriver : MonoBehaviour
             "outcome", "hp", "maxHp", "seconds", "bossSeconds", "kills", "meters",
             "scrapVault", "scrapPickup", "scrapKills", "scrapReward", "rescueSeen", "rescued",
             "ammo", "training", "firstAid", "scavenging", "slots", "deployed", "roster",
-            "shots", "laneChange", "lunge", "telegraph");
+            "shots", "laneChange", "lunge", "telegraph", "frameMs", "frameSpreadMs");
         campaigns = new SwarmCsv(Path.Combine(args.outDir, $"campaigns_{args.workerId}.csv"),
             "worker", "seed", "profile", "ads", "campaign", "cleared", "stoppedAt", "runs", "farmRuns", "seconds",
             "runsTo5", "runsTo10", "runsTo15", "tier2Run", "tier3Run",
@@ -325,6 +336,7 @@ public class SwarmDriver : MonoBehaviour
         PlayerManager player = PlayerManager.Instance;
         RunResult result = run.Result;
         bool isFinished = run.State != RunState.Running;
+        float mean = frameSeconds / Mathf.Max(1, frames);
         string outcome = !isFinished ? "Timeout" : !result.victory ? "Defeat" : result.isEndless ? "Extracted" : "Victory";
         runs.Write(args.workerId, args.seed, args.profile.name, args.ads, info.mode, info.gear, info.campaign, info.run, info.stage,
             info.isFarming, result.isReplay, outcome, player.CurrentHealth, player.maxHealth, lastRunSeconds,
@@ -333,7 +345,8 @@ public class SwarmDriver : MonoBehaviour
             bot.SawRescue, isFinished && result.roster.rescued != null,
             data.fortifyAmmoLevel, data.combatTrainingLevel, data.firstAidKitLevel, data.scrapScavengingLevel, data.squadSlots,
             deployedAtStart, data.specialistRoster.Count,
-            SwarmTelemetry.Shots, probe.laneChange.Value, probe.lunge.Value, probe.telegraph.Value);
+            SwarmTelemetry.Shots, probe.laneChange.Value, probe.lunge.Value, probe.telegraph.Value,
+            1000f * mean, 1000f * Mathf.Sqrt(Mathf.Max(0f, frameSquares / Mathf.Max(1, frames) - mean * mean)));
     }
     #endregion
 }
