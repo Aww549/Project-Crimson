@@ -639,8 +639,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.38268346, y: 0, z: 0, w: 0.9238795}
-  m_LocalPosition: {x: 0, y: 14, z: -10}
+  m_LocalRotation: {x: 0.27563736, y: 0, z: 0, w: 0.9612617}
+  m_LocalPosition: {x: 0, y: 15, z: -11.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -707,8 +707,9 @@ MonoBehaviour:
   followSmoothSpeed: 0.125
   zoomSmoothSpeed: 2
   portraitFieldOfView: 60
-  minOffset: {x: 0, y: 10, z: -10}
-  maxOffset: {x: 0, y: 14, z: -14}
+  pitch: 32
+  minOffset: {x: 0, y: 15, z: -11.2}
+  maxOffset: {x: 0, y: 18, z: -14.3}
   survivorCountForMaxOffset: 20
 --- !u!1 &410087039
 GameObject:
@@ -1335,7 +1336,7 @@ Transform:
   m_GameObject: {fileID: 812425980}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 4, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2230,9 +2231,9 @@ MonoBehaviour:
   survivorPrefab: {fileID: 8211816694527562352, guid: 04afaf717d8620e4b9e46004390e4a48, type: 3}
   muzzleFlashPrefab: {fileID: 463960546562622243, guid: 0c22449d5af34854e86acd519e3ce83a, type: 3}
   maxVisualSurvivors: 20
-  survivorsPerRow: 4
-  rowSpacing: 1.3
-  positionSpacing: 1.1
+  survivorsPerRow: 5
+  rowSpacing: 0.9
+  positionSpacing: 0.9
 --- !u!1 &1777938045
 GameObject:
   m_ObjectHideFlags: 0

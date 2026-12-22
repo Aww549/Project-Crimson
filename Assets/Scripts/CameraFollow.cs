@@ -15,9 +15,12 @@ public class CameraFollow : MonoBehaviour
     [Tooltip("Vertical field of view at 9:16.")]
     public float portraitFieldOfView = 60f;
 
-    [Header("Dynamic Offset")]
-    public Vector3 minOffset = new Vector3(0, 10, -10);
-    public Vector3 maxOffset = new Vector3(0, 14, -14);
+    [Tooltip("Downward tilt in degrees. The offsets below decide how high the player sits in frame.")]
+    public float pitch = 32f;
+
+    [Header("Dynamic Offset (from the road under the player)")]
+    public Vector3 minOffset = new Vector3(0, 15, -11.2f);
+    public Vector3 maxOffset = new Vector3(0, 18, -14.3f);
     public int survivorCountForMaxOffset = 20;
 
     private Camera cam;
@@ -49,7 +52,7 @@ public class CameraFollow : MonoBehaviour
         Vector3 smoothedPosition = Vector3.Lerp(transform.position, desiredPosition, followSmoothSpeed);
         transform.position = smoothedPosition;
 
-        transform.LookAt(cameraTarget);
+        transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
     // On screens taller than 9:16, widen the vertical view so the road keeps the same width on screen.
