@@ -36,6 +36,7 @@ public class LaneStrike : MonoBehaviour
         duration = warningTime;
         elapsed = 0f;
         gameObject.SetActive(true);
+        AudioManager.Play(SoundId.BossAlarm);
         UpdateStrip();
     }
 
@@ -69,6 +70,7 @@ public class LaneStrike : MonoBehaviour
     {
         gameObject.SetActive(false);
 
+        AudioManager.Play(SoundId.BossSlam);
         var center = new Vector3(laneX, 0f, squad.position.z - REACH_BEHIND_SQUAD + LENGTH * 0.5f);
         GameObject impact = PoolManager.Instance.Spawn(impactPrefab, center, Quaternion.identity);
         impact.GetComponent<PooledEffect>().Play(new Vector3(laneWidth * LANE_FILL, IMPACT_HEIGHT, LENGTH));

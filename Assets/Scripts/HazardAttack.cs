@@ -29,6 +29,7 @@ public class HazardAttack : BossAttack
         firstZ = boss.Squad.position.z + FIRST_POOL_DISTANCE;
         currentSpacing = Mathf.Max(MIN_SPACING, spacing * boss.WarningTime(1f));
         nextThrowTime = Time.time;
+        AudioManager.Play(SoundId.BossAlarm);
     }
 
     public override bool Tick(BossController boss)

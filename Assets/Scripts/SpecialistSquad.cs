@@ -39,6 +39,7 @@ public class SpecialistSquad : MonoBehaviour
 
     private readonly List<Unit> units = new List<Unit>(RosterRules.MAX_SLOTS);
     private Unit grenadier;
+    private bool wasSkillReady = true;
 
     /// <summary>Applies to Scrap from kills and Vaults.</summary>
     public float ScrapMultiplier { get; private set; } = 1f;
@@ -140,6 +141,10 @@ public class SpecialistSquad : MonoBehaviour
         if (grenadier == null) return;
         if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) UseSkill();
         skillButton.ShowCooldown(grenadier.cooldownLeft, grenadier.cooldown);
+
+        bool isSkillReady = grenadier.cooldownLeft <= 0f;
+        if (isSkillReady && !wasSkillReady) AudioManager.Play(SoundId.SkillReady);
+        wasSkillReady = isSkillReady;
     }
 
     /// <summary>Throws the grenade if it is ready.</summary>
@@ -183,6 +188,7 @@ public class SpecialistSquad : MonoBehaviour
             if (enemy == target || IsOnShotPath(enemy.transform.position, from, to)) enemy.TakeDamage(damage);
         }
         ShowTracer(from, to);
+        AudioManager.Play(SoundId.SniperShot);
         return true;
     }
 
@@ -199,6 +205,7 @@ public class SpecialistSquad : MonoBehaviour
 
         ShowTracer(ShotOrigin(engineer), target.transform.position);
         target.TakeDamage(Damage(engineer));
+        AudioManager.Play(SoundId.EngineerShot);
         return true;
     }
 

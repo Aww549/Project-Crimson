@@ -49,7 +49,8 @@ public class MainMenuStyler : MonoBehaviour
 
         RectTransform home = MenuFactory.FullScreen(safeArea, "HomeView");
         CreateTitle(home);
-        CreateButtons(home, factory);
+        SettingsPanel settings = SettingsPanel.Create(factory, safeArea);
+        CreateButtons(home, factory, settings);
 
         // Built inactive, so each view first refreshes when it is shown.
         RectTransform campaignView = MenuFactory.FullScreen(safeArea, "CampaignView");
@@ -60,6 +61,7 @@ public class MainMenuStyler : MonoBehaviour
         endlessView.gameObject.SetActive(false);
         endlessView.gameObject.AddComponent<EndlessPanel>().Build(factory, mainMenuLogic);
 
+        settings.transform.SetAsLastSibling(); // Over every view.
         mainMenuLogic.SetViews(home.gameObject, campaignView.gameObject, endlessView.gameObject);
     }
     void CreateBackground()
@@ -109,12 +111,14 @@ public class MainMenuStyler : MonoBehaviour
         titleText.outlineWidth = 0.1f;
     }
 
-    void CreateButtons(Transform parent, MenuFactory factory)
+    void CreateButtons(Transform parent, MenuFactory factory, SettingsPanel settings)
     {
         var size = new Vector2(640f, 150f);
         factory.Button(parent, "CAMPAIGN", new Vector2(0f, 110f), size, mainMenuLogic.ShowCampaign);
         factory.Button(parent, "ENDLESS", new Vector2(0f, -70f), size, mainMenuLogic.ShowEndless);
         factory.Button(parent, "SANCTUARY", new Vector2(0f, -250f), size, mainMenuLogic.GoToSanctuary);
+
+        factory.Button(parent, "SETTINGS", new Vector2(0f, -430f), size, settings.Open);
 
         // Phones close apps themselves.
         if (Application.isMobilePlatform) return;

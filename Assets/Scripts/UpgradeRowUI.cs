@@ -47,8 +47,8 @@ public class UpgradeRowUI : MonoBehaviour
     // A purchase saves, and that refreshes every open screen.
     private void Buy()
     {
-        if (upgrade.HasValue) GameDataManager.Instance.TryBuyUpgrade(upgrade.Value);
-        else GameDataManager.Instance.TryBuySlot();
+        bool isBought = upgrade.HasValue ? GameDataManager.Instance.TryBuyUpgrade(upgrade.Value) : GameDataManager.Instance.TryBuySlot();
+        if (isBought) AudioManager.Play(SoundId.UpgradeChime);
     }
 
     private void Refresh()

@@ -44,6 +44,8 @@ public class SurvivorListItemUI : MonoBehaviour
         dismissed = onDismiss;
         dismissButton.onClick.AddListener(OnDismissTapped);
         actionButton.onClick.AddListener(() => onAction(survivor));
+        dismissButton.onClick.AddListener(PlayClick);
+        actionButton.onClick.AddListener(PlayClick);
 
         SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(survivor.archetypeName);
         survivorNameText.text = survivor.survivorName;
@@ -89,6 +91,8 @@ public class SurvivorListItemUI : MonoBehaviour
         Survivor replaced = RosterRules.WouldReplace(data, survivor);
         return replaced == null ? "DEPLOY" : $"SWAP FOR\n{replaced.survivorName.ToUpperInvariant()}";
     }
+
+    private static void PlayClick() => AudioManager.Play(SoundId.UIClick);
 
     private void OnDismissTapped()
     {

@@ -128,6 +128,7 @@ public class RunManager : MonoBehaviour
         }
 
         IsBossFight = true;
+        AudioManager.PlayMusic(MusicTrack.Boss);
         boss.gameObject.SetActive(true);
         float zombieHealth = stage.waves.Count > 0 ? stage.waves[stage.waves.Count - 1].healthMultiplier : 1f;
         boss.BeginFight(spawner, uiManager, zombieHealth);
@@ -138,6 +139,7 @@ public class RunManager : MonoBehaviour
         if (State != RunState.Running) return;
         State = victory ? RunState.Victory : RunState.Defeat;
         if (boss != null) boss.StopFight();
+        AudioManager.PlayRunEnd(victory);
 
         Result = Settle(new RunReport
         {

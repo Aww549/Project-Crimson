@@ -198,11 +198,16 @@ public class BossController : EnemyTarget
         if (state == State.Dead) return;
 
         hitFlash.Flash();
+        AudioManager.Play(HasBarricade ? SoundId.GateHit : SoundId.HeavyThud);
         if (HasBarricade)
         {
             barricadeHealth -= amount;
             if (HasBarricade) ShowCondition();
-            else DropBarricade();
+            else
+            {
+                AudioManager.Play(SoundId.GateBreak);
+                DropBarricade();
+            }
             return;
         }
 
@@ -215,6 +220,7 @@ public class BossController : EnemyTarget
     {
         state = State.Dead;
         gameObject.SetActive(false);
+        AudioManager.Play(SoundId.GrenadeBlast);
         RunManager.Instance.EndRun(true);
     }
 

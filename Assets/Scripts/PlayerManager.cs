@@ -87,11 +87,16 @@ public class PlayerManager : MonoBehaviour
         if (fireCooldown <= 0f)
         {
             Shoot();
-            int additionalSurvivors = survivorCount - 1;
-            float currentFireRate = baseFireRate + (additionalSurvivors * fireRateBonusPerSurvivor);
-            if (IsOverdriven) currentFireRate *= overdriveFireRateMultiplier;
-            fireCooldown = 1f / currentFireRate;
+            fireCooldown = 1f / CurrentFireRate();
         }
+    }
+
+    // Shots per second.
+    private float CurrentFireRate()
+    {
+        int additionalSurvivors = survivorCount - 1;
+        float fireRate = baseFireRate + (additionalSurvivors * fireRateBonusPerSurvivor);
+        return IsOverdriven ? fireRate * overdriveFireRateMultiplier : fireRate;
     }
 
     /// <summary>A shield absorbs one whole hit. Without one, the squad loses health.</summary>
@@ -102,6 +107,7 @@ public class PlayerManager : MonoBehaviour
         if (shieldCount > 0)
         {
             SetShields(shieldCount - 1);
+            AudioManager.Play(SoundId.ShieldBreak);
 #if SWARM_SIM
             SwarmTelemetry.ShieldBlocks++;
 #endif
@@ -113,6 +119,7 @@ public class PlayerManager : MonoBehaviour
 #endif
         CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
         hitFlash.Flash(HURT_COLOR, HURT_FLASH_DURATION);
+        AudioManager.Play(SoundId.SquadHurt);
         if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);
         if (CurrentHealth == 0) RunManager.Instance.EndRun(false);
     }
@@ -165,6 +172,7 @@ public class PlayerManager : MonoBehaviour
     {
         GameObject bullet = PoolManager.Instance.Spawn(bulletPrefab, firePoint.position, firePoint.rotation);
         bullet.GetComponent<BulletLogic>().Launch(bulletDamage, IsOverdriven);
+        AudioManager.PlayGunfire(CurrentFireRate());
 #if SWARM_SIM
         SwarmTelemetry.Shots++;
 #endif

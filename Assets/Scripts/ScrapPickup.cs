@@ -16,6 +16,7 @@ public class ScrapPickup : MonoBehaviour
             }
 
             player.AddScrap(finalScrapValue);
+            AudioManager.Play(SoundId.ScrapPickup);
             PoolManager.Release(gameObject);
         }
     }

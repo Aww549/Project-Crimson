@@ -1,0 +1,196 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bac44675383dd7a459fcbd36a3223627, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: Assembly-CSharp::SoundBank
+  sounds:
+  - id: 0
+    clips:
+    - {fileID: 8300000, guid: 2a8bc0d1f15d7614aa9fcf85f366c311, type: 3}
+    volume: 0.4
+    pitchVariance: 0.06
+    minInterval: 0.045
+    maxVoices: 3
+    priority: 3
+  - id: 1
+    clips:
+    - {fileID: 8300000, guid: 7f33388228d3caa4d8ab6c60d96dd01b, type: 3}
+    volume: 0.7
+    pitchVariance: 0.04
+    minInterval: 0.05
+    maxVoices: 2
+    priority: 6
+  - id: 2
+    clips:
+    - {fileID: 8300000, guid: dc34f01936563b14396beb856967ec1c, type: 3}
+    volume: 0.4
+    pitchVariance: 0.06
+    minInterval: 0.05
+    maxVoices: 2
+    priority: 4
+  - id: 3
+    clips:
+    - {fileID: 8300000, guid: 5c44f74ab7178ce40a3a6553ade521f0, type: 3}
+    volume: 0.95
+    pitchVariance: 0.05
+    minInterval: 0.1
+    maxVoices: 2
+    priority: 8
+  - id: 4
+    clips:
+    - {fileID: 8300000, guid: 5726016ca2565af44b27389877954591, type: 3}
+    volume: 0.4
+    pitchVariance: 0.08
+    minInterval: 0.05
+    maxVoices: 2
+    priority: 3
+  - id: 5
+    clips:
+    - {fileID: 8300000, guid: e773fbd931fc9294e8531e2a755438d2, type: 3}
+    volume: 0.7
+    pitchVariance: 0.05
+    minInterval: 0.05
+    maxVoices: 2
+    priority: 7
+  - id: 6
+    clips:
+    - {fileID: 8300000, guid: b3859c38761aaaa4d99904dd6308903f, type: 3}
+    volume: 0.45
+    pitchVariance: 0.04
+    minInterval: 0.08
+    maxVoices: 2
+    priority: 5
+  - id: 7
+    clips:
+    - {fileID: 8300000, guid: 744455b764a965d4c82ac2614a300ef8, type: 3}
+    volume: 0.3
+    pitchVariance: 0.12
+    minInterval: 0.05
+    maxVoices: 2
+    priority: 1
+  - id: 8
+    clips:
+    - {fileID: 8300000, guid: dba3a04f12cad3e4eb2fabfa27e45755, type: 3}
+    volume: 0.5
+    pitchVariance: 0.12
+    minInterval: 0.05
+    maxVoices: 3
+    priority: 4
+  - id: 9
+    clips:
+    - {fileID: 8300000, guid: 10dc938519d79bd4b884a8c68c00e2a1, type: 3}
+    volume: 0.5
+    pitchVariance: 0.08
+    minInterval: 0.07
+    maxVoices: 2
+    priority: 3
+  - id: 10
+    clips:
+    - {fileID: 8300000, guid: 622c019f5c6b1414aa6addf5cec3f93f, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0.1
+    maxVoices: 1
+    priority: 9
+  - id: 11
+    clips:
+    - {fileID: 8300000, guid: ac668220b4aac4d48bdf01f9b1c9a99b, type: 3}
+    volume: 0.8
+    pitchVariance: 0.03
+    minInterval: 0.1
+    maxVoices: 1
+    priority: 8
+  - id: 12
+    clips:
+    - {fileID: 8300000, guid: fb0a27bc091ae9b4ab9d90c1a6de8bb0, type: 3}
+    volume: 0.75
+    pitchVariance: 0
+    minInterval: 0.1
+    maxVoices: 1
+    priority: 9
+  - id: 13
+    clips:
+    - {fileID: 8300000, guid: 8f1df98b9bac6574ea0f811962414029, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0.1
+    maxVoices: 1
+    priority: 9
+  - id: 14
+    clips:
+    - {fileID: 8300000, guid: 36a6706977f1b08498b9b07b2abfc138, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0.5
+    maxVoices: 1
+    priority: 10
+  - id: 15
+    clips:
+    - {fileID: 8300000, guid: a43feb9970f559e45a341122556e1193, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0.5
+    maxVoices: 1
+    priority: 10
+  - id: 16
+    clips:
+    - {fileID: 8300000, guid: 7ddcc2595a930b44c94f85f9fe4b8fb1, type: 3}
+    volume: 0.4
+    pitchVariance: 0.03
+    minInterval: 0.03
+    maxVoices: 2
+    priority: 6
+  - id: 17
+    clips:
+    - {fileID: 8300000, guid: 2fb619cfbfbc2584dba3134a979e7d28, type: 3}
+    volume: 0.7
+    pitchVariance: 0
+    minInterval: 0.05
+    maxVoices: 2
+    priority: 7
+  - id: 18
+    clips:
+    - {fileID: 8300000, guid: 2c2b124337124224e8d3877df29c3dab, type: 3}
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0.1
+    maxVoices: 1
+    priority: 8
+  - id: 19
+    clips:
+    - {fileID: 8300000, guid: 4db85dec097bf1b4cb4bb5a9d82bafdb, type: 3}
+    volume: 0.5
+    pitchVariance: 0.06
+    minInterval: 0.04
+    maxVoices: 2
+    priority: 5
+  - id: 20
+    clips:
+    - {fileID: 8300000, guid: d8fabcf0f5003774bb2193a26ca6ca8d, type: 3}
+    volume: 0.6
+    pitchVariance: 0
+    minInterval: 0.2
+    maxVoices: 1
+    priority: 7
+  music:
+  - track: 0
+    clip: {fileID: 8300000, guid: fb7a21cd754067b46a7dd34df93ce5f1, type: 3}
+    volume: 0.7
+  - track: 1
+    clip: {fileID: 8300000, guid: df5d1c2198f31fc4caaefbb6a08b18ad, type: 3}
+    volume: 0.7
+  - track: 2
+    clip: {fileID: 8300000, guid: 1a67b6a47bd20be499aacfe3c491144d, type: 3}
+    volume: 0.7
+  - track: 3
+    clip: {fileID: 8300000, guid: 48a364d7c6280db4ea320871fb685af6, type: 3}
+    volume: 0.7

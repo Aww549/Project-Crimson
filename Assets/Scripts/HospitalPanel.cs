@@ -89,6 +89,8 @@ public class HospitalPanel : MonoBehaviour
     private static void Medevac(Survivor patient)
     {
         GameDataManager manager = GameDataManager.Instance;
-        if (RosterRules.Medevac(manager.gameData, patient)) manager.SaveGame();
+        if (!RosterRules.Medevac(manager.gameData, patient)) return;
+        manager.SaveGame();
+        AudioManager.Play(SoundId.UpgradeChime);
     }
 }

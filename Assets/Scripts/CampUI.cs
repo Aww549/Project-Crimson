@@ -51,6 +51,9 @@ public class CampUI : MonoBehaviour
         campfireButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Campfire, new Vector2(228f, -190f));
 
         factory.Button(safeArea, "MAIN MENU", new Vector2(0f, -470f), new Vector2(640f, 130f), SceneTransitionManager.Instance.LoadMainMenu);
+        SettingsPanel settings = SettingsPanel.Create(factory, safeArea);
+        factory.Button(safeArea, "SETTINGS", new Vector2(0f, -620f), new Vector2(640f, 110f), settings.Open);
+        settings.transform.SetAsLastSibling(); // Over everything else.
     }
 
     private static Button AddBuilding(MenuFactory factory, Transform parent, SanctuaryBuilding building, Vector2 position)

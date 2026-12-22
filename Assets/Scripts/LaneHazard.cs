@@ -64,6 +64,7 @@ public class LaneHazard : MonoBehaviour
         if (progress >= 1f)
         {
             SetLanded(true);
+            AudioManager.Play(SoundId.HeavyThud);
             return;
         }
         canister.position = Vector3.Lerp(start, transform.position, progress) + Vector3.up * (ARC_HEIGHT * Mathf.Sin(progress * Mathf.PI));

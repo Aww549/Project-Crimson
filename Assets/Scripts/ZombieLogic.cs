@@ -119,12 +119,14 @@ public class ZombieLogic : EnemyTarget
         if (currentHealth <= 0f)
         {
             PlayerManager.Instance.zombiesKilled++;
+            AudioManager.Play(SoundId.ZombieDeath);
             Despawn();
             if (guardedRescue != null) guardedRescue.OnGuardKilled();
         }
         else
         {
             hitFlash.Flash();
+            AudioManager.Play(archetype == ZombieArchetype.Heavy ? SoundId.HeavyThud : SoundId.ZombieHit);
         }
     }
 

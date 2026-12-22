@@ -63,6 +63,7 @@ public class HelplessSurvivorPickup : MonoBehaviour
         if (state != State.Open || !other.TryGetComponent(out PlayerManager _)) return;
 
         RunManager.Instance.SetRescue(specialist);
+        AudioManager.Play(SoundId.RescueChime);
         PoolManager.Release(gameObject);
     }
 

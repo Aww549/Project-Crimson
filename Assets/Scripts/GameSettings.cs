@@ -1,0 +1,64 @@
+using System;
+using UnityEngine;
+
+/// <summary>The player's own preferences. Kept in PlayerPrefs, so they are never part of the save file.</summary>
+public static class GameSettings
+{
+    private const string SFX_VOLUME = "TheLastMile.SfxVolume";
+    private const string MUSIC_VOLUME = "TheLastMile.MusicVolume";
+    private const string SFX_MUTED = "TheLastMile.SfxMuted";
+    private const string MUSIC_MUTED = "TheLastMile.MusicMuted";
+
+    private const float DEFAULT_SFX_VOLUME = 0.8f;
+    private const float DEFAULT_MUSIC_VOLUME = 0.6f;
+
+    /// <summary>Raised after any setting changes.</summary>
+    public static event Action Changed;
+
+    public static float SfxVolume
+    {
+        get => PlayerPrefs.GetFloat(SFX_VOLUME, DEFAULT_SFX_VOLUME);
+        set => SetVolume(SFX_VOLUME, value);
+    }
+
+    public static float MusicVolume
+    {
+        get => PlayerPrefs.GetFloat(MUSIC_VOLUME, DEFAULT_MUSIC_VOLUME);
+        set => SetVolume(MUSIC_VOLUME, value);
+    }
+
+    public static bool IsSfxMuted
+    {
+        get => PlayerPrefs.GetInt(SFX_MUTED, 0) == 1;
+        set => SetFlag(SFX_MUTED, value);
+    }
+
+    public static bool IsMusicMuted
+    {
+        get => PlayerPrefs.GetInt(MUSIC_MUTED, 0) == 1;
+        set => SetFlag(MUSIC_MUTED, value);
+    }
+
+    // Statics outlive Play Mode when the Editor skips its domain reload.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reset() => Changed = null;
+
+    private static void SetVolume(string key, float value)
+    {
+        PlayerPrefs.SetFloat(key, Mathf.Clamp01(value));
+        Save();
+    }
+
+    private static void SetFlag(string key, bool value)
+    {
+        PlayerPrefs.SetInt(key, value ? 1 : 0);
+        Save();
+    }
+
+    // At once, because phones close apps without warning.
+    private static void Save()
+    {
+        PlayerPrefs.Save();
+        Changed?.Invoke();
+    }
+}

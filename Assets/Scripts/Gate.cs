@@ -105,6 +105,7 @@ public class Gate : MonoBehaviour
         hits = Mathf.Min(hits + hitCount, hitsToBreak);
         punchEndTime = Time.time + PUNCH_DURATION;
         hitFlash.Flash();
+        AudioManager.Play(SoundId.GateHit);
 
         float progress = type == GateType.ScrapVault ? FillVault(damage) : (float)hits / hitsToBreak;
         hitFlash.SetRestColor(Color.Lerp(hitFlash.MaterialColor, Color.white, progress * ABOUT_TO_BREAK_TINT));
@@ -128,6 +129,7 @@ public class Gate : MonoBehaviour
             SwarmTelemetry.VaultScrap += earned - vaultPaid;
 #endif
             vaultPaid = earned;
+            AudioManager.Play(SoundId.VaultPayout);
             LockPartner(); // The first payout claims it.
         }
         return vaultDamage / maxDamage;
@@ -142,6 +144,7 @@ public class Gate : MonoBehaviour
     private void Claim()
     {
         isClosed = true;
+        AudioManager.Play(SoundId.GateBreak);
 
         PlayerManager player = PlayerManager.Instance;
         switch (type)

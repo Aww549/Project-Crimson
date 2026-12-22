@@ -37,6 +37,7 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     {
         buttonImage = GetComponent<Image>();
         button = GetComponent<Button>();
+        button.onClick.AddListener(() => AudioManager.Play(SoundId.UIClick));
         mainText = GetComponentInChildren<TextMeshProUGUI>();
 
         border = GetComponent<Outline>();

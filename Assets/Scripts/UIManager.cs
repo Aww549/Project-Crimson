@@ -78,6 +78,11 @@ public class UIManager : MonoBehaviour
         medevacButton.onClick.AddListener(Medevac);
         adMedevacButton.onClick.AddListener(WatchForMedevac);
         doubleScrapButton.onClick.AddListener(WatchForDoubleScrap);
+        // These are plain buttons, without the MenuButtonAnimator that clicks everywhere else.
+        foreach (Button button in new[] { continueButton, sanctuaryButton, medevacButton, adMedevacButton, doubleScrapButton })
+        {
+            button.onClick.AddListener(PlayClick);
+        }
         RewardedAds.Changed += OnAdsChanged;
         gameOverPanel.SetActive(false);
         UpdateOverdrive(0);
@@ -91,6 +96,8 @@ public class UIManager : MonoBehaviour
     {
         RewardedAds.Changed -= OnAdsChanged;
     }
+
+    private static void PlayClick() => AudioManager.Play(SoundId.UIClick);
 
     private IEnumerator ShowStageBanner()
     {
@@ -297,6 +304,7 @@ public class UIManager : MonoBehaviour
         GameData data = GameDataManager.Instance.gameData;
         Survivor specialist = NextForScrap(outcome.finalChance);
         if (!RosterRules.Medevac(data, specialist)) return;
+        AudioManager.Play(SoundId.UpgradeChime);
 
         outcome.finalChance.Remove(specialist);
         outcome.saved.Add(specialist);

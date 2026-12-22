@@ -74,6 +74,7 @@ public class Grenade : MonoBehaviour
 
         GameObject blast = PoolManager.Instance.Spawn(blastPrefab, new Vector3(end.x, 0f, centerZ), Quaternion.identity);
         blast.GetComponent<PooledEffect>().Play(new Vector3(laneWidth, QUERY_HEIGHT * 0.5f, BLAST_LENGTH));
+        AudioManager.Play(SoundId.GrenadeBlast);
         PoolManager.Release(gameObject);
     }
 
