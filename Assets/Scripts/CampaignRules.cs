@@ -1,0 +1,34 @@
+/// <summary>
+/// Every rule about campaign progress. Changes data only; the caller saves.
+/// GameData.currentStage is the first uncleared stage, so everything below it is cleared.
+/// </summary>
+public static class CampaignRules
+{
+    private const int STAGES_PER_BOSS = 5;
+
+    public static bool IsBossStage(int number) => number > 0 && number % STAGES_PER_BOSS == 0;
+
+    public static bool IsCleared(GameData data, int number) => number > 0 && number < data.currentStage;
+
+    public static bool IsUnlocked(GameData data, int number) => number > 0 && number <= data.currentStage;
+
+    /// <summary>Full on the first clear. Replays pay half for a boss stage and nothing for the rest.</summary>
+    public static int StageReward(StageData stage, int number, bool isReplay)
+    {
+        if (!isReplay) return stage.scrapReward;
+        return IsBossStage(number) ? stage.scrapReward / 2 : 0;
+    }
+
+    /// <summary>Unlocks the next stage if this was the first uncleared one. Returns true if it did.</summary>
+    public static bool RecordClear(GameData data, CampaignData campaign, int number)
+    {
+        if (number != data.currentStage) return false;
+
+        data.currentStage++;
+        StageData next = campaign.GetStage(data.currentStage);
+        if (next == null) return false; // That was the last one.
+
+        if (next.biome != null) data.currentLocation = next.biome.locationNumber;
+        return true;
+    }
+}

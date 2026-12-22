@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6744962ed82aa3e4fa8ee4e91d396d37, type: 3}
+  m_Name: Biome_Outskirts
+  m_EditorClassIdentifier: Assembly-CSharp::BiomeData
+  locationName: Outskirts
+  locationNumber: 1
+  roadMaterial: {fileID: 2100000, guid: c5f7c10c25c294c43977a434ae467ea1, type: 2}
+  dashMaterial: {fileID: 2100000, guid: eae0b493bdeeb294da71ec36032b6fa8, type: 2}
+  fogColor: {r: 0.42, g: 0.47, b: 0.52, a: 1}
+  fogStart: 75
+  fogEnd: 125
+  lightColor: {r: 1, g: 1, b: 1, a: 1}
+  lightIntensity: 2
+  ambientColor: {r: 0.48, g: 0.54, b: 0.63, a: 1}

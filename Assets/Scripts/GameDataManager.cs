@@ -17,6 +17,7 @@ public class GameData
     public int totalScrap;
 
     [Header("Campaign")]
+    [Tooltip("The first uncleared stage. One past the last stage once everything is cleared.")]
     public int currentStage = 1;
     public int currentLocation = 1;
 

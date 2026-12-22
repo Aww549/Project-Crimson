@@ -26,6 +26,9 @@ public class SceneTransitionManager : MonoBehaviour
     public const string OVERLAY_SCENE = "SanctuaryOverlay";
     public const string HIGHWAY_SCENE = "SampleScene";
 
+    /// <summary>The campaign stage chosen in Sanctuary. 0 is Endless, and null means nothing was chosen.</summary>
+    public int? SelectedStage { get; private set; }
+
     void Awake()
     {
         if (_instance != null && _instance != this)
@@ -51,8 +54,10 @@ public class SceneTransitionManager : MonoBehaviour
         SceneManager.UnloadSceneAsync(OVERLAY_SCENE);
     }
 
-    public void LoadHighwayScene()
+    /// <summary>Starts a run on a campaign stage, or in Endless for stage 0.</summary>
+    public void LoadHighwayScene(int stageNumber)
     {
+        SelectedStage = stageNumber;
         SceneManager.LoadScene(HIGHWAY_SCENE);
     }
 

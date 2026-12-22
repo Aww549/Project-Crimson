@@ -47,6 +47,7 @@ public class StageWave
 public class StageData : ScriptableObject
 {
     public string stageName = "New Stage";
+    public BiomeData biome;
     [Min(1f)] public float duration = 60f;
     [Tooltip("Paid on Victory only.")]
     [Min(0)] public int scrapReward = 20;
@@ -55,6 +56,7 @@ public class StageData : ScriptableObject
 
     void OnValidate()
     {
+        bool hasRescue = false;
         for (int i = 0; i < waves.Count; i++)
         {
             if (i > 0 && waves[i].arrivalTime < waves[i - 1].arrivalTime)
@@ -65,8 +67,14 @@ public class StageData : ScriptableObject
             {
                 Debug.LogWarning($"{name}: wave {i} has more than one gate in a lane. Only one can be part of a choice.", this);
             }
+            hasRescue |= HasRescue(waves[i].leftLane) || HasRescue(waves[i].rightLane);
         }
+
+        // An empty roster is promised a rescue, which needs somewhere to appear.
+        if (waves.Count > 0 && !hasRescue) Debug.LogWarning($"{name}: no wave has a Rescue.", this);
     }
+
+    private static bool HasRescue(List<LaneSpawn> lane) => lane.Exists(spawn => spawn.kind == SpawnKind.Rescue);
 
     private static int CountGates(List<LaneSpawn> lane)
     {

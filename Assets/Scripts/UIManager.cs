@@ -41,16 +41,19 @@ public class UIManager : MonoBehaviour
 
     public void ShowRunEnd(RunResult result)
     {
-        runEndTitle.text = result.victory ? "STAGE CLEARED" : "SQUAD OVERRUN";
+        string stageName = result.stageNumber > 0 ? $"STAGE {result.stageNumber}" : "STAGE";
+        runEndTitle.text = result.victory ? stageName + " CLEARED" : "SQUAD OVERRUN";
         runEndTitle.color = result.victory ? VICTORY_COLOR : DEFEAT_COLOR;
 
         string reward = result.victory ? $"+{result.stageReward}" : "MISSED";
+        string rewardLabel = result.isReplay ? "Replay reward" : "Stage reward";
         runEndBreakdown.text =
             $"Scrap collected<pos=75%>+{result.collectedScrap}\n" +
             $"Kill bonus<pos=75%>+{result.killScrap}\n" +
-            $"Stage reward<pos=75%>{reward}\n" +
+            $"{rewardLabel}<pos=75%>{reward}\n" +
             $"<b>TOTAL SCRAP<pos=75%>+{result.Total}</b>";
-        runEndRoster.text = BuildRosterText(result.roster);
+        string unlocked = result.unlockedNextStage ? $"<color=#FACC15><b>STAGE {result.stageNumber + 1} UNLOCKED</b></color>\n" : "";
+        runEndRoster.text = unlocked + BuildRosterText(result.roster);
 
         gameOverPanel.SetActive(true);
     }

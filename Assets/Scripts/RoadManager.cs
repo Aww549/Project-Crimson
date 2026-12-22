@@ -22,9 +22,12 @@ public class RoadManager : MonoBehaviour
 
     void Start()
     {
+        BiomeData biome = RunManager.Instance.Biome;
         for (int i = 0; i < numberOfTiles; i++)
         {
-            Place(Instantiate(roadPrefab, transform.position, Quaternion.identity).transform);
+            Transform tile = Instantiate(roadPrefab, transform.position, Quaternion.identity).transform;
+            if (biome != null) Paint(tile, biome);
+            Place(tile);
         }
     }
 
@@ -35,6 +38,13 @@ public class RoadManager : MonoBehaviour
         {
             Place(tiles.Dequeue());
         }
+    }
+
+    // The road is the root of the prefab, and the dashes are its only child.
+    private static void Paint(Transform tile, BiomeData biome)
+    {
+        tile.GetComponent<MeshRenderer>().sharedMaterial = biome.roadMaterial;
+        tile.GetChild(0).GetComponent<MeshRenderer>().sharedMaterial = biome.dashMaterial;
     }
 
     private void Place(Transform tile)

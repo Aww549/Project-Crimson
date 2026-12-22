@@ -16,6 +16,7 @@ public class CampUI : MonoBehaviour
     [SerializeField] private Button BackButton; // Assuming this is the exit button
     [SerializeField] private TextMeshProUGUI TotalScrap_Text;
     [SerializeField] private TextMeshProUGUI Squad_Text;
+    [SerializeField] private StageSelectUI stageSelect;
 
     // === HIERARCHY: Upgrades Panel -> DamageUpgrade_Row ===
     [Header("Damage Upgrade")]
@@ -122,7 +123,7 @@ public class CampUI : MonoBehaviour
 
     private void OnStartRun()
     {
-        SceneTransitionManager.Instance.LoadHighwayScene();
+        stageSelect.StartRun();
     }
 
     private void OnRosterButtonClick()

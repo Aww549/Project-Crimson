@@ -1,0 +1,241 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d812b975f673ae04390e811a7ff35c0b, type: 3}
+  m_Name: Stage_14
+  m_EditorClassIdentifier: Assembly-CSharp::StageData
+  stageName: Stage 14
+  biome: {fileID: 11400000, guid: 0af21676060d0f94890b4237ebb6309f, type: 2}
+  duration: 75
+  scrapReward: 100
+  waves:
+  - arrivalTime: 5
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 0
+      count: 5
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 10
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2
+  - arrivalTime: 15
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 1
+      count: 3
+      spacing: 6
+      delay: 0
+    rightLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 20
+    isBreather: 1
+    healthMultiplier: 2
+    leftLane:
+    - kind: 6
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 5
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 25
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 0
+      count: 3
+      spacing: 2.5
+      delay: 1
+  - arrivalTime: 30
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2
+    rightLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 35
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 0
+      count: 5
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 0
+      count: 3
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2
+  - arrivalTime: 40
+    isBreather: 1
+    healthMultiplier: 2
+    leftLane:
+    - kind: 9
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 7
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 45
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 0
+      count: 2
+      spacing: 2.5
+      delay: 1
+    - kind: 10
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 50
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 0
+      count: 6
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 55
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 5
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 2
+      spacing: 7
+      delay: 1.5
+  - arrivalTime: 60
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 0
+      count: 5
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2
+    rightLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 65
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 0
+      count: 2
+      spacing: 2.5
+      delay: 1
+    rightLane:
+    - kind: 1
+      count: 3
+      spacing: 6
+      delay: 0
+  - arrivalTime: 70
+    isBreather: 0
+    healthMultiplier: 2
+    leftLane:
+    - kind: 0
+      count: 5
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 0
+      count: 1
+      spacing: 2.5
+      delay: 1
