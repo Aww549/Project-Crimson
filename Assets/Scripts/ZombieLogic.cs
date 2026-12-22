@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum ZombieArchetype { Shambler, Runner, Heavy }
@@ -13,6 +14,9 @@ public class ZombieLogic : MonoBehaviour
 
     private const float LUNGE_CUE_DURATION = 0.2f;
     private static readonly Color LUNGE_COLOR = new Color(1f, 0.9f, 0.1f);
+
+    /// <summary>Every zombie on the road, for Specialist targeting. Killing one removes it from the list.</summary>
+    public static readonly List<ZombieLogic> Active = new List<ZombieLogic>();
 
     public ZombieArchetype archetype;
 
@@ -39,6 +43,10 @@ public class ZombieLogic : MonoBehaviour
     private State state;
     private float currentHealth;
     private float squadSpeed;
+    private HelplessSurvivorPickup guardedRescue;
+
+    public float Health => currentHealth;
+    public bool IsLunging => state == State.Lunging;
 
     void Awake()
     {
@@ -50,12 +58,25 @@ public class ZombieLogic : MonoBehaviour
     {
         currentHealth = health;
         state = State.Idle;
+        guardedRescue = null;
         rb.linearVelocity = Vector3.zero;
+        Active.Add(this);
+    }
+
+    void OnDisable()
+    {
+        Active.Remove(this);
     }
 
     public void SetHealthMultiplier(float multiplier)
     {
         currentHealth = health * multiplier;
+    }
+
+    /// <summary>Killing this zombie helps unlock the rescue. Letting it through loses it.</summary>
+    public void Guard(HelplessSurvivorPickup rescue)
+    {
+        guardedRescue = rescue;
     }
 
     void FixedUpdate()
@@ -92,6 +113,7 @@ public class ZombieLogic : MonoBehaviour
 
         // Reaching the squad is a leak, not a kill, so it earns nothing.
         Despawn();
+        if (guardedRescue != null) guardedRescue.OnGuardLeaked();
         player.TakeHit(contactDamage);
     }
 
@@ -104,6 +126,7 @@ public class ZombieLogic : MonoBehaviour
         {
             PlayerManager.Instance.zombiesKilled++;
             Despawn();
+            if (guardedRescue != null) guardedRescue.OnGuardKilled();
         }
         else
         {

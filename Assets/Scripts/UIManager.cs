@@ -1,3 +1,4 @@
+using System.Text;
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
@@ -24,6 +25,8 @@ public class UIManager : MonoBehaviour
     public GameObject gameOverPanel;
     public TextMeshProUGUI runEndTitle;
     public TextMeshProUGUI runEndBreakdown;
+    [Tooltip("What happened to the Specialists.")]
+    public TextMeshProUGUI runEndRoster;
     public Button returnButton;
 
     private int shownSeconds = -1;
@@ -47,8 +50,37 @@ public class UIManager : MonoBehaviour
             $"Kill bonus<pos=75%>+{result.killScrap}\n" +
             $"Stage reward<pos=75%>{reward}\n" +
             $"<b>TOTAL SCRAP<pos=75%>+{result.Total}</b>";
+        runEndRoster.text = BuildRosterText(result.roster);
 
         gameOverPanel.SetActive(true);
+    }
+
+    // The worst news comes first.
+    private static string BuildRosterText(RosterOutcome outcome)
+    {
+        var builder = new StringBuilder();
+        foreach (Survivor lost in outcome.lostForever)
+        {
+            builder.AppendLine($"<color=#F87171><b>LOST FOREVER: {Describe(lost)}</b></color>");
+        }
+        foreach (Survivor downed in outcome.downed)
+        {
+            builder.AppendLine($"<color=#FB923C>DOWNED: {Describe(downed)}</color>");
+        }
+        if (outcome.rescueLost != null)
+        {
+            builder.AppendLine($"<color=#A1A1AA>RESCUE FAILED: {Describe(outcome.rescueLost)}</color>");
+        }
+        if (outcome.rescued != null)
+        {
+            builder.AppendLine($"<color=#4ADE80>RESCUED: {Describe(outcome.rescued)}</color>");
+        }
+        return builder.ToString();
+    }
+
+    private static string Describe(Survivor specialist)
+    {
+        return $"{specialist.survivorName}, T{specialist.tier} {specialist.archetypeName}";
     }
 
     private void ReturnToSanctuary()

@@ -36,11 +36,10 @@ public class GameData
 
     [Header("Specialists")]
     public List<Survivor> specialistRoster = new List<Survivor>();
+    [Tooltip("survivorIds of the squad, longest-deployed first.")]
+    public List<string> deployedIds = new List<string>();
+    public bool starterGranted;
     public float survivorPityChance = 0f;
-
-    // Current-run state. Never written to disk.
-    [NonSerialized] public int survivorsRescuedThisRun;
-    [NonSerialized] public string rescuedSurvivorArchetypeName;
 }
 
 public class GameDataManager : MonoBehaviour
@@ -50,6 +49,9 @@ public class GameDataManager : MonoBehaviour
     public static GameDataManager Instance { get; private set; }
     public GameData gameData;
     private string saveFilePath;
+
+    /// <summary>Raised after every save, so open screens can refresh.</summary>
+    public event Action Saved;
 
     private const int BASE_UPGRADE_COST = 50;
     private const int COST_INCREASE_PER_LEVEL = 25;
@@ -68,15 +70,6 @@ public class GameDataManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
-        }
-    }
-
-    public void SetRescuedSurvivor(SurvivorArchetype archetype)
-    {
-        gameData.survivorsRescuedThisRun++;
-        if (archetype != null)
-        {
-            gameData.rescuedSurvivorArchetypeName = archetype.name;
         }
     }
 
@@ -103,7 +96,14 @@ public class GameDataManager : MonoBehaviour
     public void SaveGame()
     {
         string json = JsonUtility.ToJson(gameData, true);
-        File.WriteAllText(saveFilePath, json);
+
+        // Written beside the save and then swapped in, so a crash mid-write cannot corrupt it.
+        string tempPath = saveFilePath + ".tmp";
+        File.WriteAllText(tempPath, json);
+        if (File.Exists(saveFilePath)) File.Replace(tempPath, saveFilePath, null);
+        else File.Move(tempPath, saveFilePath);
+
+        Saved?.Invoke();
     }
     #endregion
 

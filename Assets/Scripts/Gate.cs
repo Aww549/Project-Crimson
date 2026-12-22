@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>Append only: gate prefabs store these as numbers.</summary>
-public enum GateType { Riflemen, BurstDamage, ScrapVault, Shield, Overdrive }
+public enum GateType { Riflemen, BurstDamage, ScrapVault, Shield, Overdrive, CooldownReset }
 
 /// <summary>
 /// A gate on the road. Power gates break after a number of hits and then give their reward.
@@ -40,6 +40,7 @@ public class Gate : MonoBehaviour
     [SerializeField] private float labelDistance = 80f;
 
     public bool BlocksBullets => !isRunThrough;
+    public bool IsShootable => !isRunThrough && !isClosed;
 
     private Vector3 visualScale;
     private float punchEndTime;
@@ -93,12 +94,13 @@ public class Gate : MonoBehaviour
         if (isRunThrough && !isClosed && other.TryGetComponent(out PlayerManager _)) Claim();
     }
 
-    public void TakeHit(float damage)
+    /// <summary>One bullet is one hit. A grenade counts as several.</summary>
+    public void TakeHit(float damage, int hitCount = 1)
     {
         // Several bullets can land in one physics step after the gate has closed.
         if (isClosed) return;
 
-        hits++;
+        hits = Mathf.Min(hits + hitCount, hitsToBreak);
         punchEndTime = Time.time + PUNCH_DURATION;
         hitFlash.Flash();
 
@@ -115,7 +117,8 @@ public class Gate : MonoBehaviour
         float maxDamage = vaultCapacity * damagePerScrap;
         vaultDamage = Mathf.Min(vaultDamage + damage, maxDamage);
 
-        int earned = Mathf.FloorToInt(vaultDamage / damagePerScrap * ScavengingMultiplier());
+        float multiplier = ScavengingMultiplier() * SpecialistSquad.Instance.ScrapMultiplier;
+        int earned = Mathf.FloorToInt(vaultDamage / damagePerScrap * multiplier);
         if (earned > vaultPaid)
         {
             PlayerManager.Instance.AddScrap(earned - vaultPaid);
@@ -142,6 +145,7 @@ public class Gate : MonoBehaviour
             case GateType.BurstDamage: player.AddDamage(value); break;
             case GateType.Shield: player.RefreshShield(); break;
             case GateType.Overdrive: player.StartOverdrive(value); break;
+            case GateType.CooldownReset: SpecialistSquad.Instance.ResetCooldowns(); break;
         }
 
         LockPartner();

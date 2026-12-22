@@ -45,9 +45,9 @@ public class PlayerVisuals : MonoBehaviour
         int rowIndex = currentCount / survivorsPerRow;
         int columnIndex = currentCount % survivorsPerRow;
 
-        // Simple grid formation behind the player.
+        // Simple grid formation behind the player, and behind the Specialists if there are any.
         float xPos = (columnIndex - (survivorsPerRow - 1) * 0.5f) * positionSpacing;
-        float zPos = -(rowIndex + 1) * rowSpacing;
+        float zPos = -(rowIndex + 1) * rowSpacing - SpecialistSquad.Instance.FormationDepth;
 
         // Spawn the survivor as a child of this object.
         GameObject newSurvivor = Instantiate(survivorPrefab, transform);

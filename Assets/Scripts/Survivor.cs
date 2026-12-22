@@ -17,7 +17,10 @@ public class Survivor
     /// <summary>Asset names of this Specialist's Traits. Resolve with SanctuaryManager.GetTrait.</summary>
     public List<string> traitIds = new List<string>();
 
-    public SurvivorStatus status = SurvivorStatus.Ready;
+    /// <summary>1 to 3. Higher tiers hit harder and roll better traits.</summary>
+    public int tier = 1;
+
+    public SurvivorStatus status =SurvivorStatus.Ready;
 
     /// <summary>
     /// True once the one-time Medevac is used. Separate from status, because a

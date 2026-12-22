@@ -1,25 +1,31 @@
 using UnityEngine;
-using System.Collections.Generic;
+
+/// <summary>Append only: archetype assets store these as numbers.</summary>
+public enum SpecialistClass { Sniper, Engineer, Grenadier }
 
 /// <summary>
-/// Defines the rarity categories for Survivor Archetypes.
+/// One Specialist class: how it looks and how it fights.
+/// The asset name is saved in Survivor.archetypeName, so renaming an asset breaks existing saves.
 /// </summary>
-public enum SurvivorRarity { Common, Uncommon, Legendary }
-
-/// <summary>
-/// A ScriptableObject that defines a pre-designed Survivor Archetype.
-/// This includes their name, rarity, and a hand-picked list of traits.
-/// </summary>
-[CreateAssetMenu(fileName = "NewSurvivorArchetype", menuName = "Dead Ahead/Survivor Archetype", order = 3)]
+[CreateAssetMenu(fileName = "NewSpecialist", menuName = "The Last Mile/Specialist Archetype")]
 public class SurvivorArchetype : ScriptableObject
 {
-    [Header("Archetype Details")]
+    [Header("Identity")]
     public string archetypeName;
+    [Tooltip("One short line for the roster card.")]
     [TextArea(2, 4)]
     public string description;
-    public SurvivorRarity rarity;
+    public SpecialistClass specialistClass;
+    [Tooltip("Stands with the squad. Its origin is at its feet.")]
+    public GameObject visualPrefab;
+    public Color cardColor = Color.white;
 
-    [Header("Traits")]
-    [Tooltip("The specific list of Trait assets that define this archetype.")]
-    public List<Trait> traits;
+    [Header("Combat")]
+    [Min(0.1f)] public float cooldown = 1f;
+    [Tooltip("How far up the road it can reach.")]
+    public float range = 30f;
+    [Tooltip("Damage for tiers 1 to 3, as a multiple of the squad's current bullet damage.")]
+    public float[] damageByTier = { 1f, 1f, 1f };
+
+    public float DamageForTier(int tier) => damageByTier[Mathf.Clamp(tier, 1, damageByTier.Length) - 1];
 }

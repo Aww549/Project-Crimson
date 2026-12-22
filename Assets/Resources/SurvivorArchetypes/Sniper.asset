@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f98013c7a511b14a9617a5597750ab7, type: 3}
+  m_Name: Sniper
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivorArchetype
+  archetypeName: Sniper
+  description: 'Auto: pierces to the toughest enemy in your lane.'
+  specialistClass: 0
+  visualPrefab: {fileID: 2565064036172364158, guid: 27dce36dc7f9e0245868585be1d327a1, type: 3}
+  cardColor: {r: 0.9, g: 0.2, b: 0.75, a: 1}
+  cooldown: 2.5
+  range: 50
+  damageByTier:
+  - 2.5
+  - 3.25
+  - 4

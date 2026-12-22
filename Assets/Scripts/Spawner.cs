@@ -22,20 +22,17 @@ public class Spawner : MonoBehaviour
     [Tooltip("The prefab used for each kind of spawn.")]
     public SpawnPrefab[] prefabs;
     public Transform playerTransform;
-    public GameObject helplessSurvivorPrefab;
-
-    [Header("Survivor Archetypes")]
-    [Tooltip("Drag all COMMON SurvivorArchetype assets here.")]
-    public List<SurvivorArchetype> commonArchetypes;
-    [Tooltip("Drag all UNCOMMON SurvivorArchetype assets here.")]
-    public List<SurvivorArchetype> uncommonArchetypes;
-    [Tooltip("Drag all LEGENDARY SurvivorArchetype assets here.")]
-    public List<SurvivorArchetype> legendaryArchetypes;
 
     [Header("Spawner Settings")]
     [Tooltip("Must stay beyond the end of the fog, or spawns will pop into view.")]
     public float spawnDistance = 140f;
     public float laneDistance = 5f;
+
+    [Header("Rescues")]
+    [Tooltip("Chance that a stage's rescue appears, before the bonus for runs without one.")]
+    [Range(0, 1)] public float stageRescueChance = 0.35f;
+    [Tooltip("Gap behind the last guard. 14 units is about 1.5 seconds of travel.")]
+    public float rescueGap = 14f;
 
     [Header("Endless: Rows")]
     public float distanceBetweenRows = 15f;
@@ -61,13 +58,15 @@ public class Spawner : MonoBehaviour
     private float playerSpeed;
     private float startZ;
     private int nextStageWave;
+    private float extraZombieCarry;
 
     private int waveNumber;
     private int consecutiveToughWaves;
     private float nextSpawnZ;
     private WaveType lastWaveType = WaveType.Gauntlet;
     private int lastThreatLane = -1;
-    private bool survivorHasBeenSpawnedThisRun;
+    private bool rescueHasSpawned;
+    private readonly List<ZombieLogic> laneZombies = new List<ZombieLogic>();
 
     void Start()
     {
@@ -103,8 +102,22 @@ public class Spawner : MonoBehaviour
     // Where the squad will be at a given time in the stage.
     private float ArrivalZ(float time) => startZ + time * playerSpeed;
 
+    // Adds the Loud trait's extra zombies. Fractions carry over, so +25% is exactly every fourth zombie.
+    private int WithExtraZombies(SpawnKind kind, int count)
+    {
+        if (kind != SpawnKind.Shambler && kind != SpawnKind.Runner) return count;
+
+        extraZombieCarry += count * SpecialistSquad.Instance.ExtraZombies;
+        int extra = Mathf.FloorToInt(extraZombieCarry);
+        extraZombieCarry -= extra;
+        return count + extra;
+    }
+
     private GameObject Spawn(SpawnKind kind, int lane, float z, float healthMultiplier = 1f)
     {
+        // A cooldown reset is a wasted choice with no skill to reset.
+        if (kind == SpawnKind.CooldownResetGate && !SpecialistSquad.Instance.HasGrenadier) kind = SpawnKind.OverdriveGate;
+
         if (!prefabByKind.TryGetValue(kind, out GameObject prefab) || prefab == null)
         {
             Debug.LogError($"Spawner has no prefab for {kind}.", this);
@@ -119,6 +132,29 @@ public class Spawner : MonoBehaviour
         GameObject instance = PoolManager.Instance.Spawn(prefab, position, Quaternion.identity);
         if (isZombie) instance.GetComponent<ZombieLogic>().SetHealthMultiplier(healthMultiplier);
         return instance;
+    }
+
+    // At most one per run. An empty roster always gets one, so permadeath can never end the game.
+    private bool RollForRescue(float baseChance)
+    {
+        if (rescueHasSpawned || GameDataManager.Instance == null || SanctuaryManager.Instance == null) return false;
+
+        GameData data = GameDataManager.Instance.gameData;
+        if (data.specialistRoster.Count > 0 && Random.value >= baseChance + data.survivorPityChance) return false;
+
+        rescueHasSpawned = true;
+        return true;
+    }
+
+    // Guarded by whatever is in laneZombies.
+    private void SpawnRescue(int lane, float z)
+    {
+        SanctuaryManager sanctuary = SanctuaryManager.Instance;
+        Survivor specialist = sanctuary.CreateSpecialist(sanctuary.RandomArchetype(), SanctuaryManager.RollTier());
+
+        var rescue = Spawn(SpawnKind.Rescue, lane, z).GetComponent<HelplessSurvivorPickup>();
+        rescue.Setup(specialist, laneZombies.Count);
+        foreach (ZombieLogic zombie in laneZombies) zombie.Guard(rescue);
     }
     #endregion
 
@@ -137,15 +173,35 @@ public class Spawner : MonoBehaviour
     private Gate SpawnLane(StageWave wave, List<LaneSpawn> spawns, int lane)
     {
         Gate laneGate = null;
+        bool hasRescue = false;
+        float lastGuardZ = ArrivalZ(wave.arrivalTime);
+        laneZombies.Clear();
+
         foreach (LaneSpawn spawn in spawns)
         {
+            if (spawn.kind == SpawnKind.Rescue)
+            {
+                hasRescue = true;
+                continue;
+            }
+
             float z = ArrivalZ(wave.arrivalTime + spawn.delay) + WalkDistance(spawn.kind);
-            for (int i = 0; i < spawn.count; i++)
+            int count = WithExtraZombies(spawn.kind, spawn.count);
+            for (int i = 0; i < count; i++)
             {
                 GameObject instance = Spawn(spawn.kind, lane, z + i * spawn.spacing, wave.healthMultiplier);
-                if (instance != null && instance.TryGetComponent(out Gate gate)) laneGate = gate;
+                if (instance == null) continue;
+                if (instance.TryGetComponent(out Gate gate)) laneGate = gate;
+                if (instance.TryGetComponent(out ZombieLogic zombie))
+                {
+                    laneZombies.Add(zombie);
+                    lastGuardZ = Mathf.Max(lastGuardZ, instance.transform.position.z);
+                }
             }
         }
+
+        // Last, once every guard is known, including the Loud trait's extras.
+        if (hasRescue && RollForRescue(stageRescueChance)) SpawnRescue(lane, lastGuardZ + rescueGap);
         return laneGate;
     }
 
@@ -203,7 +259,8 @@ public class Spawner : MonoBehaviour
     private void SpawnLootWave()
     {
         const int SLOTS = 3;
-        int survivorSlot = RollForSurvivor() ? Random.Range(0, SLOTS) : -1;
+        int survivorSlot = RollForRescue(baseSurvivorSpawnChance) ? Random.Range(0, SLOTS) : -1;
+        laneZombies.Clear(); // Nobody guards an endless rescue.
 
         for (int i = 0; i < SLOTS; i++)
         {
@@ -212,42 +269,13 @@ public class Spawner : MonoBehaviour
 
             if (i == survivorSlot)
             {
-                var position = new Vector3(LaneX(lane), 0.5f, z);
-                GameObject survivor = Instantiate(helplessSurvivorPrefab, position, Quaternion.identity);
-                survivor.GetComponent<HelplessSurvivorPickup>().SetArchetype(SelectRandomArchetype());
+                SpawnRescue(lane, z);
             }
             else
             {
                 Spawn(SpawnKind.Scrap, lane, z);
             }
         }
-    }
-
-    // At most one survivor per run.
-    private bool RollForSurvivor()
-    {
-        if (survivorHasBeenSpawnedThisRun || GameDataManager.Instance == null) return false;
-
-        GameData data = GameDataManager.Instance.gameData;
-        if (Random.value >= baseSurvivorSpawnChance + data.survivorPityChance) return false;
-
-        data.survivorPityChance = 0f;
-        survivorHasBeenSpawnedThisRun = true;
-        return true;
-    }
-
-    private SurvivorArchetype SelectRandomArchetype()
-    {
-        float rarityRoll = Random.value;
-        if (rarityRoll < 0.05f && legendaryArchetypes.Count > 0)
-        {
-            return legendaryArchetypes[Random.Range(0, legendaryArchetypes.Count)];
-        }
-        if (rarityRoll < 0.30f && uncommonArchetypes.Count > 0)
-        {
-            return uncommonArchetypes[Random.Range(0, uncommonArchetypes.Count)];
-        }
-        return commonArchetypes[Random.Range(0, commonArchetypes.Count)];
     }
 
     private void SpawnGauntletWave()
@@ -263,7 +291,7 @@ public class Spawner : MonoBehaviour
 
     private void SpawnRunnerWave()
     {
-        int count = waveNumber > 8 ? 2 : 1;
+        int count = WithExtraZombies(SpawnKind.Runner, waveNumber > 8 ? 2 : 1);
         for (int i = 0; i < count; i++)
         {
             Spawn(SpawnKind.Runner, Random.Range(0, 2), nextSpawnZ + i * zombieSpacing * 1.5f);
@@ -281,6 +309,7 @@ public class Spawner : MonoBehaviour
 
     private void SpawnShamblers(int lane, int count, int difficultyWave)
     {
+        count = WithExtraZombies(SpawnKind.Shambler, count);
         float multiplier = Mathf.Min(HealthMultiplier(difficultyWave), maxShamblerHealthMultiplier);
         for (int i = 0; i < count; i++)
         {

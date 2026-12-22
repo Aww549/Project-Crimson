@@ -1,0 +1,197 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d812b975f673ae04390e811a7ff35c0b, type: 3}
+  m_Name: Stage_Greybox60_Specialists
+  m_EditorClassIdentifier: Assembly-CSharp::StageData
+  stageName: 'Greybox Test: Specialists'
+  duration: 60
+  scrapReward: 50
+  waves:
+  - arrivalTime: 5
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 0
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 10
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 0
+      count: 2
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 15
+    isBreather: 1
+    healthMultiplier: 1
+    leftLane:
+    - kind: 5
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 8
+      count: 4
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 20
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 1
+      count: 2
+      spacing: 7
+      delay: 0
+  - arrivalTime: 25
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 30
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 0
+      count: 4
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 1.5
+  - arrivalTime: 35
+    isBreather: 1
+    healthMultiplier: 1
+    leftLane:
+    - kind: 6
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 9
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 39.5
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 0
+      count: 4
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 1.5
+    rightLane:
+    - kind: 5
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 44.5
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 0
+      count: 1
+      spacing: 2.5
+      delay: 0.6
+    - kind: 10
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2
+  - arrivalTime: 49.5
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 0
+      count: 4
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 2
+      spacing: 7
+      delay: 1.5
+  - arrivalTime: 54.5
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 0
+      count: 4
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 3.5
+    rightLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 0
+      count: 2
+      spacing: 2.5
+      delay: 1
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2.5

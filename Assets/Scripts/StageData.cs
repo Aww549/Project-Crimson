@@ -13,7 +13,10 @@ public enum SpawnKind
     ScrapVault,
     ShieldGate,
     OverdriveGate,
-    Scrap
+    Scrap,
+    CooldownResetGate,
+    /// <summary>A stranded Specialist, guarded by every zombie in the same wave and lane. Not in every run.</summary>
+    Rescue
 }
 
 [Serializable]
@@ -70,8 +73,25 @@ public class StageData : ScriptableObject
         int gates = 0;
         foreach (LaneSpawn spawn in lane)
         {
-            if (spawn.kind >= SpawnKind.RiflemenGate && spawn.kind <= SpawnKind.OverdriveGate) gates += spawn.count;
+            if (IsGate(spawn.kind)) gates += spawn.count;
         }
         return gates;
+    }
+
+    // Listed one by one, because new kinds are appended and gates are no longer next to each other.
+    private static bool IsGate(SpawnKind kind)
+    {
+        switch (kind)
+        {
+            case SpawnKind.RiflemenGate:
+            case SpawnKind.BurstDamageGate:
+            case SpawnKind.ScrapVault:
+            case SpawnKind.ShieldGate:
+            case SpawnKind.OverdriveGate:
+            case SpawnKind.CooldownResetGate:
+                return true;
+            default:
+                return false;
+        }
     }
 }

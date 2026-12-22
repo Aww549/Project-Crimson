@@ -24,7 +24,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 4221
+  controlID: 5476
   draggingID: 0
 --- !u!114 &2
 MonoBehaviour:
@@ -81,7 +81,7 @@ MonoBehaviour:
   m_VSyncEnabled: 0
   m_Gizmos: 0
   m_Stats: 0
-  m_SelectedSizes: 08000000000000000000000000000000000000000000000000000000000000000000000000000000
+  m_SelectedSizes: 0a000000000000000000000000000000000000000000000000000000000000000000000000000000
   m_ZoomArea:
     m_HRangeLocked: 0
     m_VRangeLocked: 0
@@ -155,7 +155,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 112}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 4222
+  controlID: 5451
   draggingID: 0
 --- !u!114 &4
 MonoBehaviour:
@@ -181,7 +181,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 4223
+  controlID: 5452
   draggingID: 0
 --- !u!114 &5
 MonoBehaviour:
@@ -202,8 +202,8 @@ MonoBehaviour:
     y: 0
     width: 321.33334
     height: 570.6667
-  m_MinSize: {x: 201, y: 226}
-  m_MaxSize: {x: 4001, y: 4026}
+  m_MinSize: {x: 200, y: 200}
+  m_MaxSize: {x: 4000, y: 4000}
   m_ActualView: {fileID: 6}
   m_Panes:
   - {fileID: 6}
@@ -256,6 +256,14 @@ MonoBehaviour:
       m_LastClickedID:
         m_rawData: 0
       m_ExpandedIDs:
+      - m_rawData: 568105589213351946
+      - m_rawData: 568105589213351978
+      - m_rawData: 568105589213352024
+      - m_rawData: 568105589213375632
+      - m_rawData: 568105589213399300
+      - m_rawData: 568105589213399322
+      - m_rawData: 568105589213399382
+      - m_rawData: 568105589213399456
       - m_rawData: 568105589213406770
       - m_rawData: 568105589213489546
       - m_rawData: 568105589213515008
@@ -948,7 +956,7 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 1
     m_Folders:
-    - Assets/GameData/Traits
+    - Assets/GameData
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
@@ -967,14 +975,13 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs:
-    - m_rawData: 568105584918841694
+    - m_rawData: 568105584918840214
     m_LastClickedID:
-      m_rawData: 568105584918841694
+      m_rawData: 568105584918840214
     m_ExpandedIDs:
     - m_rawData: 568105589213755564
     - m_rawData: 0
     - m_rawData: 568105584918839916
-    - m_rawData: 568105584918840214
     - m_rawData: 568105587066273791
     m_RenameOverlay:
       m_UserAcceptedRename: 0

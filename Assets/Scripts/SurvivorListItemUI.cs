@@ -1,48 +1,86 @@
+using System;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
-/// <summary>
-/// A roster card. Clicking it flips between the Specialist's name and their traits.
-/// </summary>
-public class SurvivorListItemUI : MonoBehaviour, IPointerClickHandler
+/// <summary>A roster card. Everything that matters to a deployment choice is on its face.</summary>
+public class SurvivorListItemUI : MonoBehaviour
 {
-    [Header("Panels")]
-    [SerializeField] private GameObject frontPanel;
-    [SerializeField] private GameObject backPanel;
+    private static readonly Color DEPLOY_COLOR = new Color(0.16f, 0.5f, 0.25f);
+    private static readonly Color REMOVE_COLOR = new Color(0.4f, 0.4f, 0.43f);
+    private static readonly Color MEDEVAC_COLOR = new Color(0.75f, 0.35f, 0.08f);
 
-    [Header("Front Panel")]
+    [SerializeField] private Image classSwatch;
     [SerializeField] private TextMeshProUGUI survivorNameText;
+    [SerializeField] private TextMeshProUGUI classText;
+    [SerializeField] private TextMeshProUGUI traitsText;
     [SerializeField] private TextMeshProUGUI statusBadgeText;
+    [Tooltip("The permadeath warning. Shown only on Scarred Specialists.")]
+    [SerializeField] private GameObject scarredBadge;
+    [SerializeField] private Button actionButton;
+    [SerializeField] private Image actionButtonImage;
+    [SerializeField] private TextMeshProUGUI actionButtonText;
 
-    [Header("Back Panel")]
-    [SerializeField] private TextMeshProUGUI back_survivorNameText;
-    [SerializeField] private TextMeshProUGUI back_traitsText;
+    private Survivor survivor;
 
-    private bool isFlipped = false;
+    public SurvivorStatus Status => survivor.status;
 
-    public void Setup(Survivor survivor)
+    public void Setup(Survivor specialist, Action<Survivor> onAction)
     {
+        survivor = specialist;
+        actionButton.onClick.AddListener(() => onAction(survivor));
+
+        SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(survivor.archetypeName);
         survivorNameText.text = survivor.survivorName;
-        statusBadgeText.text = BuildStatusText(survivor);
-        back_survivorNameText.text = survivor.survivorName;
-        back_traitsText.text = BuildTraitsText(survivor);
-        ShowCurrentSide();
+        if (archetype != null)
+        {
+            classSwatch.color = archetype.cardColor;
+            classText.text = $"TIER {survivor.tier} {archetype.archetypeName.ToUpperInvariant()}\n<size=75%>{archetype.description}</size>";
+        }
+        traitsText.text = BuildTraitsText(survivor);
+        Refresh();
     }
 
-    private static string BuildStatusText(Survivor survivor)
+    /// <summary>Updates everything that can change while the roster is open.</summary>
+    public void Refresh()
     {
-        string color;
+        GameData data = GameDataManager.Instance.gameData;
+        bool isDeployed = RosterRules.IsDeployed(data, survivor);
+
+        statusBadgeText.text = BuildStatusText(survivor, isDeployed);
+        scarredBadge.SetActive(survivor.isScarred);
+
         switch (survivor.status)
         {
-            case SurvivorStatus.Recovering: color = "#FACC15"; break;
-            case SurvivorStatus.Downed: color = "#F87171"; break;
-            default: color = "#4ADE80"; break;
+            case SurvivorStatus.Recovering:
+                ShowAction("READY IN\n1 RUN", REMOVE_COLOR, false);
+                break;
+            case SurvivorStatus.Downed:
+                ShowAction($"MEDEVAC\n{RosterRules.MedevacCost(survivor)} SCRAP", MEDEVAC_COLOR, RosterRules.CanMedevac(data, survivor));
+                break;
+            default:
+                ShowAction(isDeployed ? "REMOVE" : "DEPLOY", isDeployed ? REMOVE_COLOR : DEPLOY_COLOR, true);
+                break;
         }
+    }
 
-        string text = $"<color={color}>{survivor.status.ToString().ToUpperInvariant()}</color>";
-        return survivor.isScarred ? text + "\n<color=#FB923C>SCARRED</color>" : text;
+    private void ShowAction(string text, Color color, bool isAvailable)
+    {
+        actionButtonText.text = text;
+        actionButtonImage.color = color;
+        actionButton.interactable = isAvailable;
+    }
+
+    private static string BuildStatusText(Survivor survivor, bool isDeployed)
+    {
+        if (isDeployed) return "<color=#60A5FA>DEPLOYED</color>";
+        switch (survivor.status)
+        {
+            case SurvivorStatus.Recovering: return "<color=#FACC15>RECOVERING</color>";
+            case SurvivorStatus.Downed: return "<color=#F87171>DOWNED</color>";
+            default: return "<color=#4ADE80>READY</color>";
+        }
     }
 
     private static string BuildTraitsText(Survivor survivor)
@@ -50,21 +88,11 @@ public class SurvivorListItemUI : MonoBehaviour, IPointerClickHandler
         var builder = new StringBuilder();
         foreach (string traitId in survivor.traitIds)
         {
-            Trait trait = SanctuaryManager.Instance != null ? SanctuaryManager.Instance.GetTrait(traitId) : null;
-            if (trait != null) builder.AppendLine($"<b>{trait.traitName}</b>: {trait.description}");
+            Trait trait = SanctuaryManager.Instance.GetTrait(traitId);
+            if (trait == null) continue;
+            string color = trait.isFlaw ? "#FB923C" : "#86EFAC";
+            builder.AppendLine($"<color={color}><b>{trait.traitName}</b></color>: {trait.description}");
         }
-        return builder.Length > 0 ? builder.ToString() : "<i>No Traits</i>";
-    }
-
-    private void ShowCurrentSide()
-    {
-        frontPanel.SetActive(!isFlipped);
-        backPanel.SetActive(isFlipped);
-    }
-
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        isFlipped = !isFlipped;
-        ShowCurrentSide();
+        return builder.Length > 0 ? builder.ToString() : "<i>No traits</i>";
     }
 }

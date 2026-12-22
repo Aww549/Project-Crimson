@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -14,6 +15,7 @@ public class CampUI : MonoBehaviour
     [SerializeField] private Button RosterButton;
     [SerializeField] private Button BackButton; // Assuming this is the exit button
     [SerializeField] private TextMeshProUGUI TotalScrap_Text;
+    [SerializeField] private TextMeshProUGUI Squad_Text;
 
     // === HIERARCHY: Upgrades Panel -> DamageUpgrade_Row ===
     [Header("Damage Upgrade")]
@@ -44,6 +46,8 @@ public class CampUI : MonoBehaviour
     {
         SetupButtonListeners();
         UpdateAllDisplays();
+        // The roster overlay changes the save while this screen stays open underneath.
+        if (GameDataManager.Instance != null) GameDataManager.Instance.Saved += UpdateAllDisplays;
     }
 
     private void SetupButtonListeners()
@@ -64,6 +68,22 @@ public class CampUI : MonoBehaviour
     {
         UpdateCurrencyDisplay();
         UpdateUpgradeLevelsAndCosts();
+        UpdateSquadDisplay();
+    }
+
+    private void UpdateSquadDisplay()
+    {
+        if (GameDataManager.Instance == null || SanctuaryManager.Instance == null) return;
+
+        var names = new List<string>();
+        foreach (Survivor specialist in RosterRules.GetDeployed(GameDataManager.Instance.gameData))
+        {
+            SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(specialist.archetypeName);
+            if (archetype == null) continue;
+            string scarred = specialist.isScarred ? " <color=#F87171>SCARRED</color>" : "";
+            names.Add($"{archetype.archetypeName} T{specialist.tier}{scarred}");
+        }
+        Squad_Text.text = names.Count > 0 ? "SQUAD: " + string.Join(", ", names) : "SQUAD: no Specialists";
     }
 
     private void UpdateUpgradeLevelsAndCosts()
@@ -149,6 +169,8 @@ public class CampUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= UpdateAllDisplays;
+
         // Clean up listeners
         if (StartRunButton != null) StartRunButton.onClick.RemoveAllListeners();
         if (RosterButton != null) RosterButton.onClick.RemoveAllListeners();

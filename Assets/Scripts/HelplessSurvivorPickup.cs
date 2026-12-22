@@ -1,34 +1,85 @@
+using TMPro;
 using UnityEngine;
 
+/// <summary>
+/// A stranded Specialist. Locked until the squad has killed every zombie guarding them, then
+/// rescued by contact. If a guard reaches the squad instead, the rescue is lost.
+/// </summary>
 public class HelplessSurvivorPickup : MonoBehaviour
 {
-    private SurvivorArchetype rescuedArchetype;
+    private enum State { Locked, Open, Lost }
 
-    /// <summary>
-    /// Called by the Spawner to assign which archetype this pickup represents.
-    /// </summary>
-    public void SetArchetype(SurvivorArchetype archetype)
+    private static readonly Color LOCKED_COLOR = new Color(0.45f, 0.45f, 0.48f);
+    private static readonly Color LOST_COLOR = new Color(0.3f, 0.08f, 0.08f);
+
+    [SerializeField] private HitFlash hitFlash;
+    [SerializeField] private TextMeshPro label;
+    [Tooltip("The label ignores fog, so it stays hidden until the squad is this close.")]
+    [SerializeField] private float labelDistance = 80f;
+
+    private Survivor specialist;
+    private string title;
+    private int guardsLeft;
+    private State state;
+
+    // Runs on every spawn, because pickups are pooled.
+    void OnEnable()
     {
-        rescuedArchetype = archetype;
+        label.gameObject.SetActive(false);
+    }
+
+    public void Setup(Survivor stranded, int guards)
+    {
+        specialist = stranded;
+        guardsLeft = guards;
+        title = $"T{stranded.tier} {stranded.archetypeName.ToUpperInvariant()}\n";
+        SetState(guards > 0 ? State.Locked : State.Open);
+    }
+
+    public void OnGuardKilled()
+    {
+        guardsLeft--;
+        if (state == State.Locked && guardsLeft == 0) SetState(State.Open);
+    }
+
+    public void OnGuardLeaked()
+    {
+        if (state == State.Locked) SetState(State.Lost);
+    }
+
+    void Update()
+    {
+        if (label.gameObject.activeSelf || PlayerManager.Instance == null) return;
+
+        float distance = transform.position.z - PlayerManager.Instance.transform.position.z;
+        if (distance < labelDistance) label.gameObject.SetActive(true);
     }
 
     void OnTriggerEnter(Collider other)
     {
-        // Ensure it's the player and that an archetype has been assigned.
-        if (rescuedArchetype != null && other.GetComponent<PlayerManager>() != null)
+        if (state != State.Open || !other.TryGetComponent(out PlayerManager _)) return;
+
+        RunManager.Instance.SetRescue(specialist);
+        PoolManager.Release(gameObject);
+    }
+
+    private void SetState(State newState)
+    {
+        state = newState;
+        switch (state)
         {
-            // This check ensures we only ever "rescue" ONE survivor per run.
-            // This prevents the data from being overwritten if the spawner were to create multiple.
-            if (GameDataManager.Instance != null && GameDataManager.Instance.gameData.survivorsRescuedThisRun == 0)
-            {
-                // Tell the GameDataManager which archetype was rescued.
-                // The actual Survivor object is created at the end of the run by the SanctuaryManager.
-                GameDataManager.Instance.SetRescuedSurvivor(rescuedArchetype);
-
-                Debug.Log($"Player picked up survivor: {rescuedArchetype.archetypeName}. This will be processed at the end of the run.");
-
-                Destroy(gameObject);
-            }
+            case State.Locked:
+                label.text = title + "<color=#FACC15>LOCKED</color>";
+                hitFlash.SetRestColor(LOCKED_COLOR);
+                break;
+            case State.Open:
+                label.text = title + "<color=#4ADE80>RESCUE</color>";
+                hitFlash.SetRestColor(null);
+                break;
+            case State.Lost:
+                label.text = title + "<color=#F87171>LOST</color>";
+                hitFlash.SetRestColor(LOST_COLOR);
+                break;
         }
     }
 }

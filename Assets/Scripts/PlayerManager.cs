@@ -64,10 +64,6 @@ public class PlayerManager : MonoBehaviour
             shieldCount = Mathf.Min(data.firstAidKitLevel, MAX_SHIELDS);
             maxHealth += Mathf.Max(0, data.firstAidKitLevel - 1) * HEALTH_PER_FIRST_AID_LEVEL;
             CurrentHealth = maxHealth;
-
-            // Clears anything left over from a run that was quit.
-            data.survivorsRescuedThisRun = 0;
-            data.rescuedSurvivorArchetypeName = null;
         }
 
         UpdateShieldVisual();
