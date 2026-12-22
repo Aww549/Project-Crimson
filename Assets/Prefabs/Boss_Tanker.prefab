@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1.4, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7740106219609467621}
+  m_Father: {fileID: 4285392032173302328}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7792334612865844757
 MeshFilter:
@@ -121,7 +121,7 @@ Transform:
   m_LocalScale: {x: 2.6, y: 2.6, z: 2.6}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7740106219609467621}
+  m_Father: {fileID: 4285392032173302328}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3521885115996584766
 MeshFilter:
@@ -194,6 +194,7 @@ GameObject:
   - component: {fileID: 8767770563074306566}
   - component: {fileID: 3974679073968634426}
   - component: {fileID: 1057513581321859758}
+  - component: {fileID: 2200052532717951343}
   m_Layer: 9
   m_Name: Boss_Tanker
   m_TagString: Untagged
@@ -214,9 +215,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7225887287298723408}
-  - {fileID: 2482344360069141697}
-  - {fileID: 5741618771719683479}
+  - {fileID: 4285392032173302328}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &3598197158564671058
@@ -318,7 +317,55 @@ MonoBehaviour:
     spacing: 6
     delay: 0
   hitFlash: {fileID: 3974679073968634426}
+  hitPunch: {fileID: 2200052532717951343}
   barricadeVisual: {fileID: 0}
+--- !u!114 &2200052532717951343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4944770340029210361}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfaeb4a6c43d5fb41a6f66a4e4657ab4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitPunch
+  visual: {fileID: 4285392032173302328}
+--- !u!1 &8893665953484624155
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4285392032173302328}
+  m_Layer: 9
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4285392032173302328
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8893665953484624155}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7225887287298723408}
+  - {fileID: 2482344360069141697}
+  - {fileID: 5741618771719683479}
+  m_Father: {fileID: 7740106219609467621}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &9202832598247202736
 GameObject:
   m_ObjectHideFlags: 0
@@ -350,7 +397,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1.4, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7740106219609467621}
+  m_Father: {fileID: 4285392032173302328}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8924895893623266323
 MeshFilter:

@@ -68,13 +68,14 @@ public class Grenade : MonoBehaviour
         int count = Overlap(end.x, centerZ, laneWidth, BLAST_LENGTH);
         for (int i = 0; i < count; i++)
         {
-            if (hits[i].TryGetComponent(out EnemyTarget enemy)) enemy.TakeDamage(damage);
+            if (hits[i].TryGetComponent(out EnemyTarget enemy)) enemy.TakeDamage(damage, true);
             else if (hits[i].TryGetComponent(out Gate gate) && gate.IsShootable) gate.TakeHit(damage, GATE_HITS);
         }
 
         GameObject blast = PoolManager.Instance.Spawn(blastPrefab, new Vector3(end.x, 0f, centerZ), Quaternion.identity);
         blast.GetComponent<PooledEffect>().Play(new Vector3(laneWidth, QUERY_HEIGHT * 0.5f, BLAST_LENGTH));
         AudioManager.Play(SoundId.GrenadeBlast);
+        CombatFx.GrenadeKick();
         PoolManager.Release(gameObject);
     }
 

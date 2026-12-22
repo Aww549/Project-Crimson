@@ -3,19 +3,16 @@ using System.Collections.Generic;
 
 public class PlayerVisuals : MonoBehaviour
 {
-    private const float FLASH_DURATION = 0.08f;
     private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0f, 1.5f, 1f);
-
-    private struct Flash
-    {
-        public GameObject instance;
-        public float endTime;
-    }
+    private static readonly Vector3 LEADER_MUZZLE_OFFSET = new Vector3(0f, 0.6f, 1f);
+    private const float MAX_LEAN = 12f;
+    private const float LEAN_SPEED = 160f;
 
     [Header("Visual Settings")]
     public GameObject survivorPrefab;
-    public GameObject muzzleFlashPrefab;
     public int maxVisualSurvivors = 20;
+    [SerializeField] private Transform leaderVisual;
+    [SerializeField] private PlayerMovement movement;
 
     [Header("Formation Settings")]
     public int survivorsPerRow = 5;
@@ -23,16 +20,36 @@ public class PlayerVisuals : MonoBehaviour
     public float positionSpacing = 1.5f;
 
     private readonly List<Transform> visualSurvivors = new List<Transform>();
-    private readonly Queue<Flash> activeFlashes = new Queue<Flash>();
 
-    void Update()
+    // Visuals only, because leaning a whole unit would tilt its hitbox and the fire point with it.
+    private readonly List<Transform> leaning = new List<Transform>();
+    private float lean;
+
+    void Awake()
     {
-        // Every flash lasts equally long, so the oldest is always first.
-        while (activeFlashes.Count > 0 && Time.time >= activeFlashes.Peek().endTime)
-        {
-            PoolManager.Release(activeFlashes.Dequeue().instance);
-        }
+        AddLeaning(leaderVisual);
     }
+
+    /// <summary>Tilts this visual into lane changes, around its own origin.</summary>
+    public void AddLeaning(Transform visual)
+    {
+        leaning.Add(visual);
+    }
+
+#if !SWARM_SIM
+    // Most while the other lane is still far away, and upright again on arrival.
+    void LateUpdate()
+    {
+        float toLane = Mathf.Clamp((movement.LaneX - transform.position.x) / (movement.laneDistance * 0.5f), -1f, 1f);
+        float newLean = Mathf.MoveTowards(lean, -toLane * MAX_LEAN, LEAN_SPEED * Time.deltaTime);
+        if (Mathf.Abs(newLean) < 0.05f) newLean = 0f;
+        if (newLean == lean) return;
+
+        lean = newLean;
+        Quaternion rotation = Quaternion.Euler(0f, 0f, lean);
+        foreach (Transform visual in leaning) visual.localRotation = rotation;
+    }
+#endif
 
     public void AddVisualSurvivor()
     {
@@ -54,14 +71,21 @@ public class PlayerVisuals : MonoBehaviour
         newSurvivor.transform.localPosition = new Vector3(xPos, 0, zPos);
 
         visualSurvivors.Add(newSurvivor.transform);
+        Transform visual = newSurvivor.transform.Find("Visual");
+        visual.localRotation = Quaternion.Euler(0f, 0f, lean);
+        AddLeaning(visual);
     }
 
     public void TriggerMuzzleFlash()
     {
-        if (visualSurvivors.Count == 0 || muzzleFlashPrefab == null) return;
+        if (visualSurvivors.Count == 0)
+        {
+            CombatFx.MuzzleFlash(transform, LEADER_MUZZLE_OFFSET);
+            return;
+        }
 
+        // Spawns share this generator, so dropping the call would change which game every swarm seed plays.
         Transform shooter = visualSurvivors[Random.Range(0, visualSurvivors.Count)];
-        GameObject flash = PoolManager.Instance.Spawn(muzzleFlashPrefab, shooter.TransformPoint(MUZZLE_OFFSET), shooter.rotation);
-        activeFlashes.Enqueue(new Flash { instance = flash, endTime = Time.time + FLASH_DURATION });
+        CombatFx.MuzzleFlash(shooter, MUZZLE_OFFSET);
     }
 }

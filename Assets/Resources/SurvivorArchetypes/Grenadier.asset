@@ -23,3 +23,6 @@ MonoBehaviour:
   - 8
   - 11
   - 14
+  tracerMaterial: {fileID: 0}
+  tracerWidth: 0.18
+  shotSound: 1

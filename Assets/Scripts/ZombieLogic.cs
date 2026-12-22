@@ -34,6 +34,8 @@ public class ZombieLogic : EnemyTarget
     public float lungeSpeed = 9f;
 
     [SerializeField] private HitFlash hitFlash;
+    [Tooltip("Heavies only.")]
+    [SerializeField] private HitPunch hitPunch;
 
     private Rigidbody rb;
     private State state;
@@ -111,11 +113,13 @@ public class ZombieLogic : EnemyTarget
         player.TakeHit(contactDamage);
     }
 
-    public override void TakeDamage(float amount)
+    public override void TakeDamage(float amount, bool isBigHit = false)
     {
         if (state == State.Gone) return;
 
         currentHealth -= amount;
+        bool isHeavy = archetype == ZombieArchetype.Heavy;
+        if (isHeavy) CombatFx.HeavyHit(this, amount, isBigHit);
         if (currentHealth <= 0f)
         {
             PlayerManager.Instance.zombiesKilled++;
@@ -126,7 +130,8 @@ public class ZombieLogic : EnemyTarget
         else
         {
             hitFlash.Flash();
-            AudioManager.Play(archetype == ZombieArchetype.Heavy ? SoundId.HeavyThud : SoundId.ZombieHit);
+            if (isHeavy) hitPunch.Punch();
+            AudioManager.Play(isHeavy ? SoundId.HeavyThud : SoundId.ZombieHit);
         }
     }
 

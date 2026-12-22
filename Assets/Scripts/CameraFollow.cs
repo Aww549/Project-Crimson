@@ -4,6 +4,8 @@ using UnityEngine;
 public class CameraFollow : MonoBehaviour
 {
     private const float PORTRAIT_ASPECT = 9f / 16f;
+    private const float KICK_DURATION = 0.35f;
+    private const float KICK_SWINGS = 1.5f;
 
     [Header("Target")]
     public Transform cameraTarget;
@@ -25,10 +27,23 @@ public class CameraFollow : MonoBehaviour
 
     private Camera cam;
     private float currentZoomT = 0f;
+    // Without the kick, so shaking never pulls the follow off course.
+    private Vector3 followPosition;
+    private Vector3 kick;
+    private float kickTime = float.NegativeInfinity;
 
     void Awake()
     {
         cam = GetComponent<Camera>();
+        followPosition = transform.position;
+    }
+
+    /// <summary>Knocks the camera this far, then swings it back. A weaker kick never cuts a stronger one short.</summary>
+    public void Kick(Vector3 distance)
+    {
+        if (distance.magnitude < kick.magnitude * KickStrength()) return;
+        kick = distance;
+        kickTime = Time.unscaledTime;
     }
 
     // This is now called manually by the CameraManager.
@@ -49,10 +64,25 @@ public class CameraFollow : MonoBehaviour
         Vector3 desiredOffset = Vector3.Lerp(minOffset, maxOffset, currentZoomT);
         Vector3 desiredPosition = cameraTarget.position + desiredOffset;
 
-        Vector3 smoothedPosition = Vector3.Lerp(transform.position, desiredPosition, followSmoothSpeed);
-        transform.position = smoothedPosition;
+        followPosition = Vector3.Lerp(followPosition, desiredPosition, followSmoothSpeed);
+        transform.position = followPosition + KickOffset();
 
         transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
+    }
+
+    // 1 at the hit, falling to 0. Real time, so it still settles once the run-end screen stops the clock.
+    private float KickStrength()
+    {
+        float left = 1f - Mathf.Clamp01((Time.unscaledTime - kickTime) / KICK_DURATION);
+        return left * left;
+    }
+
+    private Vector3 KickOffset()
+    {
+        float strength = KickStrength();
+        if (strength <= 0f) return Vector3.zero;
+        float progress = (Time.unscaledTime - kickTime) / KICK_DURATION;
+        return kick * (strength * Mathf.Cos(progress * KICK_SWINGS * 2f * Mathf.PI));
     }
 
     // On screens taller than 9:16, widen the vertical view so the road keeps the same width on screen.

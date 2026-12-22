@@ -7,8 +7,20 @@ public class PooledEffect : MonoBehaviour
     [Tooltip("Size at the start, as a fraction of full size.")]
     [Range(0f, 1f)] [SerializeField] private float startScale = 1f;
 
+    private Renderer visual;
     private Vector3 fullScale = Vector3.one;
     private float startTime;
+
+    void Awake()
+    {
+        visual = GetComponent<Renderer>();
+    }
+
+    public void Play(Vector3 scale, Material material)
+    {
+        visual.sharedMaterial = material;
+        Play(scale);
+    }
 
     public void Play(Vector3 scale)
     {

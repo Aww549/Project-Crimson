@@ -19,7 +19,7 @@ public class SpecialistSquad : MonoBehaviour
 
     private const float SHOT_HEIGHT = 1.2f;
     private const float PIERCE_RADIUS = 1.2f;
-    private const float TRACER_WIDTH = 0.18f;
+    private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0f, SHOT_HEIGHT, 0.8f);
     // Lunging zombies can be level with the squad for a moment before contact.
     private const float BEHIND_TOLERANCE = 1f;
     private const float EMPTY_ROAD_THROW = 18f;
@@ -118,6 +118,7 @@ public class SpecialistSquad : MonoBehaviour
             cooldown = archetype.cooldown
         };
         units.Add(unit);
+        player.playerVisuals.AddLeaning(visual);
         if (archetype.specialistClass == SpecialistClass.Grenadier) grenadier = unit;
         return unit;
     }
@@ -163,6 +164,7 @@ public class SpecialistSquad : MonoBehaviour
         GameObject grenade = PoolManager.Instance.Spawn(grenadePrefab, from, Quaternion.identity);
         grenade.GetComponent<Grenade>().Throw(
             from, new Vector3(movement.LaneX, 0f, targetZ), movement.laneDistance, Damage(grenadier));
+        CombatFx.MuzzleFlash(grenadier.visual, MUZZLE_OFFSET);
     }
 
     // The highest-health enemy in this lane, or lunging from either one. Pierces everything on the way.
@@ -185,10 +187,9 @@ public class SpecialistSquad : MonoBehaviour
         for (int i = EnemyTarget.Active.Count - 1; i >= 0; i--)
         {
             EnemyTarget enemy = EnemyTarget.Active[i];
-            if (enemy == target || IsOnShotPath(enemy.transform.position, from, to)) enemy.TakeDamage(damage);
+            if (enemy == target || IsOnShotPath(enemy.transform.position, from, to)) enemy.TakeDamage(damage, true);
         }
-        ShowTracer(from, to);
-        AudioManager.Play(SoundId.SniperShot);
+        ShowShot(sniper, to);
         return true;
     }
 
@@ -203,9 +204,8 @@ public class SpecialistSquad : MonoBehaviour
         }
         if (target == null) return false;
 
-        ShowTracer(ShotOrigin(engineer), target.transform.position);
+        ShowShot(engineer, target.transform.position);
         target.TakeDamage(Damage(engineer));
-        AudioManager.Play(SoundId.EngineerShot);
         return true;
     }
 
@@ -233,12 +233,17 @@ public class SpecialistSquad : MonoBehaviour
         return along >= 0f && along <= 1f && (offset - path * along).sqrMagnitude < PIERCE_RADIUS * PIERCE_RADIUS;
     }
 
-    private void ShowTracer(Vector3 from, Vector3 to)
+    private void ShowShot(Unit unit, Vector3 to)
     {
+        AudioManager.Play(unit.archetype.shotSound);
+        CombatFx.MuzzleFlash(unit.visual, MUZZLE_OFFSET);
+
+        Vector3 from = ShotOrigin(unit);
         Vector3 path = to - from;
         if (path.sqrMagnitude < 0.01f) return;
 
         GameObject tracer = PoolManager.Instance.Spawn(tracerPrefab, from + path * 0.5f, Quaternion.LookRotation(path));
-        tracer.GetComponent<PooledEffect>().Play(new Vector3(TRACER_WIDTH, TRACER_WIDTH, path.magnitude));
+        float width = unit.archetype.tracerWidth;
+        tracer.GetComponent<PooledEffect>().Play(new Vector3(width, width, path.magnitude), unit.archetype.tracerMaterial);
     }
 }

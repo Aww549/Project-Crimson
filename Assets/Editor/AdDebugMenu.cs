@@ -10,9 +10,10 @@ public static class AdDebugMenu
     private const string NO_MEDEVAC_FILL = ROOT + "No Fill for Medevac Only";
     private const string SHOW_FAILS = ROOT + "Show Fails";
     private const string LATE_REWARD = ROOT + "Reward After Close";
+    private const string NO_SECOND_WIND_FILL = ROOT + "No Fill for Second Wind";
 
     // In the order of MockAdMode.
-    private static readonly string[] ITEMS = { NORMAL, OFF, NO_FILL, NO_MEDEVAC_FILL, SHOW_FAILS, LATE_REWARD };
+    private static readonly string[] ITEMS = { NORMAL, OFF, NO_FILL, NO_MEDEVAC_FILL, SHOW_FAILS, LATE_REWARD, NO_SECOND_WIND_FILL };
 
     [MenuItem(NORMAL)] private static void Normal() => SetMode(MockAdMode.Normal);
     [MenuItem(OFF)] private static void Off() => SetMode(MockAdMode.AdsOff);
@@ -20,6 +21,7 @@ public static class AdDebugMenu
     [MenuItem(NO_MEDEVAC_FILL)] private static void NoMedevacFill() => SetMode(MockAdMode.NoMedevacFill);
     [MenuItem(SHOW_FAILS)] private static void ShowFails() => SetMode(MockAdMode.ShowFails);
     [MenuItem(LATE_REWARD)] private static void LateReward() => SetMode(MockAdMode.RewardAfterClose);
+    [MenuItem(NO_SECOND_WIND_FILL)] private static void NoSecondWindFill() => SetMode(MockAdMode.NoSecondWindFill);
 
     // Runs whenever the submenu opens, and keeps every check mark up to date.
     [MenuItem(NORMAL, true)]

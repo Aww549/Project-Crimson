@@ -1,6 +1,7 @@
 using UnityEngine;
 
-public enum RunState { Running, Victory, Defeat }
+/// <summary>Downed is the pause while a Second Wind is on offer. It leads back to Running, or to an end.</summary>
+public enum RunState { Running, Downed, Victory, Defeat }
 
 /// <summary>What happened on the highway, before anything is paid out.</summary>
 public struct RunReport
@@ -64,6 +65,7 @@ public class RunManager : MonoBehaviour
     public UIManager uiManager;
     [SerializeField] private Spawner spawner;
     [SerializeField] private GameTimer timer;
+    [SerializeField] private SecondWindPanel secondWindPanel;
 
     public RunState State { get; private set; } = RunState.Running;
     public bool IsBossFight { get; private set; }
@@ -88,6 +90,7 @@ public class RunManager : MonoBehaviour
     private Survivor pendingRescue;
     private BossController boss;
     private float startZ;
+    private bool hasUsedSecondWind;
 
     void Awake()
     {
@@ -134,9 +137,38 @@ public class RunManager : MonoBehaviour
         boss.BeginFight(spawner, uiManager, zombieHealth);
     }
 
-    public void EndRun(bool victory)
+    /// <summary>The squad is out of health. On a boss stage, one revive is on offer if an ad is ready for it.</summary>
+    public void OnSquadDown()
     {
         if (State != RunState.Running) return;
+        if (boss == null || hasUsedSecondWind || !RewardedAds.IsReady(AdPlacement.SecondWind))
+        {
+            EndRun(false);
+            return;
+        }
+
+        State = RunState.Downed;
+        Time.timeScale = 0f;
+        secondWindPanel.Open(this);
+    }
+
+    /// <summary>Carries on with the fight exactly where it stopped.</summary>
+    public void Revive()
+    {
+        if (State != RunState.Downed) return;
+        hasUsedSecondWind = true;
+        secondWindPanel.Close();
+        State = RunState.Running;
+        Time.timeScale = 1f;
+        PlayerManager.Instance.Revive();
+    }
+
+    // Also ends a Downed run. A boss killed in the same physics step as the squad is still a victory:
+    // there would be nothing left to revive for.
+    public void EndRun(bool victory)
+    {
+        if (State != RunState.Running && State != RunState.Downed) return;
+        if (State == RunState.Downed) secondWindPanel.Close();
         State = victory ? RunState.Victory : RunState.Defeat;
         if (boss != null) boss.StopFight();
         AudioManager.PlayRunEnd(victory);

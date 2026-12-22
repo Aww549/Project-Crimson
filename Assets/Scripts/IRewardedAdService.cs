@@ -1,6 +1,6 @@
 using System;
 
-public enum AdPlacement { DoubleScrap, EmergencyMedevac }
+public enum AdPlacement { DoubleScrap, EmergencyMedevac, SecondWind }
 
 /// <summary>
 /// A source of rewarded ads. The game only talks to it through RewardedAds, so a real SDK can replace

@@ -124,12 +124,14 @@ public class Gate : MonoBehaviour
         int earned = Mathf.FloorToInt(vaultDamage / damagePerScrap * multiplier);
         if (earned > vaultPaid)
         {
+            int payoutBefore = vaultPaid;
             PlayerManager.Instance.AddScrap(earned - vaultPaid);
 #if SWARM_SIM
             SwarmTelemetry.VaultScrap += earned - vaultPaid;
 #endif
             vaultPaid = earned;
             AudioManager.Play(SoundId.VaultPayout);
+            CombatFx.VaultPayout(this, earned - payoutBefore);
             LockPartner(); // The first payout claims it.
         }
         return vaultDamage / maxDamage;

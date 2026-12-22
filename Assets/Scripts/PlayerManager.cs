@@ -27,12 +27,18 @@ public class PlayerManager : MonoBehaviour
     public GameObject shieldVisualPrefab;
     [SerializeField] private HitFlash hitFlash;
 
+    /// <summary>Health after a Second Wind, as a fraction of the maximum.</summary>
+    public const float REVIVE_HEALTH = 0.5f;
+    private const float REVIVE_IMMUNITY = 2.5f;
+
     private const int MAX_SHIELDS = 1;
     private const float HURT_FLASH_DURATION = 0.15f;
     private static readonly Color HURT_COLOR = new Color(1f, 0.15f, 0.1f);
+    private static readonly Color IMMUNE_COLOR = new Color(1f, 0.9f, 0.35f);
 
     private float fireCooldown = 0f;
     private float overdriveTimeLeft = 0f;
+    private float immuneUntil = 0f;
     private int shownOverdriveSeconds = 0;
     private GameObject activeShieldVisual;
     public int shieldCount { get; private set; }
@@ -87,7 +93,9 @@ public class PlayerManager : MonoBehaviour
         if (fireCooldown <= 0f)
         {
             Shoot();
-            fireCooldown = 1f / CurrentFireRate();
+            // Carries over the part of the frame after the shot was due, so every frame rate fires equally fast.
+            // Never below 0, or a long frame would be followed by a burst.
+            fireCooldown = Mathf.Max(0f, fireCooldown + 1f / CurrentFireRate());
         }
     }
 
@@ -102,12 +110,13 @@ public class PlayerManager : MonoBehaviour
     /// <summary>A shield absorbs one whole hit. Without one, the squad loses health.</summary>
     public void TakeHit(int damage)
     {
-        if (CurrentHealth <= 0) return;
+        if (CurrentHealth <= 0 || Time.time < immuneUntil) return;
 
         if (shieldCount > 0)
         {
             SetShields(shieldCount - 1);
             AudioManager.Play(SoundId.ShieldBreak);
+            CombatFx.ShieldBlocked(this);
 #if SWARM_SIM
             SwarmTelemetry.ShieldBlocks++;
 #endif
@@ -117,11 +126,24 @@ public class PlayerManager : MonoBehaviour
 #if SWARM_SIM
         SwarmTelemetry.RecordHit(Mathf.Min(damage, CurrentHealth), damage >= CurrentHealth);
 #endif
-        CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
+        int lost = Mathf.Min(damage, CurrentHealth);
+        CurrentHealth -= lost;
         hitFlash.Flash(HURT_COLOR, HURT_FLASH_DURATION);
         AudioManager.Play(SoundId.SquadHurt);
+        CombatFx.SquadHurt(this, lost);
         if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);
-        if (CurrentHealth == 0) RunManager.Instance.EndRun(false);
+        if (CurrentHealth == 0) RunManager.Instance.OnSquadDown();
+    }
+
+    /// <summary>Back up after a Second Wind. Briefly immune, so zombies already lunging cannot end it at once.</summary>
+    public void Revive()
+    {
+        CurrentHealth = Mathf.CeilToInt(maxHealth * REVIVE_HEALTH);
+        immuneUntil = Time.time + REVIVE_IMMUNITY;
+        RefreshShield();
+        hitFlash.Flash(IMMUNE_COLOR, REVIVE_IMMUNITY); // Glows for exactly as long as it lasts.
+        AudioManager.Play(SoundId.RescueChime);
+        if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);
     }
 
     /// <summary>Restores the shield. Shields never stack, so this does nothing if it is already up.</summary>

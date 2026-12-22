@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Volume and mute. Covers whichever menu opened it.</summary>
+/// <summary>Volume, mute and screen shake. Covers whichever menu opened it.</summary>
 public class SettingsPanel : MonoBehaviour
 {
     private const float VOLUME_STEP = 0.1f;
@@ -14,6 +14,7 @@ public class SettingsPanel : MonoBehaviour
     private TextMeshProUGUI sfxText;
     private Button musicToggle;
     private Button sfxToggle;
+    private Button shakeToggle;
 
     /// <summary>Builds it hidden. Create it last, so it is drawn over everything else.</summary>
     public static SettingsPanel Create(MenuFactory factory, Transform parent)
@@ -37,6 +38,7 @@ public class SettingsPanel : MonoBehaviour
         factory.Title(transform, "SETTINGS", 620f);
         (musicText, musicToggle) = AddRow(factory, "MUSIC", 330f, ChangeMusic, () => GameSettings.IsMusicMuted = !GameSettings.IsMusicMuted);
         (sfxText, sfxToggle) = AddRow(factory, "SOUND", 110f, ChangeSfx, () => GameSettings.IsSfxMuted = !GameSettings.IsSfxMuted);
+        shakeToggle = AddToggleRow(factory, "SCREEN SHAKE", -110f, () => GameSettings.IsShakeReduced = !GameSettings.IsShakeReduced);
         factory.Button(transform, "BACK", new Vector2(0f, -470f), new Vector2(640f, 130f), () => gameObject.SetActive(false));
     }
 
@@ -48,6 +50,13 @@ public class SettingsPanel : MonoBehaviour
         TextMeshProUGUI value = factory.Label(transform, title + " Volume", new Vector2(30f, y), new Vector2(140f, 80f), 48f);
         factory.Button(transform, "+", new Vector2(165f, y), new Vector2(120f, 120f), () => change(VOLUME_STEP));
         return (value, factory.Button(transform, title + " Toggle", new Vector2(335f, y), new Vector2(180f, 120f), toggle));
+    }
+
+    private Button AddToggleRow(MenuFactory factory, string title, float y, UnityEngine.Events.UnityAction toggle)
+    {
+        MenuFactory.Card(transform, new Vector2(0f, y), new Vector2(900f, 190f));
+        factory.LeftLabel(transform, title, new Vector2(-165f, y), new Vector2(500f, 80f), 52f).text = title;
+        return factory.Button(transform, title + " Toggle", new Vector2(275f, y), new Vector2(300f, 120f), toggle);
     }
 
     void OnEnable()
@@ -81,6 +90,7 @@ public class SettingsPanel : MonoBehaviour
     {
         ShowRow(musicText, musicToggle, GameSettings.MusicVolume, GameSettings.IsMusicMuted);
         ShowRow(sfxText, sfxToggle, GameSettings.SfxVolume, GameSettings.IsSfxMuted);
+        shakeToggle.GetComponentInChildren<TextMeshProUGUI>(true).text = GameSettings.IsShakeReduced ? "REDUCED" : "FULL";
     }
 
     private static void ShowRow(TextMeshProUGUI value, Button toggle, float volume, bool isMuted)

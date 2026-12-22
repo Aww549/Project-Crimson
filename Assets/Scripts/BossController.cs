@@ -38,6 +38,7 @@ public class BossController : EnemyTarget
 
     [Header("References")]
     [SerializeField] private HitFlash hitFlash;
+    [SerializeField] private HitPunch hitPunch;
     [Tooltip("Only for a boss with a barricade.")]
     [SerializeField] private GameObject barricadeVisual;
 
@@ -193,14 +194,16 @@ public class BossController : EnemyTarget
     }
 
     /// <summary>A barricade takes full damage and soaks up everything until it breaks.</summary>
-    public override void TakeDamage(float amount)
+    public override void TakeDamage(float amount, bool isBigHit = false)
     {
         if (state == State.Dead) return;
 
         hitFlash.Flash();
+        hitPunch.Punch();
         AudioManager.Play(HasBarricade ? SoundId.GateHit : SoundId.HeavyThud);
         if (HasBarricade)
         {
+            CombatFx.BossHit(this, amount, isBigHit);
             barricadeHealth -= amount;
             if (HasBarricade) ShowCondition();
             else
@@ -211,7 +214,9 @@ public class BossController : EnemyTarget
             return;
         }
 
-        currentHealth -= amount * (IsVulnerable ? VULNERABLE_DAMAGE : ARMORED_DAMAGE);
+        float dealt = amount * (IsVulnerable ? VULNERABLE_DAMAGE : ARMORED_DAMAGE);
+        currentHealth -= dealt;
+        CombatFx.BossHit(this, dealt, isBigHit || IsVulnerable);
         ShowCondition();
         if (currentHealth <= 0f) Die();
     }

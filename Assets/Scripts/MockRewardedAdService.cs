@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>What the pretend ad does. Saved as numbers in the Editor's preferences: append only.</summary>
-public enum MockAdMode { Normal, AdsOff, NoFill, NoMedevacFill, ShowFails, RewardAfterClose }
+public enum MockAdMode { Normal, AdsOff, NoFill, NoMedevacFill, ShowFails, RewardAfterClose, NoSecondWindFill }
 
 /// <summary>
 /// A pretend rewarded ad for testing. Never in a release build, and never in a headless run.
@@ -61,6 +61,7 @@ public class MockRewardedAdService : MonoBehaviour, IRewardedAdService
     public bool IsReady(AdPlacement placement)
     {
         if (Mode == MockAdMode.NoMedevacFill) return placement != AdPlacement.EmergencyMedevac;
+        if (Mode == MockAdMode.NoSecondWindFill) return placement != AdPlacement.SecondWind;
         return Mode != MockAdMode.NoFill;
     }
 

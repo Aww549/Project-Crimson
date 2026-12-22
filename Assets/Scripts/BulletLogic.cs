@@ -11,6 +11,11 @@ public class BulletLogic : MonoBehaviour
     public float moveSpeed = 45f;
     public float lifetime = 1.5f;
 
+    [Header("Look")]
+    [SerializeField] private Renderer streak;
+    [SerializeField] private Material normalMaterial;
+    [SerializeField] private Material piercingMaterial;
+
     // Filled only by piercing bullets. Kept between shots so piercing never allocates.
     private readonly List<EnemyTarget> piercedEnemies = new List<EnemyTarget>(EXPECTED_PIERCES);
 
@@ -45,6 +50,8 @@ public class BulletLogic : MonoBehaviour
     {
         damage = bulletDamage;
         isPiercing = piercing;
+        // Shared materials, so every streak still draws in one batch.
+        streak.sharedMaterial = piercing ? piercingMaterial : normalMaterial;
     }
 
     void Update()

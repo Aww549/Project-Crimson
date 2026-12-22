@@ -27,5 +27,11 @@ public class SurvivorArchetype : ScriptableObject
     [Tooltip("Damage for tiers 1 to 3, as a multiple of the squad's current bullet damage.")]
     public float[] damageByTier = { 1f, 1f, 1f };
 
+    [Header("Shots")]
+    [Tooltip("Unused by the Grenadier, like everything below.")]
+    public Material tracerMaterial;
+    [Min(0.01f)] public float tracerWidth = 0.18f;
+    public SoundId shotSound = SoundId.SniperShot;
+
     public float DamageForTier(int tier) => damageByTier[Mathf.Clamp(tier, 1, damageByTier.Length) - 1];
 }
