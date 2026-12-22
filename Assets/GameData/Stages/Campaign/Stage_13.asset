@@ -104,7 +104,7 @@ MonoBehaviour:
     healthMultiplier: 1.95
     leftLane:
     - kind: 0
-      count: 4
+      count: 3
       spacing: 2.5
       delay: 0
     rightLane:
@@ -159,7 +159,7 @@ MonoBehaviour:
       spacing: 2.5
       delay: 1
     rightLane:
-    - kind: 5
+    - kind: 6
       count: 1
       spacing: 2.5
       delay: 0

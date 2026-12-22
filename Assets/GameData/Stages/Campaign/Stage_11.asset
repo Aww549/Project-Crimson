@@ -69,8 +69,8 @@ MonoBehaviour:
       spacing: 2.5
       delay: 0
     rightLane:
-    - kind: 8
-      count: 4
+    - kind: 6
+      count: 1
       spacing: 2.5
       delay: 0
   - arrivalTime: 25

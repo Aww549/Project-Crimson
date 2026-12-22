@@ -1,3 +1,5 @@
+using UnityEngine;
+
 /// <summary>Which personal bests a run broke.</summary>
 public struct BrokenRecords
 {
@@ -7,7 +9,7 @@ public struct BrokenRecords
 }
 
 /// <summary>
-/// Every rule about Endless: when the squad can extract, and its personal bests.
+/// Every rule about Endless: when the squad can extract, what that pays, and its personal bests.
 /// Changes data only; the caller saves.
 /// </summary>
 public static class EndlessRules
@@ -29,7 +31,13 @@ public static class EndlessRules
         return ExtractionTimeLeft(elapsed) > 0f ? 1f : elapsed % EXTRACTION_INTERVAL / EXTRACTION_INTERVAL;
     }
 
-    /// <summary>Each best stands alone, so one run can break any mix of them.</summary>
+    /// <summary>Extra Scrap for extracting with this much. Pass a null config for the default tuning.</summary>
+    public static int ExtractionBonus(int scrap, RunConfig config)
+    {
+        return Mathf.RoundToInt(scrap * RunConfig.OrDefault(config).ExtractionBonus);
+    }
+
+    /// <summary>Each best stands alone,so one run can break any mix of them.</summary>
     public static BrokenRecords RecordBests(GameData data, int distanceMeters, int seconds, int kills)
     {
         return new BrokenRecords

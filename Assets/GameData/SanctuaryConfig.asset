@@ -22,13 +22,14 @@ MonoBehaviour:
     costPerLevel: 25
     levelCaps: 050000000a0000000f00000014000000
   firstAidKit:
-    baseCost: 250
-    costPerLevel: 250
+    baseCost: 150
+    costPerLevel: 100
     levelCaps: 02000000030000000400000005000000
   scrapScavenging:
     baseCost: 50
     costPerLevel: 25
     levelCaps: 050000000a0000000f00000014000000
+  killScrapPerScavengingLevel: 0.05
   squadSlots:
   - cost: 300
     requiredTier: 1

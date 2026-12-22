@@ -67,8 +67,8 @@ public class UpgradeRowUI : MonoBehaviour
 
         // Above the cap only in a save from before caps existed.
         levelText.text = level > cap ? $"LEVEL {level} (CAP {cap})" : $"LEVEL {level}/{cap}";
-        nowText.text = "Now: " + Effect(shown, level);
-        nextText.text = status == PurchaseStatus.Maxed ? "" : $"<color=#86EFAC>Next: {Effect(shown, level + 1)}</color>";
+        nowText.text = "Now: " + Effect(shown, level, config);
+        nextText.text = status == PurchaseStatus.Maxed ? "" : $"<color=#86EFAC>Next: {Effect(shown, level + 1, config)}</color>";
         ShowPrice(data, status, SanctuaryRules.Cost(data, shown, config), SanctuaryRules.UnlockStage(data, shown, config));
     }
 
@@ -102,14 +102,16 @@ public class UpgradeRowUI : MonoBehaviour
         }
     }
 
-    private static string Effect(SanctuaryUpgrade upgrade, int level)
+    private static string Effect(SanctuaryUpgrade upgrade, int level, SanctuaryConfig config)
     {
         switch (upgrade)
         {
             case SanctuaryUpgrade.FortifyAmmo: return $"+{SanctuaryRules.BonusDamage(level)} bullet damage";
             case SanctuaryUpgrade.CombatTraining: return $"start with {SanctuaryRules.StartingRiflemen(level)} in the squad";
             case SanctuaryUpgrade.ScrapScavenging:
-                return $"+{SanctuaryRules.PickupBonus(level)} per pickup, +{SquadText.Percent(SanctuaryRules.VaultMultiplier(level) - 1f)} Vaults";
+                string vaults = SquadText.Percent(SanctuaryRules.VaultMultiplier(level) - 1f);
+                string kills = SquadText.Percent(SanctuaryRules.KillScrapMultiplier(level, config) - 1f);
+                return $"+{SanctuaryRules.PickupBonus(level)} pickups, +{vaults} Vaults, +{kills} kills";
             default:
                 if (!SanctuaryRules.HasStartingShield(level)) return "no protection";
                 int health = SanctuaryRules.BonusHealth(level);

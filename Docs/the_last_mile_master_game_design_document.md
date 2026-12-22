@@ -92,7 +92,7 @@ Bosses hold the far end of the road, reposition between lanes, and cycle through
 3. **Vulnerable Window:** Pauses briefly to allow focused DPS dumps and Grenadier bursts.
 
 ### Replayability & Endgame (Zero Extra Art)
-* **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. Online leaderboards are not part of the current scope.
+* **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
 * **Hard / Nightmare Mode:** Unlocks across Locations 1–3 upon clearing Stage 30, doubling campaign length with tougher scaling and higher Tier 3 Specialist drop rates.
 
 ---
@@ -139,7 +139,7 @@ Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. 
   * *Rescue Stabilization:* Houses newly extracted Specialists recovering for 1 run.
   * *Trauma Care:* Manages downed Specialists and the One-Time Medevac (`Scarred`) save.
 * **Workshop (Logistics & Scavenging):**
-  * *Scrap Scavenging:* Permanently multiplies Scrap drops and Scrap Vault payouts.
+  * *Scrap Scavenging:* Permanently raises Scrap from pickups (+1 each), Scrap Vaults (+10%) and kills (+5%) with every level bought.
   * *Squad Slot Unlocks:* Expands active Specialist deployment slots (`1 → 2 → 3`).
   * *Future Utility Perks:* Home for specialized late-game perks (e.g., Gate Hacking).
 * **Campfire (Squad Loadout & Roster):**
@@ -156,7 +156,7 @@ The Sanctuary Tier is always worked out from campaign progress and never saved. 
 | **3** | Stage 15 | Level 15 | Level 4 |
 | **4** | Stage 30 | Level 20 | Level 5 |
 
-* **Upgrade Prices:** 50 Scrap, plus 25 for each level already bought. First Aid Kit costs 250 Scrap times the next level.
+* **Upgrade Prices:** 50 Scrap, plus 25 for each level already bought. First Aid Kit costs 150 Scrap, plus 100 for each level already bought.
 * **Squad Slots:** The second slot costs **300 Scrap** at Tier 1; the third costs **800 Scrap** at Tier 2.
 * **Grandfathering:** Levels above the current cap (from older saves) keep working. Buying is blocked until the cap catches up.
 

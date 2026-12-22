@@ -15,6 +15,10 @@ public class RunConfig : ScriptableObject
     [Tooltip("Most Scrap paid per kill, before traits. Uncapped, the bonus would grow with the square of kills.")]
     [SerializeField, Min(1f)] private float maxKillBonus = 2f;
 
+    [Header("Endless")]
+    [Tooltip("Paid on top of a run's Scrap for extracting, as a fraction of it. Dying pays none.")]
+    [SerializeField, Min(0f)] private float extractionBonus = 0.2f;
+
     [Header("Rescues")]
     [Tooltip("Chance that a stage's rescue appears, before pity.")]
     [SerializeField, Range(0f, 1f)] private float stageRescueChance = 0.35f;
@@ -28,7 +32,8 @@ public class RunConfig : ScriptableObject
     public int KillsPerBonusStep => killsPerBonusStep;
     public float BonusPerStep => bonusPerStep;
     public float MaxKillBonus => maxKillBonus;
-    public float StageRescueChance => stageRescueChance;
+    public float ExtractionBonus => extractionBonus;
+    public float StageRescueChance =>stageRescueChance;
     public float EndlessRescueChance => endlessRescueChance;
     public float PityIncrease => pityIncrease;
 

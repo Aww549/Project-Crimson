@@ -20,27 +20,33 @@ public static class RunRules
         return Mathf.Min(1f + (kills / tuning.KillsPerBonusStep) * tuning.BonusPerStep, tuning.MaxKillBonus);
     }
 
-    /// <summary>Scrap paid for a run's kills. The multiplier is 1 plus the squad's scrapBonus.</summary>
-    public static int KillScrap(int kills, float scrapMultiplier, RunConfig config)
+    /// <summary>
+    /// Scrap paid for a run's kills. The squad's multiplier is 1 plus its scrapBonus. It multiplies with Scrap Scavenging's,
+    /// as it does for Vaults.
+    /// </summary>
+    public static int KillScrap(int kills, float squadMultiplier, float scavengingMultiplier, RunConfig config)
     {
-        return Mathf.RoundToInt(kills * KillBonus(kills, config) * scrapMultiplier);
+        return Mathf.RoundToInt(kills * KillBonus(kills, config) * squadMultiplier * scavengingMultiplier);
     }
 
-    /// <summary>Works out what a run pays, without changing anything. Null data means there is no save to check for a replay.</summary>
-    public static RunResult Tally(GameData data, RunReport report, RunConfig config)
+    /// <summary>Works out what a run pays, without changing anything. Null data means there is no save to check for a replay or upgrades.</summary>
+    public static RunResult Tally(GameData data, RunReport report, SanctuaryConfig sanctuaryConfig, RunConfig config)
     {
         bool isReplay = data != null && CampaignRules.IsCleared(data, report.stageNumber);
-        bool earnsReward = report.victory && report.stage != null;
+        bool isEndless = report.stage == null;
+        float scavenging = data != null ? SanctuaryRules.KillScrapMultiplier(data.scrapScavengingLevel, sanctuaryConfig) : 1f;
+        int killScrap = KillScrap(report.kills, report.scrapMultiplier, scavenging, config);
         return new RunResult
         {
             victory = report.victory,
-            isEndless = report.stage == null,
+            isEndless = isEndless,
             distanceMeters = report.distanceMeters,
             seconds = report.seconds,
             kills = report.kills,
             collectedScrap = report.collectedScrap,
-            killScrap = KillScrap(report.kills, report.scrapMultiplier, config),
-            stageReward = earnsReward ? CampaignRules.StageReward(report.stage, report.stageNumber, isReplay) : 0,
+            killScrap = killScrap,
+            stageReward = report.victory && !isEndless ? CampaignRules.StageReward(report.stage, report.stageNumber, isReplay) : 0,
+            extractionBonus = report.victory && isEndless ? EndlessRules.ExtractionBonus(report.collectedScrap + killScrap, config) : 0,
             stageNumber = report.stageNumber,
             isReplay = isReplay,
             roster = new RosterOutcome()
@@ -52,7 +58,7 @@ public static class RunRules
         RunConfig config, bool isMedevacAdReady, bool isDoubleScrapAdReady)
     {
         // First, because clearing the stage below would make every clear look like a replay.
-        RunResult result = Tally(data, report, config);
+        RunResult result = Tally(data, report, sanctuaryConfig, config);
         int tierBefore = SanctuaryRules.Tier(data, sanctuaryConfig);
 
         result.roster = RosterRules.ResolveRun(data, result.victory, report.rescue);

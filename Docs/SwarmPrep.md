@@ -88,14 +88,14 @@ The guard only works in batchmode. The same driver run from a menu item in an op
 
 | Asset | Holds |
 | :--- | :--- |
-| `Assets/GameData/RunConfig.asset` | Kill bonus step and cap, stage and Endless rescue chance, pity increase |
-| `Assets/GameData/SanctuaryConfig.asset` | Tier stages, level caps, upgrade and slot prices |
+| `Assets/GameData/RunConfig.asset` | Kill bonus step and cap, Endless extraction bonus, stage and Endless rescue chance, pity increase |
+| `Assets/GameData/SanctuaryConfig.asset` | Tier stages, level caps, upgrade and slot prices, kill Scrap per Scavenging level |
 | `Assets/GameData/Campaign.asset` | The 15 stages: waves, duration, Scrap reward, boss |
 | `Resources/Traits`, `Resources/SurvivorArchetypes` | Trait and class numbers |
 
 Load the first three with `AssetDatabase.LoadAssetAtPath`. Passing a null config uses the defaults written in code, which would hide a change made in the asset, so the driver should fail if an asset does not load.
 
-Still constants in code: Medevac prices, `ROSTER_CAP` and `MAX_SLOTS` (`RosterRules`), upgrade effects (`SanctuaryRules`), extraction timing (`EndlessRules`), and tier and flaw odds (`SpecialistRules`).
+Still constants in code: Medevac prices, `ROSTER_CAP` and `MAX_SLOTS` (`RosterRules`), the other upgrade effects (`SanctuaryRules`), extraction timing (`EndlessRules`), and tier and flaw odds (`SpecialistRules`).
 
 ## 4. One Campaign Run
 
@@ -135,7 +135,7 @@ What to buy, whom to deploy and when to replay a stage are the driver's player p
 The payout is the same, with these differences:
 
 * **Rescue:** every Loot wave is a Rescue spot. Call `RescueRules.Appears(data, true, roll, runConfig)` at each, and stop after the first success. Only one can appear per run.
-* **Extraction:** the player can leave while `EndlessRules.ExtractionTimeLeft(elapsed) > 0`. It opens every 90 seconds for 12 seconds. Extracting is a Victory; dying is a Defeat.
+* **Extraction:** the player can leave while `EndlessRules.ExtractionTimeLeft(elapsed) > 0`. It opens every 90 seconds for 12 seconds. Extracting is a Victory and pays `EndlessRules.ExtractionBonus` on top of the run's Scrap; dying is a Defeat and pays no bonus.
 * **No stage reward**, and no `RecordClear` or `NextStage`. The stage number is 0.
 * **Bests:** `Bank` records them. Defeats count too.
 

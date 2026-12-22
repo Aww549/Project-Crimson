@@ -177,7 +177,7 @@ MonoBehaviour:
       delay: 0
     rightLane:
     - kind: 0
-      count: 3
+      count: 2
       spacing: 2.5
       delay: 0
   - arrivalTime: 60

@@ -131,10 +131,12 @@ public class UIManager : MonoBehaviour
 
     private static string BuildEndlessText(RunResult result)
     {
+        string extraction = result.victory ? $"<color=#4ADE80>+{result.extractionBonus}</color>" : "MISSED";
         return RecordLine("Distance", $"{result.distanceMeters} m", result.records.distance) +
             RecordLine("Time", $"{result.seconds / 60:00}:{result.seconds % 60:00}", result.records.time) +
             RecordLine("Kills", result.kills.ToString(), result.records.kills) +
             $"Scrap + kill bonus<pos=68%>+{result.collectedScrap} +{result.killScrap}\n" +
+            $"Extraction bonus<pos=68%>{extraction}\n" +
             $"<b>TOTAL SCRAP<pos=68%>{TotalText(result)}</b>";
     }
 

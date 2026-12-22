@@ -32,6 +32,8 @@ public struct RunResult
     public int collectedScrap;
     public int killScrap;
     public int stageReward;
+    /// <summary>Only for extracting from Endless.</summary>
+    public int extractionBonus;
     /// <summary>0 outside the campaign.</summary>
     public int stageNumber;
     public bool isReplay;
@@ -43,7 +45,7 @@ public struct RunResult
     /// <summary>True once an ad has paid Total a second time.</summary>
     public bool isDoubled;
     public RosterOutcome roster;
-    public int Total => collectedScrap + killScrap + stageReward;
+    public int Total => collectedScrap + killScrap + stageReward + extractionBonus;
 }
 
 /// <summary>
@@ -161,7 +163,7 @@ public class RunManager : MonoBehaviour
         if (manager == null)
         {
             Debug.LogWarning("Run not saved: the game did not boot through Initialization.");
-            return RunRules.Tally(null, report, null);
+            return RunRules.Tally(null, report, null, null);
         }
 
         RunResult result = RunRules.Bank(manager.gameData, report, campaign, manager.SanctuaryConfig, manager.RunConfig,

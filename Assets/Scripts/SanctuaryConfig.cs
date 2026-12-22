@@ -57,8 +57,10 @@ public class SanctuaryConfig : ScriptableObject
     [Header("Upgrades")]
     [SerializeField] private UpgradeTuning fortifyAmmo = new UpgradeTuning(50, 25, 5, 10, 15, 20);
     [SerializeField] private UpgradeTuning combatTraining = new UpgradeTuning(50, 25, 5, 10, 15, 20);
-    [SerializeField] private UpgradeTuning firstAidKit = new UpgradeTuning(250, 250, 2, 3, 4, 5);
+    [SerializeField] private UpgradeTuning firstAidKit = new UpgradeTuning(150, 100, 2, 3, 4, 5);
     [SerializeField] private UpgradeTuning scrapScavenging = new UpgradeTuning(50, 25, 5, 10, 15, 20);
+    [Tooltip("Extra Scrap from kills for every Scrap Scavenging level bought. 0.05 is 5%.")]
+    [SerializeField, Min(0f)] private float killScrapPerScavengingLevel = 0.05f;
 
     [Header("Squad Slots")]
     [Tooltip("Slot 2, then Slot 3. The first slot is free.")]
@@ -66,6 +68,7 @@ public class SanctuaryConfig : ScriptableObject
 
     public IReadOnlyList<int> TierUnlockStages => tierUnlockStages;
     public IReadOnlyList<SlotTuning> SquadSlots => squadSlots;
+    public float KillScrapPerScavengingLevel => killScrapPerScavengingLevel;
 
     public UpgradeTuning Upgrade(SanctuaryUpgrade upgrade)
     {

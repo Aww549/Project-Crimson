@@ -161,6 +161,12 @@ public static class SanctuaryRules
     {
         return 1f + (level - 1) * VAULT_BONUS_PER_SCAVENGING_LEVEL;
     }
+
+    /// <summary>Scrap Scavenging's share of the Scrap paid for kills.</summary>
+    public static float KillScrapMultiplier(int level, SanctuaryConfig config)
+    {
+        return 1f + (level - 1) * OrDefault(config).KillScrapPerScavengingLevel;
+    }
     #endregion
 
     private static PurchaseStatus Afford(GameData data, int cost)
