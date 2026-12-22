@@ -50,9 +50,9 @@ public class UIManager : MonoBehaviour
         timerText.SetText("{0:00}:{1:00}", seconds / 60, seconds % 60);
     }
 
-    public void UpdateSurvivorCount(int newCount)
+    public void UpdateSquad(int squadSize, int health)
     {
-        if (survivorCountText != null) survivorCountText.SetText("Survivors: {0}", newCount);
+        if (survivorCountText != null) survivorCountText.SetText("Squad {0}  HP {1}", squadSize, health);
     }
 
     public void UpdateScrapCount(int newCount)

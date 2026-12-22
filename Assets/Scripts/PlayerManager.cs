@@ -11,6 +11,9 @@ public class PlayerManager : MonoBehaviour
     public int scrapCount = 0;
     public int zombiesKilled = 0;
 
+    [Header("Squad Health")]
+    public int maxHealth = 100;
+
     [Header("Fire Rate")]
     public float baseFireRate = 2f;
     public float fireRateBonusPerSurvivor = 0.2f;
@@ -21,14 +24,20 @@ public class PlayerManager : MonoBehaviour
     public UIManager uiManager;
     public PlayerVisuals playerVisuals;
     public GameObject shieldVisualPrefab;
+    [SerializeField] private HitFlash hitFlash;
+
+    private const float HURT_FLASH_DURATION = 0.15f;
+    private static readonly Color HURT_COLOR = new Color(1f, 0.15f, 0.1f);
 
     private float fireCooldown = 0f;
     private GameObject activeShieldVisual;
     public int shieldCount { get; private set; }
+    public int CurrentHealth { get; private set; }
 
     void Awake()
     {
         if (Instance == null) { Instance = this; } else { Destroy(gameObject); }
+        CurrentHealth = maxHealth;
     }
 
     void OnDestroy()
@@ -62,7 +71,7 @@ public class PlayerManager : MonoBehaviour
 
         if (uiManager != null)
         {
-            uiManager.UpdateSurvivorCount(survivorCount);
+            uiManager.UpdateSquad(survivorCount, CurrentHealth);
             uiManager.UpdateScrapCount(scrapCount);
         }
     }
@@ -79,13 +88,22 @@ public class PlayerManager : MonoBehaviour
         }
     }
 
-    public void UseShield()
+    /// <summary>A shield absorbs one whole hit. Without one, the squad loses health.</summary>
+    public void TakeHit(int damage)
     {
+        if (CurrentHealth <= 0) return;
+
         if (shieldCount > 0)
         {
             shieldCount--;
             UpdateShieldVisual();
+            return;
         }
+
+        CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
+        hitFlash.Flash(HURT_COLOR, HURT_FLASH_DURATION);
+        if (uiManager != null) uiManager.UpdateSquad(survivorCount, CurrentHealth);
+        if (CurrentHealth == 0) RunManager.Instance.EndRun(false);
     }
 
     private void UpdateShieldVisual()
@@ -126,7 +144,7 @@ public class PlayerManager : MonoBehaviour
         }
         if (uiManager != null)
         {
-            uiManager.UpdateSurvivorCount(survivorCount);
+            uiManager.UpdateSquad(survivorCount, CurrentHealth);
         }
     }
 

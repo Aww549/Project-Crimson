@@ -276,7 +276,7 @@ MonoBehaviour:
   - kind: 1
     prefab: {fileID: 2982229027328376070, guid: 150c2888d9a2b754f85f8c9b05251b97, type: 3}
   - kind: 2
-    prefab: {fileID: 2982229027328376070, guid: 3d9a92e4da70236478718a54ef5d5607, type: 3}
+    prefab: {fileID: 2982229027328376070, guid: 7b16c1784cefd03458dd89c35d34cf3c, type: 3}
   - kind: 3
     prefab: {fileID: 5730060233235333242, guid: d5b451ca0ff49bc419dded10b621445c, type: 3}
   - kind: 4
@@ -1786,6 +1786,8 @@ MonoBehaviour:
     count: 8
   - prefab: {fileID: 463960546562622243, guid: 0c22449d5af34854e86acd519e3ce83a, type: 3}
     count: 4
+  - prefab: {fileID: 2982229027328376070, guid: 7b16c1784cefd03458dd89c35d34cf3c, type: 3}
+    count: 4
 --- !u!4 &1089927217
 Transform:
   m_ObjectHideFlags: 0
@@ -2168,6 +2170,7 @@ GameObject:
   - component: {fileID: 1689133617}
   - component: {fileID: 1689133618}
   - component: {fileID: 1689133619}
+  - component: {fileID: 1689133620}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -2237,7 +2240,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 721ed245a3c53ac4387f269424d12325, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2328,6 +2331,7 @@ MonoBehaviour:
   bulletDamage: 20
   scrapCount: 0
   zombiesKilled: 0
+  maxHealth: 100
   baseFireRate: 2
   fireRateBonusPerSurvivor: 0.2
   bulletPrefab: {fileID: 2646285273666271877, guid: 32a5b7ff9c780b64e8f75c0eb049107f, type: 3}
@@ -2335,6 +2339,7 @@ MonoBehaviour:
   uiManager: {fileID: 905533388}
   playerVisuals: {fileID: 1689133619}
   shieldVisualPrefab: {fileID: 856386858893439383, guid: 987816f37826f234c820d3a3f7bc53a0, type: 3}
+  hitFlash: {fileID: 1689133620}
 --- !u!114 &1689133619
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2353,6 +2358,19 @@ MonoBehaviour:
   survivorsPerRow: 5
   rowSpacing: 0.9
   positionSpacing: 0.9
+--- !u!114 &1689133620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1689133611}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acad83b2234e94042a0eb8ede67f1f33, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFlash
+  targetRenderer: {fileID: 1689133614}
 --- !u!1 &1777938045
 GameObject:
   m_ObjectHideFlags: 0
