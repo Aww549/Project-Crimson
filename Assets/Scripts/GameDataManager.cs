@@ -12,10 +12,9 @@ public class ActiveMission
     public long missionEndTimeTicks;
     public float finalSuccessChance;
 
-    // New for Claim flow
+    // Add this if missing
     public bool isReadyToClaim;
 }
-
 [Serializable]
 public class GameData
 {

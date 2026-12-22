@@ -1,4 +1,3 @@
-using System;
 using UnityEngine; // Required for CreateAssetMenu
 
 /// <summary>
@@ -6,7 +5,7 @@ using UnityEngine; // Required for CreateAssetMenu
 /// This allows us to create and balance different traits as assets in the Unity Editor.
 /// </summary>
 [CreateAssetMenu(fileName = "NewTrait", menuName = "Dead Ahead/Trait Data", order = 2)]
-public class Trait : ScriptableObject // Changed from a simple class to a ScriptableObject
+public class Trait : ScriptableObject
 {
     /// <summary>
     /// The display name of the trait (e.g., "Scout", "Clumsy").
@@ -38,4 +37,11 @@ public class Trait : ScriptableObject // Changed from a simple class to a Script
     /// Modifies the mission's duration. A negative value reduces time, a positive value increases it.
     /// </summary>
     public float durationModifier;
+
+    /// <summary>
+    /// Modifies the survivor's death risk on mission failure.
+    /// Positive increases risk, negative decreases it. Leave at 0 if not used.
+    /// Suggested range: [-0.15 .. +0.25].
+    /// </summary>
+    public float deathRiskModifier = 0f;
 }

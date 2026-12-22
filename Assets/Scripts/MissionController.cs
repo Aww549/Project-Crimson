@@ -14,12 +14,25 @@ public class MissionController : MonoBehaviour
     [SerializeField] private bool debugForceShortMissions = true;
     [SerializeField] private int debugMissionSeconds = 30;
 
-    [Header("Runtime")]
+    [Header("Polling")]
     [SerializeField] private float missionPollIntervalSeconds = 0.5f;
     private Coroutine missionPollRoutine;
 
-    // NEW: Prevent double-processing the same missionId from rapid/double clicks
+    // Prevent duplicate claims from rapid clicks
     private readonly HashSet<string> processingClaims = new HashSet<string>();
+
+    [Header("Failure/Death Rules")]
+    [Tooltip("Enable death rolls on mission failure.")]
+    [SerializeField] private bool enableDeathMechanic = true;
+
+    [Tooltip("If true, perform per-survivor death rolls. If false, use group wipe chance.")]
+    [SerializeField] private bool perSurvivorDeathRoll = true;
+
+    [Tooltip("Base per-survivor death chance on mission failure (before trait modifiers).")]
+    [Range(0f, 1f)][SerializeField] private float baseDeathChance = 0.15f;
+
+    [Tooltip("Chance to wipe all assigned survivors on failure (used when perSurvivorDeathRoll = false).")]
+    [Range(0f, 1f)][SerializeField] private float groupWipeChance = 0.10f;
 
     void Awake()
     {
@@ -54,15 +67,12 @@ public class MissionController : MonoBehaviour
 
     void Start()
     {
-        CheckForCompletedMissions();
+        CheckForCompletedMissions(); // set ready-to-claim if finished while app was closed
     }
 
     void OnApplicationFocus(bool hasFocus)
     {
-        if (hasFocus)
-        {
-            CheckForCompletedMissions();
-        }
+        if (hasFocus) CheckForCompletedMissions();
     }
 
     private void LoadAllMissions()
@@ -73,38 +83,31 @@ public class MissionController : MonoBehaviour
 
     public void StartMission(MissionData missionData, List<Survivor> assignedSurvivors)
     {
-        if (missionData == null)
+        if (missionData == null || assignedSurvivors == null || assignedSurvivors.Count == 0)
         {
-            Debug.LogError("StartMission called with null missionData.");
-            return;
-        }
-        if (assignedSurvivors == null || assignedSurvivors.Count == 0)
-        {
-            Debug.LogWarning("StartMission called with no survivors. Aborting.");
+            Debug.LogWarning("StartMission: missionData null or no survivors.");
             return;
         }
         if (GameDataManager.Instance == null || GameDataManager.Instance.gameData == null)
         {
-            Debug.LogError("StartMission: GameDataManager or gameData is null.");
+            Debug.LogError("StartMission: GameData not available.");
             return;
         }
 
+        // Success chance with trait modifiers (null-safe)
         float finalSuccessChance = missionData.baseSuccessChance;
         if (assignedSurvivors.Count > 1)
-        {
             finalSuccessChance += (assignedSurvivors.Count - 1) * missionData.bonusSuccessChancePerSurvivor;
-        }
-        foreach (var survivor in assignedSurvivors)
+
+        foreach (var s in assignedSurvivors)
         {
-            if (survivor == null || survivor.traits == null) continue;
-            foreach (var trait in survivor.traits.Where(t => t != null))
-            {
-                finalSuccessChance += trait.successChanceModifier;
-            }
+            if (s?.traits == null) continue;
+            foreach (var t in s.traits.Where(t => t != null))
+                finalSuccessChance += t.successChanceModifier;
         }
         finalSuccessChance = Mathf.Clamp01(finalSuccessChance);
 
-        ActiveMission newMission = new ActiveMission
+        var newMission = new ActiveMission
         {
             missionId = Guid.NewGuid().ToString(),
             missionDataName = missionData.name,
@@ -113,20 +116,20 @@ public class MissionController : MonoBehaviour
             isReadyToClaim = false
         };
 
-        double durationInSeconds = debugForceShortMissions ? debugMissionSeconds : missionData.durationHours * 3600.0;
-        DateTime endTime = DateTime.UtcNow.AddSeconds(durationInSeconds);
-        newMission.missionEndTimeTicks = endTime.Ticks;
+        double seconds = debugForceShortMissions ? debugMissionSeconds : missionData.durationHours * 3600.0;
+        DateTime end = DateTime.UtcNow.AddSeconds(seconds);
+        newMission.missionEndTimeTicks = end.Ticks;
 
-        foreach (var survivor in assignedSurvivors.Where(s => s != null))
+        foreach (var s in assignedSurvivors.Where(x => x != null))
         {
-            survivor.status = SurvivorStatus.OnMission;
-            survivor.assignedMissionId = newMission.missionId;
+            s.status = SurvivorStatus.OnMission;
+            s.assignedMissionId = newMission.missionId;
         }
 
         GameDataManager.Instance.gameData.activeMissions.Add(newMission);
         GameDataManager.Instance.SaveGame();
 
-        Debug.Log($"Started mission '{missionData.missionName}' with {assignedSurvivors.Count} survivors. Success chance: {finalSuccessChance * 100}%. Ends at: {endTime}");
+        Debug.Log($"Started mission '{missionData.missionName}' with {assignedSurvivors.Count} survivors. Success chance: {finalSuccessChance * 100}%. Ends at: {end}");
     }
 
     private IEnumerator MissionReadyPoller()
@@ -155,49 +158,44 @@ public class MissionController : MonoBehaviour
             }
         }
 
-        if (anyChanged)
-        {
-            GameDataManager.Instance.SaveGame();
-        }
+        if (anyChanged) GameDataManager.Instance.SaveGame();
     }
 
-    public void ClaimMission(string missionId)
+    // New: one-shot claim that returns a MissionResult for the results panel to display
+    public MissionResult ClaimMissionAndGetResult(string missionId)
     {
         if (GameDataManager.Instance == null || GameDataManager.Instance.gameData == null)
         {
-            Debug.LogError("ClaimMission: GameData not available.");
-            return;
+            Debug.LogError("ClaimMissionAndGetResult: GameData not available.");
+            return null;
         }
 
         var mission = GameDataManager.Instance.gameData.activeMissions.FirstOrDefault(m => m.missionId == missionId);
         if (mission == null)
         {
-            Debug.LogWarning($"ClaimMission: missionId {missionId} not found.");
-            return;
+            Debug.LogWarning($"ClaimMissionAndGetResult: missionId {missionId} not found.");
+            return null;
         }
 
-        // Ensure we don't double-process the same missionId concurrently
         if (!processingClaims.Add(missionId))
         {
-            Debug.Log($"ClaimMission: Already processing missionId {missionId}, ignoring duplicate click.");
-            return;
+            Debug.Log($"ClaimMissionAndGetResult: Already processing {missionId}");
+            return null;
         }
 
         try
         {
-            // If player claims slightly after timer but before poller tick, force ready
             if (!mission.isReadyToClaim && DateTime.UtcNow.Ticks >= mission.missionEndTimeTicks)
-            {
                 mission.isReadyToClaim = true;
-            }
 
             if (!mission.isReadyToClaim)
             {
-                Debug.Log("ClaimMission: Mission not ready yet.");
-                return;
+                Debug.Log("ClaimMissionAndGetResult: Mission not ready yet.");
+                return null;
             }
 
-            ProcessMissionResult(mission);
+            var result = ProcessMissionResult(mission);
+            return result;
         }
         finally
         {
@@ -205,20 +203,38 @@ public class MissionController : MonoBehaviour
         }
     }
 
-    private void ProcessMissionResult(ActiveMission mission)
+    // Process, mutate GameData, and build a MissionResult summary
+    private MissionResult ProcessMissionResult(ActiveMission mission)
     {
         MissionData missionData = allPossibleMissions.FirstOrDefault(m => m.name == mission.missionDataName);
         if (missionData == null)
         {
             Debug.LogError($"Could not find MissionData for completed mission: {mission.missionDataName}");
-            return;
+            return null;
         }
 
-        bool wasSuccessful = UnityEngine.Random.value < mission.finalSuccessChance;
+        var result = new MissionResult
+        {
+            missionName = missionData.missionName,
+            rewardType = missionData.rewardType,
+            rewardAmount = 0,
+            success = UnityEngine.Random.value < mission.finalSuccessChance
+        };
 
-        if (wasSuccessful)
+        if (result.success)
         {
             int rewardAmount = missionData.baseRewardAmount;
+            // Apply simple reward modifiers from assigned survivors (optional hook)
+            foreach (var sid in mission.assignedSurvivorIds)
+            {
+                var s = GameDataManager.Instance.gameData.sanctuarySurvivors.FirstOrDefault(x => x.survivorId == sid);
+                if (s?.traits == null) continue;
+                foreach (var t in s.traits.Where(t => t != null))
+                    rewardAmount = Mathf.RoundToInt(rewardAmount * (1f + t.rewardModifier));
+            }
+
+            result.rewardAmount = rewardAmount;
+
             if (missionData.rewardType == MissionRewardType.Materials)
             {
                 GameDataManager.Instance.gameData.materials += rewardAmount;
@@ -233,13 +249,58 @@ public class MissionController : MonoBehaviour
         else
         {
             Debug.Log($"Mission '{missionData.missionName}' FAILED...");
-            // Failure consequences can be added here (Task 1.2: Survivor death mechanic)
+
+            if (enableDeathMechanic)
+            {
+                var lostIds = new List<string>();
+
+                if (perSurvivorDeathRoll)
+                {
+                    foreach (var sid in mission.assignedSurvivorIds)
+                    {
+                        var survivor = GameDataManager.Instance.gameData.sanctuarySurvivors.FirstOrDefault(s => s.survivorId == sid);
+                        if (survivor == null) continue;
+
+                        float chance = baseDeathChance;
+                        if (survivor.traits != null)
+                        {
+                            foreach (var t in survivor.traits.Where(t => t != null))
+                                chance += t.deathRiskModifier;
+                        }
+                        chance = Mathf.Clamp01(chance);
+
+                        if (UnityEngine.Random.value < chance)
+                            lostIds.Add(sid);
+                    }
+                }
+                else
+                {
+                    bool wipe = UnityEngine.Random.value < groupWipeChance;
+                    if (wipe) lostIds.AddRange(mission.assignedSurvivorIds);
+                }
+
+                // Remove lost survivors and record names
+                foreach (var sid in lostIds.Distinct())
+                {
+                    var survivor = GameDataManager.Instance.gameData.sanctuarySurvivors.FirstOrDefault(s => s.survivorId == sid);
+                    if (survivor != null)
+                    {
+                        result.survivorsLostNames.Add(survivor.survivorName);
+                    }
+                }
+
+                if (result.survivorsLostNames.Count > 0)
+                {
+                    GameDataManager.Instance.gameData.sanctuarySurvivors.RemoveAll(s => result.survivorsLostNames.Contains(s.survivorName));
+                    Debug.Log($"Casualties: {string.Join(", ", result.survivorsLostNames)}");
+                }
+            }
         }
 
-        // Cleanup assigned survivors
-        foreach (var survivorId in mission.assignedSurvivorIds)
+        // Cleanup survivors still alive: set back to Idle
+        foreach (var sid in mission.assignedSurvivorIds)
         {
-            var survivor = GameDataManager.Instance.gameData.sanctuarySurvivors.FirstOrDefault(s => s.survivorId == survivorId);
+            var survivor = GameDataManager.Instance.gameData.sanctuarySurvivors.FirstOrDefault(s => s.survivorId == sid);
             if (survivor != null)
             {
                 survivor.status = SurvivorStatus.Idle;
@@ -250,5 +311,7 @@ public class MissionController : MonoBehaviour
         // Remove mission and save
         GameDataManager.Instance.gameData.activeMissions.Remove(mission);
         GameDataManager.Instance.SaveGame();
+
+        return result;
     }
 }

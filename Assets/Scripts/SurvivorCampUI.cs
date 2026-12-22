@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -38,11 +39,18 @@ public class SurvivorCampUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI missionRewardText;
     [SerializeField] private TextMeshProUGUI missionSuccessChanceText;
 
+    [Header("Results Panel")]
+    [SerializeField] private MissionResultsPanel missionResultsPanelPrefab;
+    [SerializeField] private Transform overlayRoot; // Optional: assign to a top-level overlay canvas
+
     private List<GameObject> spawnedMissionItems = new List<GameObject>();
     private List<GameObject> spawnedSanctuarySurvivorItems = new List<GameObject>();
     private List<GameObject> spawnedSelectionItems = new List<GameObject>();
     private List<Survivor> selectedSurvivors = new List<Survivor>();
     private MissionData currentMission;
+
+    // Prevent stacking multiple results panels / handle click-through
+    private MissionResultsPanel currentResultsPanel;
 
     void Start()
     {
@@ -53,10 +61,12 @@ public class SurvivorCampUI : MonoBehaviour
 
     private void SetupButtonListeners()
     {
+        // Navigation
         if (BackToUpgradesButton != null) BackToUpgradesButton.onClick.AddListener(OnBackToCamp);
         if (Close_Button != null) Close_Button.onClick.AddListener(ShowSanctuaryPanel);
         if (Cancel_Button != null) Cancel_Button.onClick.AddListener(ShowMissionDetailsPanel);
 
+        // Actions
         if (SelectSurvivors_Button != null) SelectSurvivors_Button.onClick.AddListener(OnSelectSurvivors);
         if (StartMission_Button != null) StartMission_Button.onClick.AddListener(OnStartMission);
     }
@@ -69,6 +79,8 @@ public class SurvivorCampUI : MonoBehaviour
         RefreshMissionList();
         RefreshSanctuarySurvivorList();
     }
+
+    // --- Panel Navigation ---
 
     private void ShowSanctuaryPanel()
     {
@@ -90,6 +102,8 @@ public class SurvivorCampUI : MonoBehaviour
         if (MissionDetailsPanel != null) MissionDetailsPanel.SetActive(false);
         if (SurvivorSelectionPanel != null) SurvivorSelectionPanel.SetActive(true);
     }
+
+    // --- Public Methods (Called by other UI elements) ---
 
     public void ShowMissionDetails(MissionData missionData)
     {
@@ -115,14 +129,86 @@ public class SurvivorCampUI : MonoBehaviour
         }
     }
 
+    // Called by MissionListItemUI when a mission is ready; opens popup with Claim inside panel
+    public void ShowResultsPanelForReadyMission(string missionId)
+    {
+        if (MissionController.Instance == null || GameDataManager.Instance == null || missionResultsPanelPrefab == null)
+            return;
+
+        // Guard: single instance of results panel
+        if (currentResultsPanel != null)
+        {
+            Debug.Log("Results panel already open; ignoring extra open request.");
+            return;
+        }
+
+        var game = GameDataManager.Instance.gameData;
+        var active = game.activeMissions.FirstOrDefault(m => m.missionId == missionId);
+        if (active == null)
+        {
+            RefreshAllLists();
+            return;
+        }
+
+        var missionData = MissionController.Instance.allPossibleMissions.FirstOrDefault(m => m.name == active.missionDataName);
+        if (missionData == null)
+        {
+            RefreshAllLists();
+            return;
+        }
+
+        // Predicted reward preview (base + trait reward modifiers)
+        int predicted = missionData.baseRewardAmount;
+        foreach (var sid in active.assignedSurvivorIds)
+        {
+            var s = game.sanctuarySurvivors.FirstOrDefault(x => x.survivorId == sid);
+            if (s?.traits == null) continue;
+            foreach (var t in s.traits.Where(t => t != null))
+                predicted = Mathf.RoundToInt(predicted * (1f + t.rewardModifier));
+        }
+        string predictedLine = $"{predicted} {missionData.rewardType}";
+
+        Transform parent = overlayRoot != null ? overlayRoot : this.transform;
+        currentResultsPanel = Instantiate(missionResultsPanelPrefab, parent);
+
+        currentResultsPanel.SetupPreview(
+            missionName: missionData.missionName,
+            predictedRewardLine: predictedLine,
+            onClaimCallback: () =>
+            {
+                // Process claim (awards resources, handles casualties, removes mission, saves)
+                var result = MissionController.Instance.ClaimMissionAndGetResult(active.missionId);
+                return result; // may be null if already claimed; panel handles gracefully
+            },
+            onClosedCallback: () =>
+            {
+                // After closing, clear handle and rebuild lists (roster may have changed due to casualties)
+                currentResultsPanel = null;
+                ShowSanctuaryPanel();
+                RefreshAllLists();
+            }
+        );
+    }
+
+    // --- Private UI Logic ---
+
     private void OnBackToCamp()
     {
         gameObject.SetActive(false);
-        SceneTransitionManager.Instance.LoadCampScene();
+        if (SceneTransitionManager.Instance != null)
+        {
+            SceneTransitionManager.Instance.LoadCampScene();
+        }
+        else
+        {
+            // Fallback: just hide this UI
+            Debug.LogWarning("SceneTransitionManager not found. Hiding SurvivorCampUI only.");
+        }
     }
 
     private void OnSelectSurvivors()
     {
+        selectedSurvivors.Clear(); // start fresh each time
         ShowSurvivorSelectionPanel();
         RefreshSurvivorSelectionList();
     }
@@ -159,7 +245,7 @@ public class SurvivorCampUI : MonoBehaviour
     private void RefreshMissionList()
     {
         ClearSpawnedItems(spawnedMissionItems);
-        if (GameDataManager.Instance != null && missionListItemPrefab != null && MissionList_Content != null)
+        if (GameDataManager.Instance != null && missionListItemPrefab != null && MissionList_Content != null && MissionController.Instance != null)
         {
             foreach (var mission in MissionController.Instance.allPossibleMissions)
             {
@@ -171,6 +257,7 @@ public class SurvivorCampUI : MonoBehaviour
                     spawnedMissionItems.Add(itemGO);
                 }
             }
+
             var layoutGroup = MissionList_Content.GetComponent<LayoutGroup>();
             if (layoutGroup != null)
             {
