@@ -22,11 +22,18 @@ public class SceneTransitionManager : MonoBehaviour
         }
     }
 
+    public const string MENU_SCENE = "MainMenu";
     public const string CAMP_SCENE = "SurvivorCamp";
     public const string OVERLAY_SCENE = "SanctuaryOverlay";
     public const string HIGHWAY_SCENE = "SampleScene";
 
-    /// <summary>The campaign stage chosen in Sanctuary. 0 is Endless, and null means nothing was chosen.</summary>
+    /// <summary>The stage number that stands for an Endless run.</summary>
+    public const int ENDLESS = 0;
+
+    /// <summary>The view the main menu opens on.</summary>
+    public MenuView LastMenuView { get; set; }
+
+    /// <summary>The campaign stage chosen in the main menu, or ENDLESS. Null means nothing was chosen.</summary>
     public int? SelectedStage { get; private set; }
 
     void Awake()
@@ -54,11 +61,24 @@ public class SceneTransitionManager : MonoBehaviour
         SceneManager.UnloadSceneAsync(OVERLAY_SCENE);
     }
 
-    /// <summary>Starts a run on a campaign stage, or in Endless for stage 0.</summary>
+    /// <summary>
+    /// Starts a run on a campaign stage, or in ENDLESS. Does nothing while the roster is over its cap.
+    /// Any Specialist whose final chance was not used is lost here.
+    /// </summary>
     public void LoadHighwayScene(int stageNumber)
     {
+        GameDataManager manager = GameDataManager.Instance;
+        if (RosterRules.IsOverCap(manager.gameData)) return;
+        if (RosterRules.LoseUntreated(manager.gameData)) manager.SaveGame();
+
+        LastMenuView = stageNumber == ENDLESS ? MenuView.Endless : MenuView.Campaign;
         SelectedStage = stageNumber;
         SceneManager.LoadScene(HIGHWAY_SCENE);
+    }
+
+    public void LoadMainMenu()
+    {
+        SceneManager.LoadScene(MENU_SCENE);
     }
 
     public void LoadCampScene()

@@ -26,6 +26,7 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     public Color campHoverBorder = new Color32(103, 232, 249, 255);
 
     private Image buttonImage;
+    private Button button;
     private Outline border;
     private TextMeshProUGUI mainText;
     private GameObject glitchTextObject;
@@ -35,6 +36,7 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     void Awake()
     {
         buttonImage = GetComponent<Image>();
+        button = GetComponent<Button>();
         mainText = GetComponentInChildren<TextMeshProUGUI>();
 
         border = GetComponent<Outline>();
@@ -85,6 +87,7 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (!button.interactable) return;
         isPointerOver = true;
         buttonImage.color = hoverColor;
         transform.localScale = new Vector3(1.02f, 1.02f, 1.02f);
@@ -107,7 +110,9 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
         }
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    public void OnPointerExit(PointerEventData eventData) => ResetLook();
+
+    private void ResetLook()
     {
         isPointerOver = false;
         buttonImage.color = normalColor;
@@ -124,6 +129,7 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
 
     public void OnPointerDown(PointerEventData eventData)
     {
+        if (!button.interactable) return;
         buttonImage.color = downColor;
         transform.localScale = new Vector3(0.98f, 0.98f, 0.98f);
     }
@@ -155,12 +161,6 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
         }
     }
 
-    void OnDisable()
-    {
-        if (glitchCoroutine != null)
-        {
-            StopCoroutine(glitchCoroutine);
-            glitchCoroutine = null;
-        }
-    }
+    // A button that hides its own view never gets a pointer exit.
+    void OnDisable() => ResetLook();
 }

@@ -2,47 +2,55 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>The stage card on the Sanctuary screen. Decides which run Start Run begins.</summary>
-public class StageSelectUI : MonoBehaviour
+/// <summary>The Campaign view: pick a stage and start it. Opens on the first uncleared stage.</summary>
+public class CampaignPanel : MonoBehaviour
 {
     private static readonly Color NEXT_COLOR = new Color(0.98f, 0.8f, 0.08f);
     private static readonly Color CLEARED_COLOR = new Color(0.29f, 0.87f, 0.5f);
     private static readonly Color LOCKED_COLOR = new Color(0.63f, 0.63f, 0.67f);
 
-    [SerializeField] private CampaignData campaign;
-    [SerializeField] private Button previousButton;
-    [SerializeField] private Button nextButton;
-    [SerializeField] private Button startRunButton;
-    [SerializeField] private TextMeshProUGUI stageText;
-    [SerializeField] private TextMeshProUGUI locationText;
-    [SerializeField] private TextMeshProUGUI statusText;
+    private CampaignData campaign;
+    private LaunchFooter footer;
+    private Button previousButton;
+    private Button nextButton;
+    private TextMeshProUGUI stageText;
+    private TextMeshProUGUI locationText;
+    private TextMeshProUGUI statusText;
 
     private int selected = 1;
 
-    void Start()
+    public void Build(MenuFactory factory, MainMenu menu, CampaignData campaignData)
     {
-        previousButton.onClick.AddListener(SelectPrevious);
-        nextButton.onClick.AddListener(SelectNext);
-        if (GameDataManager.Instance == null) return;
+        campaign = campaignData;
+        factory.Title(transform, "CAMPAIGN", 620f);
+        MenuFactory.Card(transform, new Vector2(0f, 330f), new Vector2(860f, 340f));
+        previousButton = factory.Button(transform, "<", new Vector2(-340f, 330f), new Vector2(140f, 220f), () => Select(selected - 1));
+        nextButton = factory.Button(transform, ">", new Vector2(340f, 330f), new Vector2(140f, 220f), () => Select(selected + 1));
+        stageText = factory.Label(transform, "Stage", new Vector2(0f, 400f), new Vector2(500f, 120f), 96f);
+        locationText = factory.Label(transform, "Location", new Vector2(0f, 305f), new Vector2(500f, 60f), 42f);
+        statusText = factory.Label(transform, "Status", new Vector2(0f, 235f), new Vector2(500f, 60f), 42f);
 
-        selected = Mathf.Clamp(GameDataManager.Instance.gameData.currentStage, 1, campaign.StageCount);
-        GameDataManager.Instance.Saved += Refresh;
-        Refresh();
+        footer = gameObject.AddComponent<LaunchFooter>();
+        footer.Build(factory, menu, StartRun);
     }
 
-    void OnDestroy()
+    void OnEnable()
+    {
+        if (campaign == null || GameDataManager.Instance == null) return;
+        GameDataManager.Instance.Saved += Refresh;
+        Select(GameDataManager.Instance.gameData.currentStage);
+    }
+
+    void OnDisable()
     {
         if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= Refresh;
     }
 
-    public void StartRun()
+    private void StartRun()
     {
         if (!CampaignRules.IsUnlocked(GameDataManager.Instance.gameData, selected)) return;
         SceneTransitionManager.Instance.LoadHighwayScene(selected);
     }
-
-    private void SelectPrevious() => Select(selected - 1);
-    private void SelectNext() => Select(selected + 1);
 
     private void Select(int number)
     {
@@ -66,6 +74,6 @@ public class StageSelectUI : MonoBehaviour
 
         previousButton.interactable = selected > 1;
         nextButton.interactable = selected < campaign.StageCount;
-        startRunButton.interactable = isUnlocked;
+        footer.Refresh(data, isUnlocked);
     }
 }

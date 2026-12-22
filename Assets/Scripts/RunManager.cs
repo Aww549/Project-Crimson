@@ -6,6 +6,11 @@ public enum RunState { Running, Victory, Defeat }
 public struct RunResult
 {
     public bool victory;
+    public bool isEndless;
+    public int distanceMeters;
+    public int seconds;
+    public int kills;
+    public BrokenRecords records;
     public int collectedScrap;
     public int killScrap;
     public int stageReward;
@@ -30,12 +35,13 @@ public class RunManager : MonoBehaviour
 
     public static RunManager Instance { get; private set; }
 
-    [Tooltip("Replaced by the stage chosen in Sanctuary. Only used when the highway is loaded without a choice.")]
+    [Tooltip("Replaced by the stage chosen in the main menu. Only used when the highway is loaded without a choice.")]
     public StageData stage;
     [SerializeField] private CampaignData campaign;
     [SerializeField] private BiomeData endlessBiome;
     public UIManager uiManager;
     [SerializeField] private Spawner spawner;
+    [SerializeField] private GameTimer timer;
 
     public RunState State { get; private set; } = RunState.Running;
     public bool IsBossFight { get; private set; }
@@ -43,11 +49,17 @@ public class RunManager : MonoBehaviour
     /// <summary>The campaign stage being played, or 0 outside the campaign.</summary>
     public int StageNumber { get; private set; }
 
+    public bool IsEndless => stage == null;
+
+    /// <summary>One world unit is one meter.</summary>
+    public int DistanceMeters => Mathf.FloorToInt(PlayerManager.Instance.transform.position.z - startZ);
+
     public BiomeData Biome => stage != null && stage.biome != null ? stage.biome : endlessBiome;
 
     // Joins the roster on Victory only.
     private Survivor pendingRescue;
     private BossController boss;
+    private float startZ;
 
     void Awake()
     {
@@ -62,6 +74,7 @@ public class RunManager : MonoBehaviour
     // Built up front and hidden, so its arrival never causes a hitch.
     void Start()
     {
+        startZ = PlayerManager.Instance.transform.position.z;
         if (stage == null || stage.boss == null) return;
         boss = Instantiate(stage.boss);
         boss.gameObject.SetActive(false);
@@ -116,6 +129,10 @@ public class RunManager : MonoBehaviour
         return new RunResult
         {
             victory = victory,
+            isEndless = IsEndless,
+            distanceMeters = DistanceMeters,
+            seconds = timer.ElapsedSeconds,
+            kills = kills,
             collectedScrap = player.scrapCount,
             killScrap = Mathf.RoundToInt(kills * killBonus * SpecialistSquad.Instance.ScrapMultiplier),
             stageReward = victory && stage != null ? CampaignRules.StageReward(stage, StageNumber, isReplay) : 0,
@@ -139,6 +156,8 @@ public class RunManager : MonoBehaviour
         RosterOutcome outcome = RosterRules.ResolveRun(data, result.victory, pendingRescue);
         data.survivorPityChance = outcome.rescued != null ? 0f : data.survivorPityChance + PITY_INCREASE;
         data.totalScrap += result.Total;
+        RosterRules.LoseUnaffordable(data, outcome); // After the payout, which may cover a Medevac.
+        if (result.isEndless) result.records = EndlessRules.RecordBests(data, result.distanceMeters, result.seconds, result.kills);
         result.roster = outcome;
         result.unlockedNextStage = result.victory && StageNumber > 0 && CampaignRules.RecordClear(data, campaign, StageNumber);
         manager.SaveGame();

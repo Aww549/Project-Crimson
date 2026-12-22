@@ -17,6 +17,9 @@ public class SurvivorCampUI : MonoBehaviour
     [SerializeField] private GameObject survivorListItemPrefab;
     [SerializeField] private GameObject emptyRosterMessage;
     [SerializeField] private TextMeshProUGUI scrapText;
+    [SerializeField] private TextMeshProUGUI rosterCountText;
+    [Tooltip("Shown while the roster is too full to start a run.")]
+    [SerializeField] private TextMeshProUGUI overCapText;
 
     private readonly List<SurvivorListItemUI> cards = new List<SurvivorListItemUI>();
 
@@ -32,19 +35,17 @@ public class SurvivorCampUI : MonoBehaviour
         SceneTransitionManager.Instance.CloseSanctuaryOverlay();
     }
 
-    // Built once: the overlay is reloaded each time it opens.
+    // Built once: the overlay is reloaded each time it opens. Dismissing removes single cards.
     private void BuildRoster()
     {
         if (GameDataManager.Instance == null) return;
 
         var roster = GameDataManager.Instance.gameData.specialistRoster;
-        emptyRosterMessage.SetActive(roster.Count == 0);
-
         foreach (var survivor in roster)
         {
             GameObject itemGO = Instantiate(survivorListItemPrefab, SurvivorRoster_Content);
             var card = itemGO.GetComponent<SurvivorListItemUI>();
-            card.Setup(survivor, OnCardAction);
+            card.Setup(survivor, OnCardAction, OnDismiss);
             cards.Add(card);
         }
         Refresh();
@@ -60,10 +61,25 @@ public class SurvivorCampUI : MonoBehaviour
         Refresh();
     }
 
+    private void OnDismiss(SurvivorListItemUI card)
+    {
+        RosterRules.Dismiss(GameDataManager.Instance.gameData, card.Survivor);
+        GameDataManager.Instance.SaveGame();
+        cards.Remove(card);
+        Destroy(card.gameObject);
+        Refresh();
+    }
+
     // One action can change several cards: deploying can replace someone, and a Medevac spends Scrap.
     private void Refresh()
     {
-        scrapText.text = $"Scrap: {GameDataManager.Instance.gameData.totalScrap}";
+        GameData data = GameDataManager.Instance.gameData;
+        int count = data.specialistRoster.Count;
+        scrapText.text = $"Scrap: {data.totalScrap}";
+        rosterCountText.text = $"Roster: {count}/{RosterRules.ROSTER_CAP}";
+        emptyRosterMessage.SetActive(count == 0);
+        overCapText.gameObject.SetActive(RosterRules.IsOverCap(data));
+        overCapText.text = $"Roster full: dismiss {count - RosterRules.ROSTER_CAP} to start a run";
         foreach (SurvivorListItemUI card in cards) card.Refresh();
 
         // Ready, then Recovering, then Downed, each in the order they joined.

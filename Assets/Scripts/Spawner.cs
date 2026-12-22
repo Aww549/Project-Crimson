@@ -35,7 +35,8 @@ public class Spawner : MonoBehaviour
     public float rescueGap = 14f;
 
     [Header("Endless: Rows")]
-    public float distanceBetweenRows = 15f;
+    [Tooltip("At 9.25 units a second, 50 is a row every 5.4 seconds.")]
+    public float distanceBetweenRows = 50f;
     public float zombieSpacing = 2.5f;
 
     [Header("Endless: Wave Chances (the rest are Gauntlets)")]
@@ -50,8 +51,9 @@ public class Spawner : MonoBehaviour
     public int startZombies = 1;
     public int maxZombies = 5;
     [Tooltip("Added to the health multiplier every wave.")]
-    public float healthGrowthPerWave = 0.04f;
-    public float maxShamblerHealthMultiplier = 4f;
+    public float healthGrowthPerWave = 0.06f;
+    [Tooltip("Multiplied by the wave number squared, so health eventually outgrows any squad.")]
+    public float healthGrowthSquared = 0.004f;
 
     private readonly Dictionary<SpawnKind, GameObject> prefabByKind = new Dictionary<SpawnKind, GameObject>();
     private StageData stage;
@@ -329,13 +331,16 @@ public class Spawner : MonoBehaviour
     private void SpawnShamblers(int lane, int count, int difficultyWave)
     {
         count = WithExtraZombies(SpawnKind.Shambler, count);
-        float multiplier = Mathf.Min(HealthMultiplier(difficultyWave), maxShamblerHealthMultiplier);
+        float multiplier = HealthMultiplier(difficultyWave);
         for (int i = 0; i < count; i++)
         {
             Spawn(SpawnKind.Shambler, lane, nextSpawnZ + i * zombieSpacing, multiplier);
         }
     }
 
-    private float HealthMultiplier(int difficultyWave) => 1f + difficultyWave * healthGrowthPerWave;
+    private float HealthMultiplier(int difficultyWave)
+    {
+        return 1f + difficultyWave * healthGrowthPerWave + difficultyWave * difficultyWave * healthGrowthSquared;
+    }
     #endregion
 }

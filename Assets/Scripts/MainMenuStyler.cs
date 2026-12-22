@@ -1,11 +1,10 @@
 // MainMenuStyler.cs (Updated)
 // This script procedurally generates the main menu UI.
-// It now automatically links the canvas to the logic script.
+// MainMenu decides which of the views it builds is showing.
 
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using System.Collections.Generic;
 
 public class MainMenuStyler : MonoBehaviour
 {
@@ -16,6 +15,9 @@ public class MainMenuStyler : MonoBehaviour
     public GameObject buttonPrefab;
     [Tooltip("The font for the main title (e.g., Bebas Neue SDF).")]
     public TMP_FontAsset titleFont;
+
+    [Tooltip("The stages offered in the Campaign view.")]
+    [SerializeField] private CampaignData campaign;
 
     // Optional decorative sprites
     [Tooltip("(Optional) The background image for the menu.")]
@@ -34,20 +36,32 @@ public class MainMenuStyler : MonoBehaviour
             return;
         }
 
-        // **THE FIX IS HERE**
-        // The styler now tells the logic script which canvas to disable.
-        if (parentCanvas != null)
-        {
-            mainMenuLogic.mainMenuCanvasObject = parentCanvas.gameObject;
-        }
-
         CreateBackground();
-        CreateTitle();
-        CreateButtons();
+        CreateViews();
         CreateDecorations();
     }
 
-    // ... (The rest of the script is identical, no need to copy it again)
+    void CreateViews()
+    {
+        var factory = new MenuFactory(buttonPrefab, titleFont);
+        RectTransform safeArea = MenuFactory.FullScreen(parentCanvas.transform, "SafeArea");
+        safeArea.gameObject.AddComponent<SafeAreaFitter>();
+
+        RectTransform home = MenuFactory.FullScreen(safeArea, "HomeView");
+        CreateTitle(home);
+        CreateButtons(home, factory);
+
+        // Built inactive, so each view first refreshes when it is shown.
+        RectTransform campaignView = MenuFactory.FullScreen(safeArea, "CampaignView");
+        campaignView.gameObject.SetActive(false);
+        campaignView.gameObject.AddComponent<CampaignPanel>().Build(factory, mainMenuLogic, campaign);
+
+        RectTransform endlessView = MenuFactory.FullScreen(safeArea, "EndlessView");
+        endlessView.gameObject.SetActive(false);
+        endlessView.gameObject.AddComponent<EndlessPanel>().Build(factory, mainMenuLogic);
+
+        mainMenuLogic.SetViews(home.gameObject, campaignView.gameObject, endlessView.gameObject);
+    }
     void CreateBackground()
     {
         if (backgroundSprite == null) return;
@@ -65,10 +79,10 @@ public class MainMenuStyler : MonoBehaviour
         rt.SetAsFirstSibling();
     }
 
-    void CreateTitle()
+    void CreateTitle(Transform parent)
     {
         GameObject titleContainer = new GameObject("TitleContainer");
-        titleContainer.transform.SetParent(parentCanvas.transform, false);
+        titleContainer.transform.SetParent(parent, false);
 
         VerticalLayoutGroup layout = titleContainer.AddComponent<VerticalLayoutGroup>();
         layout.childAlignment = TextAnchor.MiddleCenter;
@@ -95,47 +109,19 @@ public class MainMenuStyler : MonoBehaviour
         titleText.outlineWidth = 0.1f;
     }
 
-    void CreateButtons()
+    void CreateButtons(Transform parent, MenuFactory factory)
     {
-        GameObject buttonContainer = new GameObject("ButtonContainer");
-        buttonContainer.transform.SetParent(parentCanvas.transform, false);
-        VerticalLayoutGroup layoutGroup = buttonContainer.AddComponent<VerticalLayoutGroup>();
-        layoutGroup.spacing = 30;
-        layoutGroup.childAlignment = TextAnchor.MiddleCenter;
+        var size = new Vector2(640f, 150f);
+        factory.Button(parent, "CAMPAIGN", new Vector2(0f, 110f), size, mainMenuLogic.ShowCampaign);
+        factory.Button(parent, "ENDLESS", new Vector2(0f, -70f), size, mainMenuLogic.ShowEndless);
+        factory.Button(parent, "SANCTUARY", new Vector2(0f, -250f), size, mainMenuLogic.GoToSanctuary);
 
-        layoutGroup.padding = new RectOffset(10, 10, 10, 10);
-        layoutGroup.childForceExpandHeight = true;
-        layoutGroup.childForceExpandWidth = true;
-
-        RectTransform containerRT = buttonContainer.GetComponent<RectTransform>();
-        containerRT.anchorMin = new Vector2(0.5f, 0.5f);
-        containerRT.anchorMax = new Vector2(0.5f, 0.5f);
-        containerRT.pivot = new Vector2(0.5f, 0.5f);
-        containerRT.anchoredPosition = new Vector2(0, -50);
-        containerRT.sizeDelta = new Vector2(640, 440);
-
-        var buttonConfigs = new List<(string, UnityEngine.Events.UnityAction, MenuButtonAnimator.ButtonType)>
-        {
-            ("START RUN", mainMenuLogic.StartRun, MenuButtonAnimator.ButtonType.StartRun),
-            ("SURVIVOR CAMP", mainMenuLogic.GoToSurvivorCamp, MenuButtonAnimator.ButtonType.SurvivorCamp),
-            ("EXIT", mainMenuLogic.ExitGame, MenuButtonAnimator.ButtonType.Normal)
-        };
-
-        foreach (var config in buttonConfigs)
-        {
-            GameObject buttonGO = Instantiate(buttonPrefab, buttonContainer.transform);
-            buttonGO.name = config.Item1 + " Button";
-            buttonGO.GetComponentInChildren<TextMeshProUGUI>().text = config.Item1;
-            buttonGO.GetComponent<Button>().onClick.AddListener(config.Item2);
-
-            MenuButtonAnimator animator = buttonGO.GetComponent<MenuButtonAnimator>();
-            if (animator != null)
-            {
-                animator.type = config.Item3;
-            }
-        }
+        // Phones close apps themselves.
+        if (Application.isMobilePlatform) return;
+        var exit = (RectTransform)factory.Button(parent, "EXIT", Vector2.zero, new Vector2(180f, 80f), mainMenuLogic.ExitGame).transform;
+        exit.anchorMin = exit.anchorMax = exit.pivot = Vector2.zero;
+        exit.anchoredPosition = new Vector2(40f, 40f);
     }
-
     void CreateDecorations()
     {
         if (handprintSprite == null) return;

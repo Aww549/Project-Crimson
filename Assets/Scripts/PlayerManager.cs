@@ -78,9 +78,7 @@ public class PlayerManager : MonoBehaviour
 
         if (uiManager != null)
         {
-            uiManager.UpdateSquadCount(survivorCount);
             uiManager.UpdateHealth(CurrentHealth, maxHealth);
-            uiManager.UpdateShields(shieldCount);
             uiManager.UpdateScrapCount(scrapCount);
         }
     }
@@ -127,7 +125,6 @@ public class PlayerManager : MonoBehaviour
     {
         shieldCount = count;
         UpdateShieldVisual();
-        if (uiManager != null) uiManager.UpdateShields(shieldCount);
     }
 
     /// <summary>Faster, piercing fire. A second Overdrive restarts the timer instead of stacking.</summary>
@@ -181,10 +178,6 @@ public class PlayerManager : MonoBehaviour
             {
                 playerVisuals.AddVisualSurvivor();
             }
-        }
-        if (uiManager != null)
-        {
-            uiManager.UpdateSquadCount(survivorCount);
         }
     }
 

@@ -21,7 +21,7 @@ public static class CampaignDebugMenu
         return true;
     }
 
-    private static bool IsUnlockAllOn => EditorPrefs.GetBool(CampaignRules.UNLOCK_ALL_KEY, true);
+    private static bool IsUnlockAllOn => EditorPrefs.GetBool(CampaignRules.UNLOCK_ALL_KEY, false);
 
     [MenuItem(ROOT + "Stage 1 Is Next")] private static void Stage1() => SetCurrentStage(1);
     [MenuItem(ROOT + "Stage 5 Is Next")] private static void Stage5() => SetCurrentStage(5);

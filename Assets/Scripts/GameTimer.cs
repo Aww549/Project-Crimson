@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Counts down the current stage and tells the RunManager when it reaches zero.
-/// With no stage (endless), it counts up and never ends the run.
+/// In Endless it counts up instead, and opens the extraction windows.
 /// </summary>
 public class GameTimer : MonoBehaviour
 {
@@ -11,6 +11,8 @@ public class GameTimer : MonoBehaviour
 
     private float elapsed;
 
+    public int ElapsedSeconds => (int)elapsed;
+
     void Update()
     {
         RunManager run = RunManager.Instance;
@@ -18,9 +20,11 @@ public class GameTimer : MonoBehaviour
 
         elapsed += Time.deltaTime;
 
-        if (run.stage == null)
+        if (run.IsEndless)
         {
-            uiManager.UpdateTimerDisplay(elapsed, 0f);
+            uiManager.UpdateTimerDisplay(ElapsedSeconds, EndlessRules.ExtractionProgress(elapsed));
+            uiManager.UpdateDistance(run.DistanceMeters);
+            uiManager.ShowExtraction(EndlessRules.ExtractionTimeLeft(elapsed));
             return;
         }
 

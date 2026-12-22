@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
@@ -11,12 +9,11 @@ public class CampUI : MonoBehaviour
 {
     // === HIERARCHY: Main Panel ===
     [Header("Main Panel")]
-    [SerializeField] private Button StartRunButton;
     [SerializeField] private Button RosterButton;
-    [SerializeField] private Button BackButton; // Assuming this is the exit button
+    [Tooltip("Returns to the main menu view the player came from.")]
+    [SerializeField] private Button BackButton;
     [SerializeField] private TextMeshProUGUI TotalScrap_Text;
     [SerializeField] private TextMeshProUGUI Squad_Text;
-    [SerializeField] private StageSelectUI stageSelect;
 
     // === HIERARCHY: Upgrades Panel -> DamageUpgrade_Row ===
     [Header("Damage Upgrade")]
@@ -54,7 +51,6 @@ public class CampUI : MonoBehaviour
     private void SetupButtonListeners()
     {
         // Navigation
-        if (StartRunButton != null) StartRunButton.onClick.AddListener(OnStartRun);
         if (RosterButton != null) RosterButton.onClick.AddListener(OnRosterButtonClick);
         if (BackButton != null) BackButton.onClick.AddListener(OnExitToMainMenu);
 
@@ -76,15 +72,7 @@ public class CampUI : MonoBehaviour
     {
         if (GameDataManager.Instance == null || SanctuaryManager.Instance == null) return;
 
-        var names = new List<string>();
-        foreach (Survivor specialist in RosterRules.GetDeployed(GameDataManager.Instance.gameData))
-        {
-            SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(specialist.archetypeName);
-            if (archetype == null) continue;
-            string scarred = specialist.isScarred ? " <color=#F87171>SCARRED</color>" : "";
-            names.Add($"{archetype.archetypeName} T{specialist.tier}{scarred}");
-        }
-        Squad_Text.text = names.Count > 0 ? "SQUAD: " + string.Join(", ", names) : "SQUAD: no Specialists";
+        Squad_Text.text = SquadText.Describe(GameDataManager.Instance.gameData);
     }
 
     private void UpdateUpgradeLevelsAndCosts()
@@ -121,11 +109,6 @@ public class CampUI : MonoBehaviour
 
     // --- Button Handlers ---
 
-    private void OnStartRun()
-    {
-        stageSelect.StartRun();
-    }
-
     private void OnRosterButtonClick()
     {
         SceneTransitionManager.Instance.OpenSanctuaryOverlay();
@@ -133,7 +116,7 @@ public class CampUI : MonoBehaviour
 
     private void OnExitToMainMenu()
     {
-        SceneManager.LoadScene("MainMenu");
+        SceneTransitionManager.Instance.LoadMainMenu();
     }
 
     private void BuyFortifyAmmo()
@@ -173,7 +156,6 @@ public class CampUI : MonoBehaviour
         if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= UpdateAllDisplays;
 
         // Clean up listeners
-        if (StartRunButton != null) StartRunButton.onClick.RemoveAllListeners();
         if (RosterButton != null) RosterButton.onClick.RemoveAllListeners();
         if (BackButton != null) BackButton.onClick.RemoveAllListeners();
         if (BuyDamage_Button != null) BuyDamage_Button.onClick.RemoveAllListeners();

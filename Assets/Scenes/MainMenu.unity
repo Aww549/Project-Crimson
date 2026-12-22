@@ -1276,6 +1276,7 @@ MonoBehaviour:
   parentCanvas: {fileID: 2080516414}
   buttonPrefab: {fileID: 3025293233971543391, guid: bca5832191dbec443a5b0fb569fcf375, type: 3}
   titleFont: {fileID: 11400000, guid: 09f87ba687420b44c848224a773875ba, type: 2}
+  campaign: {fileID: 11400000, guid: 1b2ac70699a9d0d46823a66a6cf51217, type: 2}
   backgroundSprite: {fileID: 0}
   handprintSprite: {fileID: 0}
 --- !u!114 &2130565535
@@ -1391,9 +1392,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1b636e7f1a07164291df12bba7f3f43, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mainGameSceneName: SampleScene
-  survivorCampSceneName: SurvivorCamp
-  mainMenuCanvasObject: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

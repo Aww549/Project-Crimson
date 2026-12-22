@@ -1,57 +1,37 @@
-// MainMenu.cs (Updated)
-// This is the clean, stable logic script for the main menu.
-// Its only job is to handle button clicks and load scenes.
-
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+public enum MenuView { Home, Campaign, Endless }
+
+/// <summary>
+/// Switches between the main menu's views, which MainMenuStyler builds. Reopens the last one used,
+/// so coming back from a run or from Sanctuary is one tap away from the next run.
+/// </summary>
 public class MainMenu : MonoBehaviour
 {
-    [Header("--- Scene Configuration ---")]
-    [Tooltip("The exact name of the main gameplay scene file (e.g., SampleScene).")]
-    [SerializeField] private string mainGameSceneName = "SampleScene";
+    private GameObject home;
+    private GameObject campaign;
+    private GameObject endless;
 
-    [Tooltip("The exact name of the Survivor Camp scene file.")]
-    [SerializeField] private string survivorCampSceneName = "SurvivorCamp";
-
-    // **THE FIX IS HERE (Part 1)**
-    // This variable will hold a reference to the entire UI canvas.
-    [HideInInspector] // Hides this from the Inspector to prevent confusion
-    public GameObject mainMenuCanvasObject;
-
-
-    /// <summary>
-    /// Loads the main gameplay scene.
-    /// Called by the 'START RUN' button.
-    /// </summary>
-    public void StartRun()
+    public void SetViews(GameObject homeView, GameObject campaignView, GameObject endlessView)
     {
-        if (mainMenuCanvasObject != null) mainMenuCanvasObject.SetActive(false);
-        SceneManager.LoadScene(mainGameSceneName);
+        home = homeView;
+        campaign = campaignView;
+        endless = endlessView;
+        Show(SceneTransitionManager.Instance.LastMenuView);
     }
 
-    /// <summary>
-    /// Loads the Survivor Camp scene.
-    /// Called by the 'SURVIVOR CAMP' button.
-    /// </summary>
-    public void GoToSurvivorCamp()
-    {
-        // **THE FIX IS HERE (Part 2)**
-        // We now disable the canvas before loading the next scene.
-        if (mainMenuCanvasObject != null)
-        {
-            mainMenuCanvasObject.SetActive(false);
-        }
-        SceneManager.LoadScene(survivorCampSceneName);
-    }
+    public void ShowHome() => Show(MenuView.Home);
+    public void ShowCampaign() => Show(MenuView.Campaign);
+    public void ShowEndless() => Show(MenuView.Endless);
+    public void GoToSanctuary() => SceneTransitionManager.Instance.LoadCampScene();
+    public void ExitGame() => Application.Quit();
 
-    /// <summary>
-    /// Exits the application.
-    /// Called by the 'EXIT' button.
-    /// </summary>
-    public void ExitGame()
+    private void Show(MenuView view)
     {
-        Debug.Log("Exit button clicked. Application will quit in a built game.");
-        Application.Quit();
+        SceneTransitionManager.Instance.LastMenuView = view;
+        home.SetActive(view == MenuView.Home);
+        campaign.SetActive(view == MenuView.Campaign);
+        endless.SetActive(view == MenuView.Endless);
     }
 }

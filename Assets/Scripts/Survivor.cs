@@ -27,6 +27,12 @@ public class Survivor
     /// Scarred Specialist can still be Ready, Recovering or Downed.
     /// </summary>
     public bool isScarred;
+
+    /// <summary>
+    /// True once a Downed Specialist has lasted their one extra run. They are lost
+    /// unless they get a Medevac before the player moves on.
+    /// </summary>
+    public bool isFinalChance;
 }
 
 // Saved as numbers: add new values at the end and never reorder.

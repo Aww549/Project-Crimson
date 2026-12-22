@@ -14,8 +14,8 @@ public static class CampaignRules
     public static bool IsUnlocked(GameData data, int number)
     {
 #if UNITY_EDITOR
-        // Set from the debug menu, and on by default for playtesting. The save keeps the real progress.
-        if (UnityEditor.EditorPrefs.GetBool(UNLOCK_ALL_KEY, true)) return number > 0;
+        // Set from the debug menu. The save keeps the real progress.
+        if (UnityEditor.EditorPrefs.GetBool(UNLOCK_ALL_KEY, false)) return number > 0;
 #endif
         return number > 0 && number <= data.currentStage;
     }

@@ -5,6 +5,9 @@ public class RosterOutcome
 {
     public readonly List<Survivor> downed = new List<Survivor>();
     public readonly List<Survivor> lostForever = new List<Survivor>();
+    /// <summary>Downed before this run, and lost unless they get a Medevac now.</summary>
+    public readonly List<Survivor> finalChance = new List<Survivor>();
+    public readonly List<Survivor> saved = new List<Survivor>();
     public Survivor rescued;
     public Survivor rescueLost;
 }
@@ -16,6 +19,7 @@ public class RosterOutcome
 public static class RosterRules
 {
     public const int MAX_SLOTS = 3;
+    public const int ROSTER_CAP = 6;
     public const string SLOT_OVERRIDE_KEY = "TheLastMile.SquadSlotOverride";
 
     private static readonly int[] MEDEVAC_COST_BY_TIER = { 75, 150, 250 };
@@ -71,6 +75,16 @@ public static class RosterRules
         if (extra > 0) data.deployedIds.RemoveRange(0, extra);
     }
 
+    /// <summary>A rescue can push the roster over the cap. No run can start until it is back under.</summary>
+    public static bool IsOverCap(GameData data) => data.specialistRoster.Count > ROSTER_CAP;
+
+    /// <summary>Sends a Specialist away for good.</summary>
+    public static void Dismiss(GameData data, Survivor specialist)
+    {
+        Undeploy(data, specialist);
+        data.specialistRoster.Remove(specialist);
+    }
+
     private static Survivor Find(GameData data, string id)
     {
         return data.specialistRoster.Find(specialist => specialist.survivorId == id);
@@ -79,16 +93,25 @@ public static class RosterRules
 
     // Injury and loss
     #region
-    /// <summary>Applies one finished run. A defeat counts as a run for anyone recovering.</summary>
+    /// <summary>Applies one finished run. A defeat counts as a run for anyone recovering or Downed.</summary>
     public static RosterOutcome ResolveRun(GameData data, bool victory, Survivor pendingRescue)
     {
         var outcome = new RosterOutcome();
         List<Survivor> deployed = GetDeployed(data);
 
-        // Before the new rescue joins, so a rescue always sits out one full run.
+        // Before this run changes anyone, so a rescue always sits out one full run and a
+        // newly Downed Specialist always gets one.
         foreach (Survivor specialist in data.specialistRoster)
         {
-            if (specialist.status == SurvivorStatus.Recovering) specialist.status = SurvivorStatus.Ready;
+            if (specialist.status == SurvivorStatus.Recovering)
+            {
+                specialist.status = SurvivorStatus.Ready;
+            }
+            else if (specialist.status == SurvivorStatus.Downed)
+            {
+                specialist.isFinalChance = true;
+                outcome.finalChance.Add(specialist);
+            }
         }
 
         if (victory)
@@ -133,7 +156,28 @@ public static class RosterRules
         data.totalScrap -= MedevacCost(specialist);
         specialist.status = SurvivorStatus.Ready;
         specialist.isScarred = true;
+        specialist.isFinalChance = false;
         return true;
+    }
+
+    /// <summary>Loses everyone on their final chance whose Medevac the player cannot pay for.</summary>
+    public static void LoseUnaffordable(GameData data, RosterOutcome outcome)
+    {
+        for (int i = outcome.finalChance.Count - 1; i >= 0; i--)
+        {
+            Survivor specialist = outcome.finalChance[i];
+            if (CanMedevac(data, specialist)) continue;
+
+            outcome.finalChance.RemoveAt(i);
+            outcome.lostForever.Add(specialist);
+            data.specialistRoster.Remove(specialist);
+        }
+    }
+
+    /// <summary>Loses everyone still on their final chance. Returns true if that was anyone.</summary>
+    public static bool LoseUntreated(GameData data)
+    {
+        return data.specialistRoster.RemoveAll(specialist => specialist.isFinalChance) > 0;
     }
     #endregion
 }

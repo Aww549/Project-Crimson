@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -18,17 +19,30 @@ public class SurvivorListItemUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI statusBadgeText;
     [Tooltip("The permadeath warning. Shown only on Scarred Specialists.")]
     [SerializeField] private GameObject scarredBadge;
+    [Tooltip("The Medevac deadline. Shares its place with the Scarred badge, because nobody is Scarred and Downed at once.")]
+    [SerializeField] private GameObject deadlineBadge;
+    [SerializeField] private TextMeshProUGUI deadlineText;
     [SerializeField] private Button actionButton;
     [SerializeField] private Image actionButtonImage;
     [SerializeField] private TextMeshProUGUI actionButtonText;
+    [SerializeField] private Button dismissButton;
+    [SerializeField] private TextMeshProUGUI dismissButtonText;
+
+    private const float DISMISS_CONFIRM_SECONDS = 3f;
 
     private Survivor survivor;
+    private Action<SurvivorListItemUI> dismissed;
+    private Coroutine dismissConfirm;
+
+    public Survivor Survivor => survivor;
 
     public SurvivorStatus Status => survivor.status;
 
-    public void Setup(Survivor specialist, Action<Survivor> onAction)
+    public void Setup(Survivor specialist, Action<Survivor> onAction, Action<SurvivorListItemUI> onDismiss)
     {
         survivor = specialist;
+        dismissed = onDismiss;
+        dismissButton.onClick.AddListener(OnDismissTapped);
         actionButton.onClick.AddListener(() => onAction(survivor));
 
         SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(survivor.archetypeName);
@@ -49,7 +63,10 @@ public class SurvivorListItemUI : MonoBehaviour
         bool isDeployed = RosterRules.IsDeployed(data, survivor);
 
         statusBadgeText.text = BuildStatusText(survivor, isDeployed);
-        scarredBadge.SetActive(survivor.isScarred);
+        bool isDowned = survivor.status == SurvivorStatus.Downed;
+        scarredBadge.SetActive(survivor.isScarred && !isDowned);
+        deadlineBadge.SetActive(isDowned);
+        deadlineText.text = survivor.isFinalChance ? "FINAL CHANCE: LOST IF YOU START A RUN" : "1 run left to Medevac";
 
         switch (survivor.status)
         {
@@ -63,6 +80,24 @@ public class SurvivorListItemUI : MonoBehaviour
                 ShowAction(isDeployed ? "REMOVE" : "DEPLOY", isDeployed ? REMOVE_COLOR : DEPLOY_COLOR, true);
                 break;
         }
+    }
+
+    private void OnDismissTapped()
+    {
+        if (dismissConfirm != null)
+        {
+            dismissed(this);
+            return;
+        }
+        dismissConfirm = StartCoroutine(ConfirmDismiss());
+    }
+
+    private IEnumerator ConfirmDismiss()
+    {
+        dismissButtonText.text = "Tap again to dismiss";
+        yield return new WaitForSecondsRealtime(DISMISS_CONFIRM_SECONDS);
+        dismissButtonText.text = "DISMISS";
+        dismissConfirm = null;
     }
 
     private void ShowAction(string text, Color color, bool isAvailable)

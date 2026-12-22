@@ -21,6 +21,11 @@ public class GameData
     public int currentStage = 1;
     public int currentLocation = 1;
 
+    [Header("Endless Bests")]
+    public int bestEndlessDistanceMeters;
+    public int bestEndlessSeconds;
+    public int bestEndlessKills;
+
     [Header("Sanctuary")]
     public int sanctuaryTier = 1;
 
