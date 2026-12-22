@@ -54,6 +54,7 @@ public class GameDataManager : MonoBehaviour
     private const int BASE_UPGRADE_COST = 50;
     private const int COST_INCREASE_PER_LEVEL = 25;
     private const int SHIELD_BASE_COST = 250;
+    public const int MAX_FIRST_AID_LEVEL = 5;
 
     void Awake()
     {
@@ -127,7 +128,7 @@ public class GameDataManager : MonoBehaviour
 
     public int GetShieldUpgradeCost()
     {
-        if (gameData.firstAidKitLevel >= 2) return 999999;
+        if (gameData.firstAidKitLevel >= MAX_FIRST_AID_LEVEL) return 999999;
         return SHIELD_BASE_COST * (gameData.firstAidKitLevel + 1);
     }
 
@@ -149,10 +150,10 @@ public class GameDataManager : MonoBehaviour
         return TryPurchase(ref gameData.scrapScavengingLevel, GetUpgradeCost(gameData.scrapScavengingLevel));
     }
 
-    /// <summary>Hospital: raises starting shield count.</summary>
+    /// <summary>Hospital: level 1 grants the starting shield, later levels raise squad HP.</summary>
     public bool TryPurchaseFirstAidKit()
     {
-        if (gameData.firstAidKitLevel >= 2) return false;
+        if (gameData.firstAidKitLevel >= MAX_FIRST_AID_LEVEL) return false;
         return TryPurchase(ref gameData.firstAidKitLevel, GetShieldUpgradeCost());
     }
 

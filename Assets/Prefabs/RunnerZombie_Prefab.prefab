@@ -158,11 +158,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ZombieLogic
   archetype: 1
   health: 40
-  moveSpeed: 6
+  moveSpeed: 4.5
   contactDamage: 25
   activationDistance: 60
   lungeDistance: 9
-  lungeSpeed: 13
+  lungeSpeed: 14.5
   hitFlash: {fileID: 548598101023454052}
 --- !u!114 &548598101023454052
 MonoBehaviour:

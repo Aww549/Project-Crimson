@@ -285,9 +285,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   type: 2
   value: 1
+  isRunThrough: 0
   hitsToBreak: 1
-  damagePerScrap: 40
-  vaultCapacity: 40
+  damagePerScrap: 25
+  vaultCapacity: 20
   visual: {fileID: 6302766659317276515}
   hitFlash: {fileID: 4670950100129382885}
   hitCollider: {fileID: 133588663998784543}

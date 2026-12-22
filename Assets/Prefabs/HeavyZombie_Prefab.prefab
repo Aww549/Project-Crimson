@@ -108,11 +108,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   archetype: 2
   health: 220
-  moveSpeed: 0.6
+  moveSpeed: 0.5
   contactDamage: 50
   activationDistance: 55
   lungeDistance: 9
-  lungeSpeed: 8
+  lungeSpeed: 10
   hitFlash: {fileID: 7262073082596368987}
 --- !u!54 &8435245419965457777
 Rigidbody:

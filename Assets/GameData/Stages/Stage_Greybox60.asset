@@ -21,7 +21,7 @@ MonoBehaviour:
     healthMultiplier: 1
     leftLane:
     - kind: 0
-      count: 2
+      count: 1
       spacing: 2.5
       delay: 0
     rightLane:
@@ -39,7 +39,7 @@ MonoBehaviour:
       delay: 0
     rightLane:
     - kind: 0
-      count: 3
+      count: 2
       spacing: 2.5
       delay: 0
   - arrivalTime: 15
@@ -59,16 +59,29 @@ MonoBehaviour:
     isBreather: 0
     healthMultiplier: 1
     leftLane:
-    - kind: 1
-      count: 2
-      spacing: 6
-      delay: 0
-    rightLane:
-    - kind: 5
+    - kind: 3
       count: 1
       spacing: 2.5
       delay: 0
+    rightLane:
+    - kind: 1
+      count: 2
+      spacing: 7
+      delay: 0
   - arrivalTime: 25
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
+    - kind: 2
+      count: 1
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 4
+      count: 1
+      spacing: 2.5
+      delay: 0
+  - arrivalTime: 30
     isBreather: 0
     healthMultiplier: 1
     leftLane:
@@ -77,18 +90,6 @@ MonoBehaviour:
       spacing: 2.5
       delay: 0
     rightLane:
-    - kind: 2
-      count: 1
-      spacing: 2.5
-      delay: 0
-    - kind: 0
-      count: 2
-      spacing: 2.5
-      delay: 0.6
-  - arrivalTime: 30
-    isBreather: 0
-    healthMultiplier: 1
-    leftLane:
     - kind: 0
       count: 4
       spacing: 2.5
@@ -96,12 +97,7 @@ MonoBehaviour:
     - kind: 1
       count: 1
       spacing: 2.5
-      delay: 1.8
-    rightLane:
-    - kind: 4
-      count: 1
-      spacing: 2.5
-      delay: 0
+      delay: 1.5
   - arrivalTime: 35
     isBreather: 1
     healthMultiplier: 1
@@ -120,13 +116,13 @@ MonoBehaviour:
     healthMultiplier: 1
     leftLane:
     - kind: 0
-      count: 5
+      count: 4
       spacing: 2.5
       delay: 0
     - kind: 1
-      count: 2
-      spacing: 6
-      delay: 2
+      count: 1
+      spacing: 2.5
+      delay: 1.5
     rightLane:
     - kind: 5
       count: 1
@@ -141,43 +137,47 @@ MonoBehaviour:
       spacing: 2.5
       delay: 0
     - kind: 0
-      count: 3
+      count: 1
       spacing: 2.5
       delay: 0.6
     rightLane:
+    - kind: 3
+      count: 1
+      spacing: 2.5
+      delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 2
+  - arrivalTime: 49.5
+    isBreather: 0
+    healthMultiplier: 1
+    leftLane:
     - kind: 4
       count: 1
       spacing: 2.5
       delay: 0
-    - kind: 1
-      count: 3
-      spacing: 6
-      delay: 1.2
-  - arrivalTime: 50
-    isBreather: 0
-    healthMultiplier: 1
-    leftLane:
+    rightLane:
     - kind: 0
-      count: 5
+      count: 4
       spacing: 2.5
       delay: 0
     - kind: 1
       count: 2
-      spacing: 6
+      spacing: 7
       delay: 1.5
-    rightLane:
-    - kind: 5
-      count: 1
-      spacing: 2.5
-      delay: 0
-  - arrivalTime: 55
+  - arrivalTime: 54.5
     isBreather: 0
     healthMultiplier: 1
     leftLane:
     - kind: 0
-      count: 6
+      count: 4
       spacing: 2.5
       delay: 0
+    - kind: 1
+      count: 1
+      spacing: 2.5
+      delay: 3.5
     rightLane:
     - kind: 2
       count: 1
@@ -186,8 +186,8 @@ MonoBehaviour:
     - kind: 0
       count: 2
       spacing: 2.5
-      delay: 0.6
+      delay: 1
     - kind: 1
-      count: 2
-      spacing: 6
-      delay: 1.6
+      count: 1
+      spacing: 2.5
+      delay: 2.5

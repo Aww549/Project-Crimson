@@ -27,6 +27,9 @@ public class PlayerManager : MonoBehaviour
     public GameObject shieldVisualPrefab;
     [SerializeField] private HitFlash hitFlash;
 
+    private const int MAX_SHIELDS = 1;
+    private const float DAMAGE_PER_FORTIFY_LEVEL = 2f;
+    private const int HEALTH_PER_FIRST_AID_LEVEL = 20;
     private const float HURT_FLASH_DURATION = 0.15f;
     private static readonly Color HURT_COLOR = new Color(1f, 0.15f, 0.1f);
 
@@ -55,8 +58,12 @@ public class PlayerManager : MonoBehaviour
         {
             GameData data = GameDataManager.Instance.gameData;
             survivorCount = data.combatTrainingLevel;
-            bulletDamage += (data.fortifyAmmoLevel - 1) * 5f;
-            shieldCount = data.firstAidKitLevel;
+            bulletDamage += (data.fortifyAmmoLevel - 1) * DAMAGE_PER_FORTIFY_LEVEL;
+
+            // First Aid level 1 is the starting shield. Every level after that is extra health.
+            shieldCount = Mathf.Min(data.firstAidKitLevel, MAX_SHIELDS);
+            maxHealth += Mathf.Max(0, data.firstAidKitLevel - 1) * HEALTH_PER_FIRST_AID_LEVEL;
+            CurrentHealth = maxHealth;
 
             // Clears anything left over from a run that was quit.
             data.survivorsRescuedThisRun = 0;
@@ -104,7 +111,7 @@ public class PlayerManager : MonoBehaviour
 
         if (shieldCount > 0)
         {
-            AddShields(-1);
+            SetShields(shieldCount - 1);
             return;
         }
 
@@ -114,9 +121,15 @@ public class PlayerManager : MonoBehaviour
         if (CurrentHealth == 0) RunManager.Instance.EndRun(false);
     }
 
-    public void AddShields(int amount)
+    /// <summary>Restores the shield. Shields never stack, so this does nothing if it is already up.</summary>
+    public void RefreshShield()
     {
-        shieldCount += amount;
+        SetShields(MAX_SHIELDS);
+    }
+
+    private void SetShields(int count)
+    {
+        shieldCount = count;
         UpdateShieldVisual();
         if (uiManager != null) uiManager.UpdateShields(shieldCount);
     }

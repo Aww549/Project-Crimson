@@ -5,26 +5,30 @@ using UnityEngine;
 public enum GateType { Riflemen, BurstDamage, ScrapVault, Shield, Overdrive }
 
 /// <summary>
-/// A gate that must be shot. Most break after a number of hits and then give their reward.
+/// A gate on the road. Power gates break after a number of hits and then give their reward.
 /// A Scrap Vault pays out as damage goes in, until it is empty.
+/// Run-through gates ignore bullets and are claimed when the squad passes through them.
 /// </summary>
 public class Gate : MonoBehaviour
 {
     private const float PUNCH_DURATION = 0.1f;
     private const float PUNCH_SCALE = 0.12f;
     private const float ABOUT_TO_BREAK_TINT = 0.35f;
-    private static readonly Color LOCKED_COLOR = new Color(0.25f, 0.25f, 0.27f);
+    private static readonly Color LOCKED_COLOR = new Color(0.25f, 0.25f, 0.27f, 0.85f);
 
     [Header("Gate Settings")]
     public GateType type;
-    [Tooltip("Riflemen, damage, shields, or Overdrive seconds. Unused by the Vault.")]
+    [Tooltip("Riflemen, damage, or Overdrive seconds. Unused by the Vault and Shield.")]
     public int value = 1;
+    [Tooltip("Claimed by squad contact. Bullets pass straight through it.")]
+    public bool isRunThrough;
+    [Tooltip("Unused by run-through gates and the Vault.")]
     public int hitsToBreak = 6;
 
     [Header("Scrap Vault")]
-    public float damagePerScrap = 40f;
+    public float damagePerScrap = 25f;
     [Tooltip("Scrap held before the Scavenging bonus.")]
-    public int vaultCapacity = 40;
+    public int vaultCapacity = 20;
 
     [Header("References")]
     [SerializeField] private Transform visual;
@@ -35,10 +39,12 @@ public class Gate : MonoBehaviour
     [Tooltip("Labels ignore fog, so they stay hidden until the squad is this close.")]
     [SerializeField] private float labelDistance = 80f;
 
+    public bool BlocksBullets => !isRunThrough;
+
     private Vector3 visualScale;
     private float punchEndTime;
     private Gate partner;
-    private bool isClosed; // Broken or locked.
+    private bool isClosed; // Claimed or locked.
     private int hits;
     private float vaultDamage;
     private int vaultPaid;
@@ -82,6 +88,11 @@ public class Gate : MonoBehaviour
         visual.localScale = visualScale * (1f + PUNCH_SCALE * punch);
     }
 
+    void OnTriggerEnter(Collider other)
+    {
+        if (isRunThrough && !isClosed && other.TryGetComponent(out PlayerManager _)) Claim();
+    }
+
     public void TakeHit(float damage)
     {
         // Several bullets can land in one physics step after the gate has closed.
@@ -95,7 +106,7 @@ public class Gate : MonoBehaviour
         hitFlash.SetRestColor(Color.Lerp(hitFlash.MaterialColor, Color.white, progress * ABOUT_TO_BREAK_TINT));
         UpdateCounter();
 
-        if (progress >= 1f) Break();
+        if (progress >= 1f) Claim();
     }
 
     // Pays immediately, so Scrap already earned survives a defeat. Returns how empty the Vault is, 0 to 1.
@@ -120,7 +131,7 @@ public class Gate : MonoBehaviour
         return 1f + (GameDataManager.Instance.gameData.scrapScavengingLevel - 1) * 0.1f;
     }
 
-    private void Break()
+    private void Claim()
     {
         isClosed = true;
 
@@ -129,7 +140,7 @@ public class Gate : MonoBehaviour
         {
             case GateType.Riflemen: player.AddSurvivors(value); break;
             case GateType.BurstDamage: player.AddDamage(value); break;
-            case GateType.Shield: player.AddShields(value); break;
+            case GateType.Shield: player.RefreshShield(); break;
             case GateType.Overdrive: player.StartOverdrive(value); break;
         }
 
@@ -156,7 +167,8 @@ public class Gate : MonoBehaviour
 
     private void UpdateCounter()
     {
-        if (type == GateType.ScrapVault) counterText.SetText("+{0}", vaultPaid);
+        if (isRunThrough) counterText.SetText("");
+        else if (type == GateType.ScrapVault) counterText.SetText("+{0}", vaultPaid);
         else counterText.SetText("{0}", hitsToBreak - hits);
     }
 }

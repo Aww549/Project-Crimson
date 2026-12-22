@@ -8,9 +8,6 @@ using TMPro;
 // to the names of the GameObjects in the scene, making them easy to assign.
 public class CampUI : MonoBehaviour
 {
-    // Matches the limit in GameDataManager.TryPurchaseFirstAidKit.
-    private const int MAX_FIRST_AID_LEVEL = 2;
-
     // === HIERARCHY: Main Panel ===
     [Header("Main Panel")]
     [SerializeField] private Button StartRunButton;
@@ -83,7 +80,7 @@ public class CampUI : MonoBehaviour
         ShowUpgrade(ScrapValueLevel_Text, ScrapValueCost_Text, BuyScrapValue_Button,
             data.scrapScavengingLevel, manager.GetUpgradeCost(data.scrapScavengingLevel));
         ShowUpgrade(FirstAidKitLevel_Text, FirstAidKitCost_Text, BuyFirstAidKit_Button,
-            data.firstAidKitLevel, manager.GetShieldUpgradeCost(), data.firstAidKitLevel >= MAX_FIRST_AID_LEVEL);
+            data.firstAidKitLevel, manager.GetShieldUpgradeCost(), data.firstAidKitLevel >= GameDataManager.MAX_FIRST_AID_LEVEL);
     }
 
     // The button greys out when the upgrade is maxed or too expensive, so a dead click never looks like a bug.

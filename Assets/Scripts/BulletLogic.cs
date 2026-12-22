@@ -67,9 +67,9 @@ public class BulletLogic : MonoBehaviour
             zombie.TakeDamage(damage);
             if (!isPiercing) Despawn();
         }
-        else if (other.TryGetComponent(out Gate gate))
+        else if (other.TryGetComponent(out Gate gate) && gate.BlocksBullets)
         {
-            // Gates stop every bullet, piercing or not.
+            // Shootable gates stop every bullet, piercing or not.
             gate.TakeHit(damage);
             Despawn();
         }

@@ -2621,7 +2621,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b79cd18dad03c974c8f00bff11e0b09c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 6.5
+  moveSpeed: 9.25
   laneChangeSpeed: 15
   laneDistance: 5
   swipeThreshold: 0.06
@@ -2763,8 +2763,8 @@ MonoBehaviour:
   scrapCount: 0
   zombiesKilled: 0
   maxHealth: 100
-  baseFireRate: 3
-  fireRateBonusPerSurvivor: 0.3
+  baseFireRate: 2.3
+  fireRateBonusPerSurvivor: 0.2
   overdriveFireRateMultiplier: 1.75
   bulletPrefab: {fileID: 2646285273666271877, guid: 32a5b7ff9c780b64e8f75c0eb049107f, type: 3}
   firePoint: {fileID: 1388899858}
