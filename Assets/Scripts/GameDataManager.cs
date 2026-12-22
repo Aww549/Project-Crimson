@@ -63,7 +63,11 @@ public class GameDataManager : MonoBehaviour
     [Tooltip("Tiers, caps and prices. The default tuning is used if this is empty.")]
     [SerializeField] private SanctuaryConfig sanctuaryConfig;
 
+    [Tooltip("Kill bonus and rescue chances. The default tuning is used if this is empty.")]
+    [SerializeField] private RunConfig runConfig;
+
     public SanctuaryConfig SanctuaryConfig => sanctuaryConfig;
+    public RunConfig RunConfig => runConfig;
 
     void Awake()
     {
@@ -126,6 +130,21 @@ public class GameDataManager : MonoBehaviour
     {
         gameData.specialistRoster.Add(specialist);
         SaveGame();
+    }
+
+    // Ad rewards. These live here because a reward can arrive after the screen that asked for it is gone.
+    public bool GrantFreeMedevac(Survivor specialist)
+    {
+        if (!RosterRules.MedevacFree(gameData, specialist)) return false;
+        SaveGame();
+        return true;
+    }
+
+    public bool GrantDoubleScrap(ref RunResult result)
+    {
+        if (!RunRules.DoubleScrap(gameData, ref result)) return false;
+        SaveGame();
+        return true;
     }
 
     public bool TryBuyUpgrade(SanctuaryUpgrade upgrade)

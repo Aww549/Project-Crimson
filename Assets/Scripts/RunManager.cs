@@ -20,6 +20,10 @@ public struct RunResult
     public bool unlockedNextStage;
     /// <summary>The Sanctuary Tier this run unlocked, or 0.</summary>
     public int unlockedTier;
+    /// <summary>The campaign stage the player can go straight on to, or 0.</summary>
+    public int nextStage;
+    /// <summary>True once an ad has paid Total a second time.</summary>
+    public bool isDoubled;
     public RosterOutcome roster;
     public int Total => collectedScrap + killScrap + stageReward;
 }
@@ -31,10 +35,6 @@ public struct RunResult
 [DefaultExecutionOrder(-50)]
 public class RunManager : MonoBehaviour
 {
-    private const float PITY_INCREASE = 0.15f;
-    // Uncapped, the bonus would grow with the square of kills.
-    private const float MAX_KILL_BONUS = 2f;
-
     public static RunManager Instance { get; private set; }
 
     [Tooltip("Replaced by the stage chosen in the main menu. Only used when the highway is loaded without a choice.")]
@@ -52,6 +52,9 @@ public class RunManager : MonoBehaviour
     public int StageNumber { get; private set; }
 
     public bool IsEndless => stage == null;
+
+    /// <summary>True once a stage has nothing left to fight, shoot or pick up.</summary>
+    public bool IsRoadClear => spawner.IsRoadClear();
 
     /// <summary>One world unit is one meter.</summary>
     public int DistanceMeters => Mathf.FloorToInt(PlayerManager.Instance.transform.position.z - startZ);
@@ -124,9 +127,9 @@ public class RunManager : MonoBehaviour
     {
         PlayerManager player = PlayerManager.Instance;
         int kills = player.zombiesKilled;
-        float killBonus = Mathf.Min(1f + (kills / 10) * 0.1f, MAX_KILL_BONUS);
-        bool isReplay = GameDataManager.Instance != null
-            && CampaignRules.IsCleared(GameDataManager.Instance.gameData, StageNumber);
+        GameDataManager manager = GameDataManager.Instance;
+        RunConfig config = manager != null ? manager.RunConfig : null;
+        bool isReplay = manager != null && CampaignRules.IsCleared(manager.gameData, StageNumber);
 
         return new RunResult
         {
@@ -136,7 +139,7 @@ public class RunManager : MonoBehaviour
             seconds = timer.ElapsedSeconds,
             kills = kills,
             collectedScrap = player.scrapCount,
-            killScrap = Mathf.RoundToInt(kills * killBonus * SpecialistSquad.Instance.ScrapMultiplier),
+            killScrap = RunRules.KillScrap(kills, SpecialistSquad.Instance.ScrapMultiplier, config),
             stageReward = victory && stage != null ? CampaignRules.StageReward(stage, StageNumber, isReplay) : 0,
             stageNumber = StageNumber,
             isReplay = isReplay
@@ -157,14 +160,17 @@ public class RunManager : MonoBehaviour
         GameData data = manager.gameData;
         int tierBefore = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
         RosterOutcome outcome = RosterRules.ResolveRun(data, result.victory, pendingRescue);
-        data.survivorPityChance = outcome.rescued != null ? 0f : data.survivorPityChance + PITY_INCREASE;
+        RescueRules.RecordRun(data, outcome.rescued != null, manager.RunConfig);
         data.totalScrap += result.Total;
-        RosterRules.LoseUnaffordable(data, outcome); // After the payout, which may cover a Medevac.
         if (result.isEndless) result.records = EndlessRules.RecordBests(data, result.distanceMeters, result.seconds, result.kills);
         result.roster = outcome;
+        // After the payout, which may cover a Medevac.
+        RunRules.LoseUnsavable(data, result,
+            RewardedAds.IsReady(AdPlacement.EmergencyMedevac), RewardedAds.IsReady(AdPlacement.DoubleScrap));
         result.unlockedNextStage = result.victory && StageNumber > 0 && CampaignRules.RecordClear(data, campaign, StageNumber);
         int tier = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
         if (tier > tierBefore) result.unlockedTier = tier;
+        if (result.victory && StageNumber > 0) result.nextStage = CampaignRules.NextStage(data, campaign, StageNumber);
         manager.SaveGame();
     }
 }

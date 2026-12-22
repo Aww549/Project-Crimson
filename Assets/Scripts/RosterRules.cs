@@ -165,19 +165,40 @@ public static class RosterRules
         if (!CanMedevac(data, specialist)) return false;
 
         data.totalScrap -= MedevacCost(specialist);
-        specialist.status = SurvivorStatus.Ready;
-        specialist.isScarred = true;
-        specialist.isFinalChance = false;
+        Treat(specialist);
         return true;
     }
 
-    /// <summary>Loses everyone on their final chance whose Medevac the player cannot pay for.</summary>
-    public static void LoseUnaffordable(GameData data, RosterOutcome outcome)
+    /// <summary>
+    /// The same one-time save, paid for with an ad. The reward can arrive after the player has moved on
+    /// and the Specialist was lost, so it brings them back.
+    /// </summary>
+    public static bool MedevacFree(GameData data, Survivor specialist)
+    {
+        if (specialist.status != SurvivorStatus.Downed) return false;
+
+        if (!data.specialistRoster.Contains(specialist)) data.specialistRoster.Add(specialist);
+        Treat(specialist);
+        return true;
+    }
+
+    private static void Treat(Survivor specialist)
+    {
+        specialist.status = SurvivorStatus.Ready;
+        specialist.isScarred = true;
+        specialist.isFinalChance = false;
+    }
+
+    /// <summary>
+    /// Loses everyone on their final chance whose Medevac the player cannot pay for, even with
+    /// the extra Scrap still on offer.
+    /// </summary>
+    public static void LoseUnaffordable(GameData data, RosterOutcome outcome, int extraScrap)
     {
         for (int i = outcome.finalChance.Count - 1; i >= 0; i--)
         {
             Survivor specialist = outcome.finalChance[i];
-            if (CanMedevac(data, specialist)) continue;
+            if (data.totalScrap + extraScrap >= MedevacCost(specialist)) continue;
 
             outcome.finalChance.RemoveAt(i);
             outcome.lostForever.Add(specialist);

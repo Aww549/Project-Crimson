@@ -17,6 +17,9 @@ public class HelplessSurvivorPickup : MonoBehaviour
     [Tooltip("The label ignores fog, so it stays hidden until the squad is this close.")]
     [SerializeField] private float labelDistance = 80f;
 
+    /// <summary>False once a guard got through, when nobody can be rescued here.</summary>
+    public bool CanBeRescued => state != State.Lost;
+
     private Survivor specialist;
     private string title;
     private int guardsLeft;

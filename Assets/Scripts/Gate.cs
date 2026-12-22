@@ -40,6 +40,8 @@ public class Gate : MonoBehaviour
     [SerializeField] private float labelDistance = 80f;
 
     public bool BlocksBullets => !isRunThrough;
+    /// <summary>False once it is claimed or locked, when it has nothing left to give.</summary>
+    public bool IsOpen => !isClosed;
     public bool IsShootable => !isRunThrough && !isClosed;
 
     private Vector3 visualScale;

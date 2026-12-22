@@ -63,3 +63,4 @@ MonoBehaviour:
     starterGranted: 0
     survivorPityChance: 0
   sanctuaryConfig: {fileID: 11400000, guid: 6fb2e44921dc87848b5a3efb0e983bb5, type: 2}
+  runConfig: {fileID: 11400000, guid: ca7868f64d2fa3b45b6d72e92af1602f, type: 2}

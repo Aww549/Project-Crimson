@@ -28,7 +28,8 @@ public class GameTimer : MonoBehaviour
             return;
         }
 
-        float timeLeft = Mathf.Max(0f, run.stage.duration - elapsed);
+        float timeLeft = RunRules.TimeLeft(run.stage.duration, elapsed, run.IsRoadClear);
+        elapsed = run.stage.duration - timeLeft; // Keeps the cut, so the clock never jumps back up.
         uiManager.UpdateTimerDisplay(timeLeft, elapsed / run.stage.duration);
         if (timeLeft <= 0f) run.OnStageTimeUp();
     }

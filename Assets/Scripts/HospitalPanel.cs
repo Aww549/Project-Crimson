@@ -26,11 +26,13 @@ public class HospitalPanel : MonoBehaviour
     {
         if (factory == null || GameDataManager.Instance == null) return;
         GameDataManager.Instance.Saved += Refresh;
+        RewardedAds.Changed += Refresh;
         Refresh();
     }
 
     void OnDisable()
     {
+        RewardedAds.Changed -= Refresh;
         if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= Refresh;
     }
 
@@ -55,16 +57,25 @@ public class HospitalPanel : MonoBehaviour
         RectTransform row = MenuFactory.TopStrip(transform, patient.survivorName + " Patient", PATIENTS_TOP + rows.Count * PATIENT_HEIGHT, PATIENT_HEIGHT);
         rows.Add(row.gameObject);
         MenuFactory.Card(row, Vector2.zero, new Vector2(900f, PATIENT_HEIGHT - 12f));
-        factory.LeftLabel(row, "Name", new Vector2(-140f, 34f), new Vector2(580f, 56f), 42f).text =
+        // The ad button takes its space from the text.
+        bool hasAd = patient.status == SurvivorStatus.Downed && RewardedAds.IsReady(AdPlacement.EmergencyMedevac);
+        float textWidth = hasAd ? 400f : 580f;
+        float textX = hasAd ? -230f : -140f;
+        factory.LeftLabel(row, "Name", new Vector2(textX, 38f), new Vector2(textWidth, 56f), 42f).text =
             $"{patient.survivorName} <size=75%>T{patient.tier} {patient.archetypeName}</size>";
-        factory.LeftLabel(row, "Condition", new Vector2(-140f, -26f), new Vector2(580f, 50f), 34f).text = Condition(patient);
+        factory.LeftLabel(row, "Condition", new Vector2(textX, -30f), new Vector2(textWidth, 74f), 34f).text = Condition(patient);
         if (patient.status != SurvivorStatus.Downed) return;
 
         GameData data = GameDataManager.Instance.gameData;
         int cost = RosterRules.MedevacCost(patient);
         bool canPay = RosterRules.CanMedevac(data, patient);
-        Button button = factory.Button(row, "Medevac " + patient.survivorName, new Vector2(310f, 0f), new Vector2(240f, 124f), () => Medevac(patient));
+        Button button = factory.Button(row, "Medevac " + patient.survivorName, new Vector2(hasAd ? 98f : 310f, 0f), new Vector2(hasAd ? 230f : 240f, 124f), () => Medevac(patient));
         MenuFactory.SetButton(button, canPay ? $"MEDEVAC\n{cost} SCRAP" : $"{cost} SCRAP\nNEED {cost - data.totalScrap} MORE", canPay);
+
+        if (!hasAd) return;
+        Button adButton = factory.Button(row, "Ad Medevac " + patient.survivorName, new Vector2(329f, 0f), new Vector2(212f, 124f),
+            () => RewardedAds.Show(AdPlacement.EmergencyMedevac, () => GameDataManager.Instance.GrantFreeMedevac(patient)));
+        MenuFactory.SetButton(adButton, "FREE\nWATCH AD", !RewardedAds.IsBusy);
     }
 
     private static string Condition(Survivor patient)

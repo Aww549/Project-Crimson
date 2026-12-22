@@ -18,7 +18,7 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 | **Phase 0** | Audit & Cleanup | Legacy mission systems removed; Portrait framing & clean baseline | Project boots cleanly with zero console errors |
 | **Phase 1** | 2-Lane Combat Core | Shootable feedback gates, 3 zombie archetypes, swarm convergence, stage timer | **Cylinder Test:** 60s greybox stage feels snappy & tense |
 | **Phase 2** | Specialists & Bosses | Sniper/Engineer/Grenadier + Traits, rescues, modular Boss (Stages 1–15) | Locations 1 & 2 playable with staggered boss & biome transition |
-| **Phase 3** | Sanctuary & Permadeath | 3-building Sanctuary tabs, Squad Loadout, Hospital Recovery & `Scarred` rule | Complete closed loop: Raid → Scrap/Rescue → Upgrade → Raid |
+| **Phase 3** | Sanctuary & Permadeath | 4-building Sanctuary tabs, Squad Loadout, Hospital Recovery & `Scarred` rule | Complete closed loop: Raid → Scrap/Rescue → Upgrade → Raid |
 | **Phase 4** | Juice, Audio & Balance | Existing SFX/music integrated, combat feedback, 30-stage curve & economy tuning | Playtesters want to hit "Next Stage" without 3D art |
 | **Phase 5** | Art, Endgame & Release | Grounded Stylized 3D assets (3 biomes, 4 camp tiers), Hard Mode, live Ad SDK | Release-candidate mobile (and optional PC) build |
 
@@ -78,18 +78,21 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 
 **Objective:** Close the full Sanctuary ↔ Highway loop using the existing additive UI architecture.
 
-* **Main Sanctuary Screen & Squad Loadout:** Place the active **Squad Loadout** slots directly on the main Sanctuary screen next to *Start Run* for zero-friction deployment, backed by the repurposed additive roster overlay.
-* **Three Themed Building Mini-Tabs (Scrap Only):**
-  * **Armory:** Permanent **Fortify Ammo** (damage floor) and **Combat Training** (baseline fire rate).
+* **Sanctuary Hub:** Show Scrap, Sanctuary Tier and building alerts, and open each building in the repurposed additive overlay. Raids launch from the Main Menu (Campaign or Endless).
+* **Four Themed Building Mini-Tabs (Scrap Only):**
+  * **Armory:** Permanent **Fortify Ammo** (damage floor) and **Combat Training** (starting riflemen).
   * **Hospital:** Permanent **First Aid Kit** (starting HP/shield capacity), **Rescue Stabilization**, and **Trauma Care**.
-  * **Workshop:** Permanent **Scrap Scavenging** (payout multiplier) and **Squad Slot Unlocks** (`1 → 2 → 3` active slots).
-* **Milestone-Driven Upgrade Caps:** Tie Sanctuary Tier unlocks (and upgrade-cap raises across all three buildings) to clearing Location Bosses (Stage 5 → Tier 2, Stage 15 → Tier 3, Stage 30 → Tier 4).
+  * **Workshop:** Permanent **Scrap Scavenging** (payout multiplier) and **Squad Slot Unlocks** (`1 → 2 → 3` active slots; 300 Scrap at Tier 1, 800 Scrap at Tier 2).
+  * **Campfire:** **Squad Loadout** slots and the Specialist roster (cap of 6; over the cap, no raid can launch).
+* **Milestone-Driven Upgrade Caps:** Tie Sanctuary Tier unlocks (and upgrade-cap raises) to clearing Location Bosses (Stage 5 → Tier 2, Stage 15 → Tier 3, Stage 30 → Tier 4). Caps are 5 / 10 / 15 / 20, and 2 / 3 / 4 / 5 for First Aid Kit. Levels already above a cap keep working. Numbers live in the `SanctuaryConfig` asset.
 * **Run-Based Rescue Stabilization:** Newly extracted Specialists enter Hospital recovery and automatically become `Ready` after **1 completed run** (zero real-time timers).
 * **One-Time Medevac (`Scarred`) Loop:**
   * Failing a raid downs equipped Specialists and moves them to Hospital Trauma Care.
   * Offer a **One-Time Medevac** (Scrap cost or optional Rewarded Ad) that restores a Specialist permanently tagged **`Scarred`**.
+  * A Downed Specialist can wait through 1 more run, then is on a **FINAL CHANCE** and is lost if left untreated.
   * Going down a second time while **`Scarred`** permanently removes the Specialist from the roster with a clear, weighty post-run summary.
-* **Monetization Interface Stubs:** Implement clean, toggleable mock hooks for the three opt-in Rewarded Ad placements (**2x Post-Run Scrap**, **1x Mid-Run Second Wind Revive**, **Hospital Emergency Medevac**) so the UX flow is fully testable without an ad SDK.
+* **Monetization Interface Stubs:** Implement clean, toggleable mock hooks for two opt-in Rewarded Ad placements (**2x Post-Run Scrap** and **Emergency Medevac**, in the Hospital and on the results screen) so the UX flow is fully testable without an ad SDK. **Second Wind** moves to Phase 4.
+* **Seamless Campaign Flow:** Clearing Stages 1–14 offers **Next Stage**, each stage opens with a brief title banner, and the stage clock drops to 3 seconds once the road ahead is empty (campaign only).
 
 **Exit Gate:** Full end-to-end persistence works across restarts; clearing Stage 5 unlocks Sanctuary Tier 2 and raises upgrade caps; upgrading Sanctuary visibly shifts your combat floor against bosses; losing a run triggers the `Scarred` Medevac decision cleanly.
 
@@ -101,6 +104,7 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 
 * **Audio Integration:** Wire your existing music tracks and SFX—escalating gunfire intensity, metallic gate hits and breaks, zombie impacts, Grenadier explosions, rescue chimes, boss telegraph alarms, and crisp UI clicks/transitions.
 * **Combat Juice:** Add muzzle flashes, bullet tracers, brief hit-stop/impact recoil on Heavies and Bosses, subtle camera shake on explosions and damage taken, floating damage/Scrap pop-ups, and smooth lane-snap lean animations.
+* **Second Wind Revive:** Add the third opt-in Rewarded Ad placement, a one-time mid-run revive per stage with a brief shield, on the existing mock ad service.
 * **UI Polish:** Add smooth panel transitions, clear status badges for `Scarred` and Tier 3 Specialists, and concise 1–2 line radio-dispatch flavor text when entering new locations or unlocking bosses.
 * **Complete 30-Stage Curve & Balance Pass:** Author **Location 3: Quarantine Zone** (Stages 16–30, ~90s each, Bosses at Stages 20, 25, and 30) and tune Scrap drop rates, Scrap Vault payouts, facility upgrade curves, and boss HP so the 30-stage launch campaign delivers a tight **3 to 5 hours** of active mobile play without tedious grind walls.
 
@@ -113,6 +117,6 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 **Objective:** Replace placeholders with cohesive visuals, wire zero-art replayability, and ship.
 
 * **Grounded Stylized 3D Asset Pass:** Swap primitive cylinders and blocks for cohesive low-poly/tactical models (lead survivor, riflemen, distinct Specialist silhouettes, zombie variants, armored gates, bosses, and **3 distinct highway biome environments**) plus brief supply-vehicle intro/outro framing.
-* **Evolving Sanctuary Diorama (4 Visual Tiers):** Build the single-screen 3D Sanctuary backdrop with **4 cohesive visual states** (Starting Ruins → Tier 2 Outpost → Tier 3 Fortified Camp → Tier 4 Stronghold) that evolve as you clear Locations, with tapping the 3D Armory, Hospital, and Workshop opening their respective mini-tabs.
+* **Evolving Sanctuary Diorama (4 Visual Tiers):** Build the single-screen 3D Sanctuary backdrop with **4 cohesive visual states** (Starting Ruins → Tier 2 Outpost → Tier 3 Fortified Camp → Tier 4 Stronghold) that evolve as you clear Locations, with tapping the 3D Armory, Hospital, Workshop, and Campfire opening their respective mini-tabs.
 * **Zero-Art Replayability:** Unlock **Hard / Nightmare Mode** across Locations 1–3 upon clearing Stage 30 (higher scaling + boosted Tier 3 Specialist drop rates) alongside Endless Scavenge Mode.
 * **Live SDK & Store Readiness:** Replace Rewarded Ad stubs with a live mobile ad SDK, profile frame rate and battery/memory usage on target mobile devices, verify Portrait safe areas across aspect ratios, and package builds for mobile testing (plus optional PC build).

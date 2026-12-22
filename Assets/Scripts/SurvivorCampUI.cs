@@ -37,9 +37,14 @@ public class SurvivorCampUI : MonoBehaviour
         modifiersText = factory.Label(summary, "Modifiers", new Vector2(0f, 28f), new Vector2(900f, 54f), 38f);
         riskText = factory.Label(summary, "Risk", new Vector2(0f, -28f), new Vector2(900f, 54f), 38f);
 
-        // Built once: the overlay is reloaded each time it opens. Dismissing removes single cards.
-        foreach (Survivor survivor in GameDataManager.Instance.gameData.specialistRoster)
+    }
+
+    // Someone can join while this is open: a late ad reward brings back a Specialist who was lost.
+    private void AddMissingCards(GameData data)
+    {
+        foreach (Survivor survivor in data.specialistRoster)
         {
+            if (cards.Exists(existing => existing.Survivor == survivor)) continue;
             var card = Instantiate(survivorListItemPrefab, SurvivorRoster_Content).GetComponent<SurvivorListItemUI>();
             card.Setup(survivor, OnCardAction, OnDismiss);
             cards.Add(card);
@@ -99,6 +104,7 @@ public class SurvivorCampUI : MonoBehaviour
     private void Refresh()
     {
         GameData data = GameDataManager.Instance.gameData;
+        AddMissingCards(data);
         ShowSlots(data);
         modifiersText.text = SquadText.DescribeModifiers(data);
         riskText.text = SquadText.DescribeRisk(data);

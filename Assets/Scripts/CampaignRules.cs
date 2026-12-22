@@ -30,6 +30,12 @@ public static class CampaignRules
         return IsBossStage(number) ? stage.scrapReward / 2 : 0;
     }
 
+    /// <summary>The stage that follows this one, or 0 if there is none or it is still locked.</summary>
+    public static int NextStage(GameData data, CampaignData campaign, int number)
+    {
+        return campaign.GetStage(number + 1) != null && IsUnlocked(data, number + 1) ? number + 1 : 0;
+    }
+
     /// <summary>Unlocks the next stage if this was the first uncleared one. Returns true if it did.</summary>
     public static bool RecordClear(GameData data, CampaignData campaign, int number)
     {

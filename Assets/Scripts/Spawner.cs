@@ -29,8 +29,6 @@ public class Spawner : MonoBehaviour
     public float laneDistance = 5f;
 
     [Header("Rescues")]
-    [Tooltip("Chance that a stage's rescue appears, before the bonus for runs without one.")]
-    [Range(0, 1)] public float stageRescueChance = 0.35f;
     [Tooltip("Gap behind the last guard. 14 units is about 1.5 seconds of travel.")]
     public float rescueGap = 14f;
 
@@ -45,7 +43,6 @@ public class Spawner : MonoBehaviour
     [Range(0, 1)] public float eliteWaveChance = 0.33f;
     public int minWaveForRunners = 4;
     public int minWaveForElites = 10;
-    [Range(0, 1)] public float baseSurvivorSpawnChance = 0.1f;
 
     [Header("Endless: Difficulty")]
     public int startZombies = 1;
@@ -69,6 +66,8 @@ public class Spawner : MonoBehaviour
     private int lastThreatLane = -1;
     private bool rescueHasSpawned;
     private readonly List<ZombieLogic> laneZombies = new List<ZombieLogic>();
+    // A stage's gates, Scrap and rescue. Not used in Endless, where the road never clears.
+    private readonly List<GameObject> roadItems = new List<GameObject>();
 
     void Start()
     {
@@ -133,19 +132,18 @@ public class Spawner : MonoBehaviour
 
         GameObject instance = PoolManager.Instance.Spawn(prefab, position, Quaternion.identity);
         if (isZombie) instance.GetComponent<ZombieLogic>().SetHealthMultiplier(healthMultiplier);
+        else if (stage != null) roadItems.Add(instance);
         return instance;
     }
 
-    // At most one per run. An empty roster always gets one, so permadeath can never end the game.
-    private bool RollForRescue(float baseChance)
+    // At most one per run.
+    private bool RollForRescue()
     {
         if (rescueHasSpawned || GameDataManager.Instance == null || SanctuaryManager.Instance == null) return false;
 
-        GameData data = GameDataManager.Instance.gameData;
-        if (data.specialistRoster.Count > 0 && Random.value >= baseChance + data.survivorPityChance) return false;
-
-        rescueHasSpawned = true;
-        return true;
+        GameDataManager manager = GameDataManager.Instance;
+        rescueHasSpawned = RescueRules.Appears(manager.gameData, stage == null, Random.value, manager.RunConfig);
+        return rescueHasSpawned;
     }
 
     // Guarded by whatever is in laneZombies.
@@ -181,6 +179,27 @@ public class Spawner : MonoBehaviour
 
     // Authored stages
     #region
+    /// <summary>True once every wave has spawned, every enemy is gone, and nothing useful is still ahead.</summary>
+    public bool IsRoadClear()
+    {
+        if (stage == null || nextStageWave < stage.waves.Count || EnemyTarget.Active.Count > 0) return false;
+
+        for (int i = roadItems.Count - 1; i >= 0; i--)
+        {
+            if (IsWorthReaching(roadItems[i])) return false;
+            roadItems.RemoveAt(i); // Spent or passed, so it never needs another look.
+        }
+        return true;
+    }
+
+    private bool IsWorthReaching(GameObject item)
+    {
+        if (!item.activeSelf || item.transform.position.z < playerTransform.position.z) return false;
+        if (item.TryGetComponent(out Gate gate)) return gate.IsOpen;
+        if (item.TryGetComponent(out HelplessSurvivorPickup rescue)) return rescue.CanBeRescued;
+        return true;
+    }
+
     private void SpawnStageWave(StageWave wave)
     {
         Gate leftGate = SpawnLane(wave, wave.leftLane, 0);
@@ -222,7 +241,7 @@ public class Spawner : MonoBehaviour
         }
 
         // Last, once every guard is known, including the Loud trait's extras.
-        if (hasRescue && RollForRescue(stageRescueChance)) SpawnRescue(lane, lastGuardZ + rescueGap);
+        if (hasRescue && RollForRescue()) SpawnRescue(lane, lastGuardZ + rescueGap);
         return laneGate;
     }
 
@@ -280,7 +299,7 @@ public class Spawner : MonoBehaviour
     private void SpawnLootWave()
     {
         const int SLOTS = 3;
-        int survivorSlot = RollForRescue(baseSurvivorSpawnChance) ? Random.Range(0, SLOTS) : -1;
+        int survivorSlot = RollForRescue() ? Random.Range(0, SLOTS) : -1;
         laneZombies.Clear(); // Nobody guards an endless rescue.
 
         for (int i = 0; i < SLOTS; i++)

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -29,6 +30,10 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI distanceText;
     [SerializeField] private ExtractButton extractButton;
 
+    [Header("Stage Start")]
+    [Tooltip("Must not be a raycast target, or it would block swipes.")]
+    [SerializeField] private TextMeshProUGUI stageBannerText;
+
     [Header("Boss")]
     public GameObject bossBar;
     [Tooltip("Resized through its right anchor.")]
@@ -42,6 +47,10 @@ public class UIManager : MonoBehaviour
     public TextMeshProUGUI runEndBreakdown;
     [Tooltip("What happened to the Specialists.")]
     public TextMeshProUGUI runEndRoster;
+    [SerializeField] private Button doubleScrapButton;
+    [SerializeField] private TextMeshProUGUI doubleScrapText;
+    [SerializeField] private Button adMedevacButton;
+    [SerializeField] private TextMeshProUGUI adMedevacText;
     [SerializeField] private Button medevacButton;
     [SerializeField] private TextMeshProUGUI medevacText;
     [SerializeField] private Button continueButton;
@@ -49,8 +58,12 @@ public class UIManager : MonoBehaviour
     [SerializeField] private Button sanctuaryButton;
     [SerializeField] private TextMeshProUGUI sanctuaryText;
 
+    private const float BANNER_SECONDS = 2f;
     private const string CONTINUE_LABEL = "CONTINUE";
     private const string SANCTUARY_LABEL = "SANCTUARY";
+    private const float FULL_BUTTON_WIDTH = 700f;
+    private const float HALF_BUTTON_WIDTH = 426f;
+    private const float HALF_BUTTON_OFFSET = 222f;
 
     private int shownSeconds = -1;
     private int shownMeters = -1;
@@ -63,11 +76,32 @@ public class UIManager : MonoBehaviour
         continueButton.onClick.AddListener(Continue);
         sanctuaryButton.onClick.AddListener(GoToSanctuary);
         medevacButton.onClick.AddListener(Medevac);
+        adMedevacButton.onClick.AddListener(WatchForMedevac);
+        doubleScrapButton.onClick.AddListener(WatchForDoubleScrap);
+        RewardedAds.Changed += OnAdsChanged;
         gameOverPanel.SetActive(false);
         UpdateOverdrive(0);
         bossBar.SetActive(false);
         distanceText.gameObject.SetActive(RunManager.Instance.IsEndless);
         extractButton.Show(0f);
+        StartCoroutine(ShowStageBanner());
+    }
+
+    void OnDestroy()
+    {
+        RewardedAds.Changed -= OnAdsChanged;
+    }
+
+    private IEnumerator ShowStageBanner()
+    {
+        RunManager run = RunManager.Instance;
+        stageBannerText.gameObject.SetActive(run.StageNumber > 0);
+        if (run.StageNumber == 0) yield break;
+
+        string location = run.Biome != null ? $" \u2014 {run.Biome.locationName.ToUpperInvariant()}" : "";
+        stageBannerText.text = $"STAGE {run.StageNumber}{location}";
+        yield return new WaitForSeconds(BANNER_SECONDS);
+        stageBannerText.gameObject.SetActive(false);
     }
 
     // Run end
@@ -75,12 +109,11 @@ public class UIManager : MonoBehaviour
     public void ShowRunEnd(RunResult result)
     {
         extractButton.Show(0f);
+        stageBannerText.gameObject.SetActive(false);
         runEndTitle.text = !result.victory ? "SQUAD OVERRUN"
             : result.isEndless ? "EXTRACTED"
             : result.stageNumber > 0 ? $"STAGE {result.stageNumber} CLEARED" : "STAGE CLEARED";
         runEndTitle.color = result.victory ? VICTORY_COLOR : DEFEAT_COLOR;
-        runEndBreakdown.text = result.isEndless ? BuildEndlessText(result) : BuildStageText(result);
-
         shownResult = result;
         RefreshRunEnd();
         gameOverPanel.SetActive(true);
@@ -93,7 +126,7 @@ public class UIManager : MonoBehaviour
         return $"Scrap collected<pos=75%>+{result.collectedScrap}\n" +
             $"Kill bonus<pos=75%>+{result.killScrap}\n" +
             $"{rewardLabel}<pos=75%>{reward}\n" +
-            $"<b>TOTAL SCRAP<pos=75%>+{result.Total}</b>";
+            $"<b>TOTAL SCRAP<pos=75%>{TotalText(result)}</b>";
     }
 
     private static string BuildEndlessText(RunResult result)
@@ -102,7 +135,12 @@ public class UIManager : MonoBehaviour
             RecordLine("Time", $"{result.seconds / 60:00}:{result.seconds % 60:00}", result.records.time) +
             RecordLine("Kills", result.kills.ToString(), result.records.kills) +
             $"Scrap + kill bonus<pos=68%>+{result.collectedScrap} +{result.killScrap}\n" +
-            $"<b>TOTAL SCRAP<pos=68%>+{result.Total}</b>";
+            $"<b>TOTAL SCRAP<pos=68%>{TotalText(result)}</b>";
+    }
+
+    private static string TotalText(RunResult result)
+    {
+        return result.isDoubled ? $"<color=#FACC15>+{result.Total * 2} (2x)</color>" : $"+{result.Total}";
     }
 
     private static string RecordLine(string label, string value, bool isRecord)
@@ -112,10 +150,11 @@ public class UIManager : MonoBehaviour
             : $"{label}<pos=68%>{value}\n";
     }
 
-    // Runs again after a Medevac, which changes who is saved, at risk and lost.
+    // Runs again after anything that changes the payout, or who is saved, at risk and lost.
     private void RefreshRunEnd()
     {
         RosterOutcome outcome = shownResult.roster;
+        runEndBreakdown.text = shownResult.isEndless ? BuildEndlessText(shownResult) : BuildStageText(shownResult);
         string unlocked = shownResult.unlockedNextStage ? $"<color=#FACC15><b>STAGE {shownResult.stageNumber + 1} UNLOCKED</b></color>\n" : "";
         if (shownResult.unlockedTier > 0)
         {
@@ -123,18 +162,90 @@ public class UIManager : MonoBehaviour
         }
         runEndRoster.text = unlocked + BuildRosterText(outcome);
 
-        bool canMedevac = outcome.finalChance.Count > 0;
-        medevacButton.gameObject.SetActive(canMedevac);
-        if (canMedevac)
-        {
-            Survivor next = outcome.finalChance[0];
-            int scrap = GameDataManager.Instance.gameData.totalScrap;
-            medevacText.text = $"MEDEVAC {next.survivorName.ToUpperInvariant()}\n<size=70%>{RosterRules.MedevacCost(next)} of {scrap} Scrap</size>";
-        }
+        ShowMedevacs(outcome.finalChance);
+
+        bool canDouble = GameDataManager.Instance != null && RewardedAds.IsReady(AdPlacement.DoubleScrap) && RunRules.CanDoubleScrap(shownResult);
+        doubleScrapButton.gameObject.SetActive(canDouble);
+        doubleScrapButton.interactable = !RewardedAds.IsBusy;
+        doubleScrapText.text = $"2x SCRAP: +{shownResult.Total} (WATCH AD)";
+
+        // Nobody leaves while an ad is open.
+        bool isBlocked = shownResult.nextStage > 0 && RosterRules.IsOverCap(GameDataManager.Instance.gameData);
+        continueButton.interactable = !RewardedAds.IsBusy && !isBlocked;
+        sanctuaryButton.interactable = !RewardedAds.IsBusy;
 
         armedButton = null;
-        continueText.text = CONTINUE_LABEL;
+        continueText.text = isBlocked ? "ROSTER FULL" : shownResult.nextStage > 0 ? "NEXT STAGE" : CONTINUE_LABEL;
         sanctuaryText.text = SANCTUARY_LABEL;
+    }
+
+    private void ShowMedevacs(List<Survivor> atRisk)
+    {
+        bool hasAd = atRisk.Count > 0 && RewardedAds.IsReady(AdPlacement.EmergencyMedevac);
+        medevacButton.gameObject.SetActive(atRisk.Count > 0);
+        adMedevacButton.gameObject.SetActive(hasAd);
+        PlaceMedevac(medevacButton, hasAd ? -HALF_BUTTON_OFFSET : 0f, hasAd ? HALF_BUTTON_WIDTH : FULL_BUTTON_WIDTH);
+        PlaceMedevac(adMedevacButton, HALF_BUTTON_OFFSET, HALF_BUTTON_WIDTH);
+        if (atRisk.Count == 0) return;
+
+        GameData data = GameDataManager.Instance.gameData;
+        Survivor forScrap = NextForScrap(atRisk);
+        int cost = RosterRules.MedevacCost(forScrap);
+        bool canPay = RosterRules.CanMedevac(data, forScrap);
+        medevacButton.interactable = canPay && !RewardedAds.IsBusy;
+        string price = canPay ? $"{cost} of {data.totalScrap} Scrap" : $"{cost} Scrap, need {cost - data.totalScrap} more";
+        medevacText.text = $"MEDEVAC {forScrap.survivorName.ToUpperInvariant()}\n<size=70%>{price}</size>";
+
+        adMedevacButton.interactable = !RewardedAds.IsBusy;
+        adMedevacText.text = $"SAVE {NextForAd(atRisk).survivorName.ToUpperInvariant()}\n<size=70%>Free, watch ad</size>";
+    }
+
+    // Scrap goes to someone it can pay for. An ad is offered first for someone it cannot.
+    private static Survivor NextForScrap(List<Survivor> atRisk)
+    {
+        GameData data = GameDataManager.Instance.gameData;
+        return atRisk.Find(specialist => RosterRules.CanMedevac(data, specialist)) ?? atRisk[0];
+    }
+
+    private static Survivor NextForAd(List<Survivor> atRisk)
+    {
+        GameData data = GameDataManager.Instance.gameData;
+        return atRisk.Find(specialist => !RosterRules.CanMedevac(data, specialist)) ?? atRisk[0];
+    }
+
+    private static void PlaceMedevac(Button button, float x, float width)
+    {
+        var rect = (RectTransform)button.transform;
+        rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
+        rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
+    }
+
+    private void OnAdsChanged()
+    {
+        if (gameOverPanel.activeSelf) RefreshRunEnd();
+    }
+
+    // Both rewards can arrive after this screen is gone. The save is always updated; the screen only if it is still here.
+    private void WatchForDoubleScrap()
+    {
+        RewardedAds.Show(AdPlacement.DoubleScrap, () =>
+        {
+            GameDataManager.Instance.GrantDoubleScrap(ref shownResult);
+            if (this != null) RefreshRunEnd();
+        });
+    }
+
+    private void WatchForMedevac()
+    {
+        RosterOutcome outcome = shownResult.roster;
+        Survivor specialist = NextForAd(outcome.finalChance);
+        RewardedAds.Show(AdPlacement.EmergencyMedevac, () =>
+        {
+            if (!GameDataManager.Instance.GrantFreeMedevac(specialist)) return;
+            outcome.finalChance.Remove(specialist);
+            outcome.saved.Add(specialist);
+            if (this != null) RefreshRunEnd();
+        });
     }
 
     // The worst news comes first.
@@ -182,19 +293,22 @@ public class UIManager : MonoBehaviour
     {
         RosterOutcome outcome = shownResult.roster;
         GameData data = GameDataManager.Instance.gameData;
-        Survivor specialist = outcome.finalChance[0];
+        Survivor specialist = NextForScrap(outcome.finalChance);
         if (!RosterRules.Medevac(data, specialist)) return;
 
         outcome.finalChance.Remove(specialist);
         outcome.saved.Add(specialist);
-        RosterRules.LoseUnaffordable(data, outcome); // This one may have used up the Scrap for the next.
+        // This one may have used up the Scrap for the next. With ads, an offer may still be loading, so nobody is written off.
+        if (!RewardedAds.IsEnabled) RunRules.LoseUnsavable(data, shownResult, false, false);
         GameDataManager.Instance.SaveGame();
         RefreshRunEnd();
     }
 
     private void Continue()
     {
-        if (ConfirmLeaving(continueButton, continueText)) SceneTransitionManager.Instance.LoadMainMenu();
+        if (!ConfirmLeaving(continueButton, continueText)) return;
+        if (shownResult.nextStage > 0) SceneTransitionManager.Instance.LoadHighwayScene(shownResult.nextStage);
+        else SceneTransitionManager.Instance.LoadMainMenu();
     }
 
     private void GoToSanctuary()
