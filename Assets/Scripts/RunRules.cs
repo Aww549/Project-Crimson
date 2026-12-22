@@ -26,6 +26,50 @@ public static class RunRules
         return Mathf.RoundToInt(kills * KillBonus(kills, config) * scrapMultiplier);
     }
 
+    /// <summary>Works out what a run pays, without changing anything. Null data means there is no save to check for a replay.</summary>
+    public static RunResult Tally(GameData data, RunReport report, RunConfig config)
+    {
+        bool isReplay = data != null && CampaignRules.IsCleared(data, report.stageNumber);
+        bool earnsReward = report.victory && report.stage != null;
+        return new RunResult
+        {
+            victory = report.victory,
+            isEndless = report.stage == null,
+            distanceMeters = report.distanceMeters,
+            seconds = report.seconds,
+            kills = report.kills,
+            collectedScrap = report.collectedScrap,
+            killScrap = KillScrap(report.kills, report.scrapMultiplier, config),
+            stageReward = earnsReward ? CampaignRules.StageReward(report.stage, report.stageNumber, isReplay) : 0,
+            stageNumber = report.stageNumber,
+            isReplay = isReplay,
+            roster = new RosterOutcome()
+        };
+    }
+
+    /// <summary>Applies a finished run to the save: payout, roster, pity, bests and campaign progress. Call once per run.</summary>
+    public static RunResult Bank(GameData data, RunReport report, CampaignData campaign, SanctuaryConfig sanctuaryConfig,
+        RunConfig config, bool isMedevacAdReady, bool isDoubleScrapAdReady)
+    {
+        // First, because clearing the stage below would make every clear look like a replay.
+        RunResult result = Tally(data, report, config);
+        int tierBefore = SanctuaryRules.Tier(data, sanctuaryConfig);
+
+        result.roster = RosterRules.ResolveRun(data, result.victory, report.rescue);
+        RescueRules.RecordRun(data, result.roster.rescued != null, config);
+        data.totalScrap += result.Total;
+        if (result.isEndless) result.records = EndlessRules.RecordBests(data, result.distanceMeters, result.seconds, result.kills);
+        // After the payout, which may cover a Medevac.
+        LoseUnsavable(data, result, isMedevacAdReady, isDoubleScrapAdReady);
+
+        if (!result.victory || result.stageNumber == 0) return result;
+        result.unlockedNextStage = CampaignRules.RecordClear(data, campaign, result.stageNumber);
+        int tier = SanctuaryRules.Tier(data, sanctuaryConfig);
+        if (tier > tierBefore) result.unlockedTier = tier;
+        result.nextStage = CampaignRules.NextStage(data, campaign, result.stageNumber);
+        return result;
+    }
+
     public static bool CanDoubleScrap(RunResult result) => !result.isDoubled && result.Total > 0;
 
     /// <summary>Pays the run's Scrap a second time. Once per run.</summary>

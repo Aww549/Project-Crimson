@@ -1,0 +1,340 @@
+#if SWARM_SIM
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Runs one worker of the playtest swarm: plays every run its command line asks for in the real highway scene,
+/// writes the CSVs and quits. The exit code is 0 only if nothing logged an error.
+/// </summary>
+[DefaultExecutionOrder(-60)] // Before PlayerMovement, so a lane change counts on the frame it is made.
+public class SwarmDriver : MonoBehaviour
+{
+    private const int MAX_CAMPAIGN_RUNS = 60;
+    private const float MAX_STAGE_SECONDS = 600f;
+    private const float MAX_ENDLESS_SECONDS = 1200f;
+    private const float MAX_WALL_CLOCK_DELTA = 1f / 30f;
+
+    /// <summary>Fixed gear for benchmarks.</summary>
+    private struct Snapshot
+    {
+        public string name;
+        public int ammo, training, firstAid, scavenging, slots;
+        public int grenadierTier, sniperTier;
+    }
+
+    private static readonly Snapshot FRESH =
+        new Snapshot { name = "Fresh", ammo = 1, training = 1, firstAid = 0, scavenging = 1, slots = 1, grenadierTier = 1 };
+    private static readonly Snapshot STAGE_8 =
+        new Snapshot { name = "Stage8", ammo = 5, training = 5, firstAid = 1, scavenging = 3, slots = 2, grenadierTier = 1, sniperTier = 1 };
+    private static readonly Snapshot STAGE_15 =
+        new Snapshot { name = "Stage15", ammo = 8, training = 8, firstAid = 2, scavenging = 4, slots = 2, grenadierTier = 2, sniperTier = 2 };
+
+    private static readonly (int stage, Snapshot gear)[] BENCHMARK_STAGES = { (3, FRESH), (5, STAGE_8), (10, STAGE_8), (15, STAGE_15) };
+
+    private SwarmArgs args;
+    private SwarmCsv runs;
+    private SwarmCsv campaigns;
+    private SwarmBot bot;
+    private SwarmProbe probe;
+    private PlayerMovement movement;
+    private LaneStrike strike;
+    private float bossStartTime;
+    private float lastRunSeconds;
+    private int deployedAtStart;
+    private bool isSceneReady;
+    private int errors;
+
+    // Startup
+    #region
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Install()
+    {
+        DontDestroyOnLoad(new GameObject("SwarmDriver").AddComponent<SwarmDriver>().gameObject);
+    }
+
+    void Awake()
+    {
+        Application.logMessageReceived += CountErrors;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    void Start()
+    {
+        try
+        {
+            args = SwarmArgs.Parse(Environment.GetCommandLineArgs());
+            Directory.CreateDirectory(args.outDir);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"Swarm: {exception.Message}");
+            Quit();
+            return;
+        }
+
+        SetUpClock();
+        IgnoreInput();
+        if (args.ads) RewardedAds.SetService(new SwarmAds());
+        OpenFiles();
+        StartCoroutine(PlayEverything());
+    }
+
+    private void SetUpClock()
+    {
+        Application.runInBackground = true;
+        QualitySettings.vSyncCount = 0;
+        if (args.IsLockstep)
+        {
+            // Every frame is one step of game time, and frames run as fast as the CPU allows.
+            Application.targetFrameRate = -1;
+            Time.captureDeltaTime = args.step;
+            return;
+        }
+        // Real speed is the reference for the other modes, so it runs like a 60 fps phone.
+        Application.targetFrameRate = args.timeScale == 1f ? 60 : -1;
+        Time.maximumDeltaTime = MAX_WALL_CLOCK_DELTA;
+    }
+
+    // Someone may be using this PC while the swarm runs.
+    private static void IgnoreInput()
+    {
+        foreach (InputDevice device in InputSystem.devices) InputSystem.DisableDevice(device);
+        InputSystem.onDeviceChange += (device, change) =>
+        {
+            if (change == InputDeviceChange.Added) InputSystem.DisableDevice(device);
+        };
+    }
+
+    private void CountErrors(string message, string stackTrace, LogType type)
+    {
+        if (type == LogType.Warning || type == LogType.Log) return;
+        errors++;
+        // An exception can stop the run loop, which would leave this worker waiting forever.
+        if (type == LogType.Exception) Quit();
+    }
+
+    private void Quit()
+    {
+        runs?.Dispose();
+        campaigns?.Dispose();
+        runs = campaigns = null;
+        Application.Quit(errors == 0 ? 0 : 1);
+    }
+    #endregion
+
+    // Modes
+    #region
+    private IEnumerator PlayEverything()
+    {
+        yield return null; // The managers in the first scene are still starting.
+
+        for (int i = 0; i < args.stageRuns; i++)
+        {
+            foreach ((int stage, Snapshot gear) in BENCHMARK_STAGES) yield return PlayBenchmark("Stage", stage, gear, i);
+        }
+        for (int i = 0; i < args.endlessRuns; i++)
+        {
+            foreach (Snapshot gear in new[] { FRESH, STAGE_8, STAGE_15 }) yield return PlayBenchmark("Endless", SceneTransitionManager.ENDLESS, gear, i);
+        }
+        for (int i = 0; i < args.campaigns; i++) yield return PlayCampaign(i);
+
+        Debug.Log($"Swarm: worker {args.workerId} finished with {errors} errors after {Time.realtimeSinceStartup:0} real and {Time.time:0} simulated seconds.");
+        Quit();
+    }
+
+    private IEnumerator PlayBenchmark(string mode, int stage, Snapshot gear, int index)
+    {
+        GameDataManager.Instance.gameData = CreateData(gear, stage);
+        yield return PlayRun(new RunInfo { mode = mode, gear = gear.name, stage = stage, campaign = index, run = 1 });
+    }
+
+    private IEnumerator PlayCampaign(int index)
+    {
+        GameDataManager manager = GameDataManager.Instance;
+        CampaignTally tally = new CampaignTally();
+        var random = new System.Random(Seed(index, 0));
+        GameData data = manager.gameData = new GameData { saveVersion = GameDataManager.SAVE_VERSION };
+        SpecialistRules.GrantStarter(data, () => (float)random.NextDouble());
+        var policy = new SwarmPolicy(args.profile, random, data, manager.SanctuaryConfig, tally);
+
+        var runsToClear = new Dictionary<int, int> { { 5, 0 }, { 10, 0 }, { 15, 0 } };
+        int tierTwoRun = 0;
+        int tierThreeRun = 0;
+        int losses = 0;
+        int run = 0;
+        while (run < MAX_CAMPAIGN_RUNS && !CampaignRules.IsCleared(data, 15))
+        {
+            run++;
+            policy.VisitSanctuary();
+
+            bool isFarming = losses >= args.profile.lossesBeforeFarming;
+            int stage = isFarming ? policy.FarmStage() : data.currentStage;
+            if (isFarming) tally.farmRuns++;
+
+            yield return PlayRun(new RunInfo { mode = "Campaign", gear = "", stage = stage, campaign = index, run = run, isFarming = isFarming });
+            RunManager highway = RunManager.Instance;
+            bool isFinished = highway.State != RunState.Running;
+            if (isFinished) policy.FinishRun(highway.Result);
+            tally.seconds += lastRunSeconds;
+
+            // One farming run, then another try. Losing that means farming again.
+            if (isFarming) losses--;
+            else losses = isFinished && highway.Result.victory ? 0 : losses + 1;
+
+            foreach (int milestone in new[] { 5, 10, 15 })
+            {
+                if (runsToClear[milestone] == 0 && CampaignRules.IsCleared(data, milestone)) runsToClear[milestone] = run;
+            }
+            int tier = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
+            if (tier >= 2 && tierTwoRun == 0) tierTwoRun = run;
+            if (tier >= 3 && tierThreeRun == 0) tierThreeRun = run;
+        }
+
+        campaigns.Write(args.workerId, args.seed, args.profile.name, args.ads, index,
+            CampaignRules.IsCleared(data, 15), data.currentStage, run, tally.farmRuns, tally.seconds,
+            runsToClear[5], runsToClear[10], runsToClear[15], tierTwoRun, tierThreeRun,
+            tally.upgradesBought[(int)SanctuaryUpgrade.FortifyAmmo], tally.upgradesBought[(int)SanctuaryUpgrade.CombatTraining],
+            tally.upgradesBought[(int)SanctuaryUpgrade.FirstAidKit], tally.upgradesBought[(int)SanctuaryUpgrade.ScrapScavenging],
+            tally.slotsBought, tally.medevacsByScrap, tally.medevacsByAd, tally.adDoubles, tally.scarredLost,
+            tally.untreatedLost, tally.overCapEvents, tally.dismissed, data.totalScrap);
+    }
+
+    private static GameData CreateData(Snapshot gear, int stage)
+    {
+        var data = new GameData
+        {
+            saveVersion = GameDataManager.SAVE_VERSION,
+            currentStage = Mathf.Max(1, stage),
+            fortifyAmmoLevel = gear.ammo,
+            combatTrainingLevel = gear.training,
+            firstAidKitLevel = gear.firstAid,
+            scrapScavengingLevel = gear.scavenging,
+            squadSlots = gear.slots,
+            starterGranted = true
+        };
+        Enlist(data, "Grenadier", gear.grenadierTier);
+        if (gear.sniperTier > 0) Enlist(data, "Sniper", gear.sniperTier);
+        return data;
+    }
+
+    // Without traits, so benchmarks measure the class and nothing else.
+    private static void Enlist(GameData data, string archetype, int tier)
+    {
+        var specialist = new Survivor { survivorName = archetype, archetypeName = archetype, tier = tier };
+        data.specialistRoster.Add(specialist);
+        RosterRules.Deploy(data, specialist);
+    }
+    #endregion
+
+    // One run
+    #region
+    private struct RunInfo
+    {
+        public string mode;
+        public string gear;
+        public int stage;
+        public int campaign;
+        public int run;
+        public bool isFarming;
+    }
+
+    // Repeatable, and different for every run of every worker with its own seed.
+    private int Seed(int campaign, int run)
+    {
+        unchecked
+        {
+            uint hash = 2166136261;
+            foreach (int part in new[] { args.seed, campaign, run }) hash = (hash ^ (uint)part) * 16777619 ^ (hash >> 13);
+            return (int)(hash & 0x7fffffff);
+        }
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name == SceneTransitionManager.HIGHWAY_SCENE) isSceneReady = true;
+    }
+
+    private IEnumerator PlayRun(RunInfo info)
+    {
+        int seed = Seed(info.campaign, info.run);
+        UnityEngine.Random.InitState(seed);
+        SwarmTelemetry.Reset();
+        GameData data = GameDataManager.Instance.gameData;
+
+        // EndRun stopped the clock. Nothing here waits on scaled time, but the next scene needs it running.
+        Time.timeScale = 1f;
+        isSceneReady = false;
+        SceneTransitionManager.Instance.LoadHighwayScene(info.stage);
+        while (!isSceneReady) yield return null;
+        yield return null; // Everything in the scene has had its Start.
+
+        RunManager run = RunManager.Instance;
+        movement = PlayerManager.Instance.GetComponent<PlayerMovement>();
+        strike = FindAnyObjectByType<LaneStrike>(FindObjectsInactive.Include);
+        bot = new SwarmBot(args.profile, new System.Random(seed), run, FindAnyObjectByType<GameTimer>(), strike);
+        probe = new SwarmProbe();
+        bossStartTime = -1f;
+        deployedAtStart = RosterRules.GetDeployed(data).Count;
+
+        float startTime = Time.time;
+        float limit = run.IsEndless ? MAX_ENDLESS_SECONDS : MAX_STAGE_SECONDS;
+        while (run.State == RunState.Running && Time.time - startTime < limit) yield return null;
+
+        lastRunSeconds = Time.time - startTime;
+        WriteRun(info, data, run);
+        bot = null;
+    }
+
+    void Update()
+    {
+        RunManager run = RunManager.Instance;
+        if (bot == null || run == null || run.State != RunState.Running) return;
+
+        // UIManager.Start sets it back to 1 in every scene.
+        if (!args.IsLockstep) Time.timeScale = args.timeScale;
+        if (run.IsBossFight && bossStartTime < 0f) bossStartTime = Time.time;
+        bot.Tick();
+        probe.Tick(movement, strike);
+    }
+    #endregion
+
+    // Files
+    #region
+    private void OpenFiles()
+    {
+        runs = new SwarmCsv(Path.Combine(args.outDir, $"runs_{args.workerId}.csv"),
+            "worker", "seed", "profile", "ads", "mode", "gear", "campaign", "run", "stage", "farming", "replay",
+            "outcome", "hp", "maxHp", "seconds", "bossSeconds", "kills", "meters",
+            "scrapVault", "scrapPickup", "scrapKills", "scrapReward", "rescueSeen", "rescued",
+            "ammo", "training", "firstAid", "scavenging", "slots", "deployed", "roster",
+            "shots", "laneChange", "lunge", "telegraph");
+        campaigns = new SwarmCsv(Path.Combine(args.outDir, $"campaigns_{args.workerId}.csv"),
+            "worker", "seed", "profile", "ads", "campaign", "cleared", "stoppedAt", "runs", "farmRuns", "seconds",
+            "runsTo5", "runsTo10", "runsTo15", "tier2Run", "tier3Run",
+            "boughtAmmo", "boughtTraining", "boughtFirstAid", "boughtScavenging", "boughtSlots",
+            "medevacsScrap", "medevacsAd", "adDoubles", "scarredLost", "untreatedLost", "overCap", "dismissed", "scrapLeft");
+    }
+
+    private void WriteRun(RunInfo info, GameData data, RunManager run)
+    {
+        PlayerManager player = PlayerManager.Instance;
+        RunResult result = run.Result;
+        bool isFinished = run.State != RunState.Running;
+        string outcome = !isFinished ? "Timeout" : !result.victory ? "Defeat" : result.isEndless ? "Extracted" : "Victory";
+        runs.Write(args.workerId, args.seed, args.profile.name, args.ads, info.mode, info.gear, info.campaign, info.run, info.stage,
+            info.isFarming, result.isReplay, outcome, player.CurrentHealth, player.maxHealth, lastRunSeconds,
+            bossStartTime < 0f ? 0f : Time.time - bossStartTime, player.zombiesKilled, run.DistanceMeters,
+            SwarmTelemetry.VaultScrap, player.scrapCount - SwarmTelemetry.VaultScrap, result.killScrap, result.stageReward,
+            bot.SawRescue, isFinished && result.roster.rescued != null,
+            data.fortifyAmmoLevel, data.combatTrainingLevel, data.firstAidKitLevel, data.scrapScavengingLevel, data.squadSlots,
+            deployedAtStart, data.specialistRoster.Count,
+            SwarmTelemetry.Shots, probe.laneChange.Value, probe.lunge.Value, probe.telegraph.Value);
+    }
+    #endregion
+}
+#endif

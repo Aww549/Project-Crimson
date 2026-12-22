@@ -159,6 +159,9 @@ public class PlayerManager : MonoBehaviour
     {
         GameObject bullet = PoolManager.Instance.Spawn(bulletPrefab, firePoint.position, firePoint.rotation);
         bullet.GetComponent<BulletLogic>().Launch(bulletDamage, IsOverdriven);
+#if SWARM_SIM
+        SwarmTelemetry.Shots++;
+#endif
         if (playerVisuals != null)
         {
             playerVisuals.TriggerMuzzleFlash();

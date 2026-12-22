@@ -15,6 +15,9 @@ public class LaneHazard : MonoBehaviour
 
     private static readonly List<LaneHazard> active = new List<LaneHazard>();
 
+    /// <summary>Every canister and pool on the road. Each stands where it lands, even in flight.</summary>
+    public static IReadOnlyList<LaneHazard> Active => active;
+
     [SerializeField] private Transform canister;
     [SerializeField] private GameObject marker;
     [SerializeField] private GameObject pool;

@@ -124,6 +124,9 @@ public class Gate : MonoBehaviour
         if (earned > vaultPaid)
         {
             PlayerManager.Instance.AddScrap(earned - vaultPaid);
+#if SWARM_SIM
+            SwarmTelemetry.VaultScrap += earned - vaultPaid;
+#endif
             vaultPaid = earned;
             LockPartner(); // The first payout claims it.
         }

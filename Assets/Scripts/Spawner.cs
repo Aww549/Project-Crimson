@@ -149,8 +149,7 @@ public class Spawner : MonoBehaviour
     // Guarded by whatever is in laneZombies.
     private void SpawnRescue(int lane, float z)
     {
-        SanctuaryManager sanctuary = SanctuaryManager.Instance;
-        Survivor specialist = sanctuary.CreateSpecialist(sanctuary.RandomArchetype(), SanctuaryManager.RollTier());
+        Survivor specialist = SanctuaryManager.Instance.CreateRescue();
 
         var rescue = Spawn(SpawnKind.Rescue, lane, z).GetComponent<HelplessSurvivorPickup>();
         rescue.Setup(specialist, laneZombies.Count);

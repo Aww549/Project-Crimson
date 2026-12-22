@@ -55,7 +55,9 @@ public class GameDataManager : MonoBehaviour
 
     public static GameDataManager Instance { get; private set; }
     public GameData gameData;
+#if !SWARM_SIM
     private string saveFilePath;
+#endif
 
     /// <summary>Raised after every save, so open screens can refresh.</summary>
     public event Action Saved;
@@ -75,7 +77,9 @@ public class GameDataManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+#if !SWARM_SIM
             saveFilePath = Path.Combine(Application.persistentDataPath, "gameData.json");
+#endif
             LoadGame();
         }
         else
@@ -86,6 +90,11 @@ public class GameDataManager : MonoBehaviour
 
     // Persistence
     #region
+#if SWARM_SIM
+    // Swarm builds keep everything in memory and contain no code that could touch the real save.
+    public void LoadGame() => gameData = new GameData { saveVersion = SAVE_VERSION };
+    public void SaveGame() => Saved?.Invoke();
+#else
     public void LoadGame()
     {
         gameData = null;
@@ -116,6 +125,7 @@ public class GameDataManager : MonoBehaviour
 
         Saved?.Invoke();
     }
+#endif
     #endregion
 
     // Upgrades and helpers

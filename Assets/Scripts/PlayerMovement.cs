@@ -40,6 +40,12 @@ public class PlayerMovement : MonoBehaviour
     /// <summary>Center of the lane the squad is in, or snapping to. The other lane is its negative.</summary>
     public float LaneX => (targetLane - 0.5f) * laneDistance;
 
+    /// <summary>0 is the left lane, 1 is the right.</summary>
+    public void SnapToLane(int lane)
+    {
+        targetLane = lane;
+    }
+
     void Update()
     {
         // Always move forward
@@ -59,8 +65,8 @@ public class PlayerMovement : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
-        if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) targetLane = LEFT_LANE;
-        if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) targetLane = RIGHT_LANE;
+        if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) SnapToLane(LEFT_LANE);
+        if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) SnapToLane(RIGHT_LANE);
     }
 
     private void ReadTouches()
@@ -98,7 +104,7 @@ public class PlayerMovement : MonoBehaviour
         float dragY = position.y - press.start.y;
         if (Mathf.Abs(dragX) >= Screen.width * swipeThreshold && Mathf.Abs(dragX) > Mathf.Abs(dragY))
         {
-            targetLane = dragX < 0f ? LEFT_LANE : RIGHT_LANE;
+            SnapToLane(dragX < 0f ? LEFT_LANE : RIGHT_LANE);
             press.isTracking = false;
             return;
         }
@@ -108,7 +114,7 @@ public class PlayerMovement : MonoBehaviour
             // A long vertical drag is neither a swipe nor a tap.
             if (Mathf.Abs(dragY) < Screen.width * swipeThreshold)
             {
-                targetLane = press.start.x < Screen.width * 0.5f ? LEFT_LANE : RIGHT_LANE;
+                SnapToLane(press.start.x < Screen.width * 0.5f ? LEFT_LANE : RIGHT_LANE);
             }
             press.isTracking = false;
         }

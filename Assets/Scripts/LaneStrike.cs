@@ -25,6 +25,9 @@ public class LaneStrike : MonoBehaviour
 
     public bool IsArmed => gameObject.activeSelf;
 
+    /// <summary>Center of the lane under attack.</summary>
+    public float LaneX => laneX;
+
     public void Arm(Transform target, float x, float width, float warningTime)
     {
         squad = target;

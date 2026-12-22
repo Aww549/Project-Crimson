@@ -2,6 +2,24 @@ using UnityEngine;
 
 public enum RunState { Running, Victory, Defeat }
 
+/// <summary>What happened on the highway, before anything is paid out.</summary>
+public struct RunReport
+{
+    public bool victory;
+    /// <summary>Null in Endless.</summary>
+    public StageData stage;
+    /// <summary>0 outside the campaign.</summary>
+    public int stageNumber;
+    public int distanceMeters;
+    public int seconds;
+    public int kills;
+    public int collectedScrap;
+    /// <summary>1 plus the squad's scrapBonus.</summary>
+    public float scrapMultiplier;
+    /// <summary>The Specialist the squad reached, or null.</summary>
+    public Survivor rescue;
+}
+
 /// <summary>What a finished run paid out and did to the roster.</summary>
 public struct RunResult
 {
@@ -47,6 +65,9 @@ public class RunManager : MonoBehaviour
 
     public RunState State { get; private set; } = RunState.Running;
     public bool IsBossFight { get; private set; }
+
+    /// <summary>What the run paid out. Empty until it ends.</summary>
+    public RunResult Result { get; private set; }
 
     /// <summary>The campaign stage being played, or 0 outside the campaign.</summary>
     public int StageNumber { get; private set; }
@@ -116,61 +137,36 @@ public class RunManager : MonoBehaviour
         State = victory ? RunState.Victory : RunState.Defeat;
         if (boss != null) boss.StopFight();
 
-        RunResult result = BuildResult(victory);
-        Bank(ref result);
-
-        Time.timeScale = 0f;
-        if (uiManager != null) uiManager.ShowRunEnd(result);
-    }
-
-    private RunResult BuildResult(bool victory)
-    {
-        PlayerManager player = PlayerManager.Instance;
-        int kills = player.zombiesKilled;
-        GameDataManager manager = GameDataManager.Instance;
-        RunConfig config = manager != null ? manager.RunConfig : null;
-        bool isReplay = manager != null && CampaignRules.IsCleared(manager.gameData, StageNumber);
-
-        return new RunResult
+        Result = Settle(new RunReport
         {
             victory = victory,
-            isEndless = IsEndless,
+            stage = stage,
+            stageNumber = StageNumber,
             distanceMeters = DistanceMeters,
             seconds = timer.ElapsedSeconds,
-            kills = kills,
-            collectedScrap = player.scrapCount,
-            killScrap = RunRules.KillScrap(kills, SpecialistSquad.Instance.ScrapMultiplier, config),
-            stageReward = victory && stage != null ? CampaignRules.StageReward(stage, StageNumber, isReplay) : 0,
-            stageNumber = StageNumber,
-            isReplay = isReplay
-        };
+            kills = PlayerManager.Instance.zombiesKilled,
+            collectedScrap = PlayerManager.Instance.scrapCount,
+            scrapMultiplier = SpecialistSquad.Instance.ScrapMultiplier,
+            rescue = pendingRescue
+        });
+
+        Time.timeScale = 0f;
+        if (uiManager != null) uiManager.ShowRunEnd(Result);
     }
 
     // Everything changes in memory first and is saved once, so a crash cannot keep half of it.
-    private void Bank(ref RunResult result)
+    private RunResult Settle(RunReport report)
     {
         GameDataManager manager = GameDataManager.Instance;
         if (manager == null)
         {
             Debug.LogWarning("Run not saved: the game did not boot through Initialization.");
-            result.roster = new RosterOutcome();
-            return;
+            return RunRules.Tally(null, report, null);
         }
 
-        GameData data = manager.gameData;
-        int tierBefore = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
-        RosterOutcome outcome = RosterRules.ResolveRun(data, result.victory, pendingRescue);
-        RescueRules.RecordRun(data, outcome.rescued != null, manager.RunConfig);
-        data.totalScrap += result.Total;
-        if (result.isEndless) result.records = EndlessRules.RecordBests(data, result.distanceMeters, result.seconds, result.kills);
-        result.roster = outcome;
-        // After the payout, which may cover a Medevac.
-        RunRules.LoseUnsavable(data, result,
+        RunResult result = RunRules.Bank(manager.gameData, report, campaign, manager.SanctuaryConfig, manager.RunConfig,
             RewardedAds.IsReady(AdPlacement.EmergencyMedevac), RewardedAds.IsReady(AdPlacement.DoubleScrap));
-        result.unlockedNextStage = result.victory && StageNumber > 0 && CampaignRules.RecordClear(data, campaign, StageNumber);
-        int tier = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
-        if (tier > tierBefore) result.unlockedTier = tier;
-        if (result.victory && StageNumber > 0) result.nextStage = CampaignRules.NextStage(data, campaign, StageNumber);
         manager.SaveGame();
+        return result;
     }
 }
