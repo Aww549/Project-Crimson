@@ -10,8 +10,6 @@ using UnityEngine.UI;
 /// </summary>
 public class LaunchFooter : MonoBehaviour
 {
-    private static readonly Color DISABLED_COLOR = new Color(0.45f, 0.47f, 0.52f);
-
     private TextMeshProUGUI squadText;
     private TextMeshProUGUI warningText;
     private Button startButton;
@@ -37,7 +35,7 @@ public class LaunchFooter : MonoBehaviour
 
         startButton.interactable = isStageAvailable && !isOverCap;
         startText.text = isOverCap ? "ROSTER FULL" : isStageAvailable ? "START RUN" : "LOCKED";
-        startText.color = startButton.interactable ? MenuFactory.TEXT_COLOR : DISABLED_COLOR;
+        startText.color = startButton.interactable ? MenuFactory.TEXT_COLOR : MenuFactory.DISABLED_COLOR;
     }
 
     private static string OverCapText(GameData data)

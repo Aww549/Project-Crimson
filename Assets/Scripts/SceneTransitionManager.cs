@@ -33,6 +33,9 @@ public class SceneTransitionManager : MonoBehaviour
     /// <summary>The view the main menu opens on.</summary>
     public MenuView LastMenuView { get; set; }
 
+    /// <summary>The Sanctuary building that is open, or opens next.</summary>
+    public SanctuaryBuilding SelectedBuilding { get; set; }
+
     /// <summary>The campaign stage chosen in the main menu, or ENDLESS. Null means nothing was chosen.</summary>
     public int? SelectedStage { get; private set; }
 
@@ -47,11 +50,12 @@ public class SceneTransitionManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    /// <summary>Opens the roster on top of Sanctuary, which stays loaded underneath.</summary>
-    public void OpenSanctuaryOverlay()
+    /// <summary>Opens a building on top of Sanctuary, which stays loaded underneath.</summary>
+    public void OpenSanctuaryOverlay(SanctuaryBuilding building)
     {
         // Valid as soon as loading starts, so a double click cannot open it twice.
         if (SceneManager.GetSceneByName(OVERLAY_SCENE).IsValid()) return;
+        SelectedBuilding = building;
         SceneManager.LoadSceneAsync(OVERLAY_SCENE, LoadSceneMode.Additive);
     }
 

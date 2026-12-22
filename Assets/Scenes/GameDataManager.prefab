@@ -49,6 +49,9 @@ MonoBehaviour:
     totalScrap: 0
     currentStage: 1
     currentLocation: 1
+    bestEndlessDistanceMeters: 0
+    bestEndlessSeconds: 0
+    bestEndlessKills: 0
     sanctuaryTier: 1
     fortifyAmmoLevel: 1
     combatTrainingLevel: 1
@@ -56,4 +59,7 @@ MonoBehaviour:
     scrapScavengingLevel: 1
     squadSlots: 1
     specialistRoster: []
+    deployedIds: []
+    starterGranted: 0
     survivorPityChance: 0
+  sanctuaryConfig: {fileID: 11400000, guid: 6fb2e44921dc87848b5a3efb0e983bb5, type: 2}

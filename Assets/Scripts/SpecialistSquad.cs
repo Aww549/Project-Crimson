@@ -57,8 +57,12 @@ public class SpecialistSquad : MonoBehaviour
         Instance = this;
         if (GameDataManager.Instance == null || SanctuaryManager.Instance == null) return;
 
-        float cooldownReduction = 0f;
-        foreach (Survivor specialist in RosterRules.GetDeployed(GameDataManager.Instance.gameData))
+        GameData data = GameDataManager.Instance.gameData;
+        SquadModifiers squad = SquadModifiers.Of(data, SanctuaryManager.Instance.GetTrait);
+        ScrapMultiplier = 1f + squad.scrapBonus;
+        ExtraZombies = squad.extraZombies;
+
+        foreach (Survivor specialist in RosterRules.GetDeployed(data))
         {
             SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(specialist.archetypeName);
             if (archetype == null) continue;
@@ -67,15 +71,10 @@ public class SpecialistSquad : MonoBehaviour
             foreach (string traitId in specialist.traitIds)
             {
                 Trait trait = SanctuaryManager.Instance.GetTrait(traitId);
-                if (trait == null) continue;
-
-                ScrapMultiplier += trait.scrapBonus;
-                ExtraZombies += trait.extraZombies;
-                cooldownReduction += trait.cooldownReduction;
-                unit.cooldown *= 1f + trait.ownCooldownPenalty;
+                if (trait != null) unit.cooldown *= 1f + trait.ownCooldownPenalty;
             }
         }
-        foreach (Unit unit in units) unit.cooldown *= 1f - cooldownReduction;
+        foreach (Unit unit in units) unit.cooldown *= 1f - squad.cooldownReduction;
         ArrangeRow();
     }
 

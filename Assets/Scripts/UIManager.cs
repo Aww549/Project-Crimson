@@ -117,6 +117,10 @@ public class UIManager : MonoBehaviour
     {
         RosterOutcome outcome = shownResult.roster;
         string unlocked = shownResult.unlockedNextStage ? $"<color=#FACC15><b>STAGE {shownResult.stageNumber + 1} UNLOCKED</b></color>\n" : "";
+        if (shownResult.unlockedTier > 0)
+        {
+            unlocked += $"<color=#67E8F9><b>SANCTUARY TIER {shownResult.unlockedTier}: HIGHER UPGRADE CAPS</b></color>\n";
+        }
         runEndRoster.text = unlocked + BuildRosterText(outcome);
 
         bool canMedevac = outcome.finalChance.Count > 0;

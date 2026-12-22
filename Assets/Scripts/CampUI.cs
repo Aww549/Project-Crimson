@@ -1,166 +1,98 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
-// This script has been rewritten to match the scene hierarchy provided by the user.
-// The variable names for buttons and text fields should now directly correspond
-// to the names of the GameObjects in the scene, making them easy to assign.
+/// <summary>
+/// The Sanctuary hub: what needs attention, and a button for each building. The buildings themselves
+/// open in the SanctuaryOverlay scene on top. Runs start from the main menu, not from here.
+/// </summary>
 public class CampUI : MonoBehaviour
 {
-    // === HIERARCHY: Main Panel ===
-    [Header("Main Panel")]
-    [SerializeField] private Button RosterButton;
-    [Tooltip("Returns to the main menu view the player came from.")]
-    [SerializeField] private Button BackButton;
-    [SerializeField] private TextMeshProUGUI TotalScrap_Text;
-    [SerializeField] private TextMeshProUGUI Squad_Text;
+    [SerializeField] private GameObject buttonPrefab;
+    [SerializeField] private TMP_FontAsset titleFont;
 
-    // === HIERARCHY: Upgrades Panel -> DamageUpgrade_Row ===
-    [Header("Damage Upgrade")]
-    [SerializeField] private TextMeshProUGUI DamageLevel_Text;
-    [SerializeField] private Button BuyDamage_Button;
-    [SerializeField] private TextMeshProUGUI DamageCost_Text;
-
-    // === HIERARCHY: Upgrades Panel -> StartingSurvivorsUpgrade_Row ===
-    [Header("Starting Survivors Upgrade")]
-    [SerializeField] private TextMeshProUGUI StartingSurvivorsLevel_Text;
-    [SerializeField] private Button BuyStartingSurvivors_Button;
-    [SerializeField] private TextMeshProUGUI StartingSurvivorsCost_Text;
-
-    // === HIERARCHY: Upgrades Panel -> ScrapValueUpgrade_Row ===
-    [Header("Scrap Value Upgrade")]
-    [SerializeField] private TextMeshProUGUI ScrapValueLevel_Text;
-    [SerializeField] private Button BuyScrapValue_Button;
-    [SerializeField] private TextMeshProUGUI ScrapValueCost_Text;
-
-    // === HIERARCHY: Upgrades Panel -> FirstAidKit_Row ===
-    [Header("First Aid Kit Upgrade")]
-    [SerializeField] private TextMeshProUGUI FirstAidKitLevel_Text;
-    [SerializeField] private Button BuyFirstAidKit_Button;
-    [SerializeField] private TextMeshProUGUI FirstAidKitCost_Text;
-
+    private TextMeshProUGUI scrapText;
+    private TextMeshProUGUI tierText;
+    private TextMeshProUGUI squadText;
+    private Button armoryButton;
+    private Button hospitalButton;
+    private Button workshopButton;
+    private Button campfireButton;
 
     void Start()
     {
-        SetupButtonListeners();
-        UpdateAllDisplays();
-        // The roster overlay changes the save while this screen stays open underneath.
-        if (GameDataManager.Instance != null) GameDataManager.Instance.Saved += UpdateAllDisplays;
-    }
-
-    private void SetupButtonListeners()
-    {
-        // Navigation
-        if (RosterButton != null) RosterButton.onClick.AddListener(OnRosterButtonClick);
-        if (BackButton != null) BackButton.onClick.AddListener(OnExitToMainMenu);
-
-        // Upgrades
-        if (BuyDamage_Button != null) BuyDamage_Button.onClick.AddListener(BuyFortifyAmmo);
-        if (BuyFirstAidKit_Button != null) BuyFirstAidKit_Button.onClick.AddListener(BuyFirstAidKit);
-        if (BuyScrapValue_Button != null) BuyScrapValue_Button.onClick.AddListener(BuyScrapScavenging);
-        if (BuyStartingSurvivors_Button != null) BuyStartingSurvivors_Button.onClick.AddListener(BuyCombatTraining);
-    }
-
-    private void UpdateAllDisplays()
-    {
-        UpdateCurrencyDisplay();
-        UpdateUpgradeLevelsAndCosts();
-        UpdateSquadDisplay();
-    }
-
-    private void UpdateSquadDisplay()
-    {
-        if (GameDataManager.Instance == null || SanctuaryManager.Instance == null) return;
-
-        Squad_Text.text = SquadText.Describe(GameDataManager.Instance.gameData);
-    }
-
-    private void UpdateUpgradeLevelsAndCosts()
-    {
         if (GameDataManager.Instance == null) return;
 
-        GameDataManager manager = GameDataManager.Instance;
-        GameData data = manager.gameData;
-
-        ShowUpgrade(DamageLevel_Text, DamageCost_Text, BuyDamage_Button,
-            data.fortifyAmmoLevel, manager.GetUpgradeCost(data.fortifyAmmoLevel));
-        ShowUpgrade(StartingSurvivorsLevel_Text, StartingSurvivorsCost_Text, BuyStartingSurvivors_Button,
-            data.combatTrainingLevel, manager.GetUpgradeCost(data.combatTrainingLevel));
-        ShowUpgrade(ScrapValueLevel_Text, ScrapValueCost_Text, BuyScrapValue_Button,
-            data.scrapScavengingLevel, manager.GetUpgradeCost(data.scrapScavengingLevel));
-        ShowUpgrade(FirstAidKitLevel_Text, FirstAidKitCost_Text, BuyFirstAidKit_Button,
-            data.firstAidKitLevel, manager.GetShieldUpgradeCost(), data.firstAidKitLevel >= GameDataManager.MAX_FIRST_AID_LEVEL);
+        Build(new MenuFactory(buttonPrefab, titleFont));
+        // The buildings change the save while this screen stays open underneath.
+        GameDataManager.Instance.Saved += Refresh;
+        Refresh();
     }
 
-    // The button greys out when the upgrade is maxed or too expensive, so a dead click never looks like a bug.
-    private static void ShowUpgrade(TextMeshProUGUI levelText, TextMeshProUGUI costText, Button button, int level, int cost, bool isMaxed = false)
+    void OnDestroy()
     {
-        levelText.text = $"Level {level}";
-        costText.text = isMaxed ? "MAX" : $"Cost: {cost}";
-        button.interactable = !isMaxed && GameDataManager.Instance.gameData.totalScrap >= cost;
+        if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= Refresh;
     }
-    private void UpdateCurrencyDisplay()
+
+    private void Build(MenuFactory factory)
     {
-        if (GameDataManager.Instance != null && TotalScrap_Text != null)
+        RectTransform safeArea = MenuFactory.FullScreen(transform, "SafeArea");
+        safeArea.gameObject.AddComponent<SafeAreaFitter>();
+
+        factory.Title(safeArea, "SANCTUARY", 620f);
+        scrapText = factory.Label(safeArea, "Scrap", new Vector2(0f, 500f), new Vector2(860f, 80f), 60f);
+        MenuFactory.Card(safeArea, new Vector2(0f, 350f), new Vector2(900f, 190f));
+        tierText = factory.Label(safeArea, "Tier", new Vector2(0f, 390f), new Vector2(860f, 70f), 44f);
+        squadText = factory.Label(safeArea, "Squad", new Vector2(0f, 310f), new Vector2(860f, 80f), 42f);
+
+        armoryButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Armory, new Vector2(-228f, 90f));
+        hospitalButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Hospital, new Vector2(228f, 90f));
+        workshopButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Workshop, new Vector2(-228f, -190f));
+        campfireButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Campfire, new Vector2(228f, -190f));
+
+        factory.Button(safeArea, "MAIN MENU", new Vector2(0f, -470f), new Vector2(640f, 130f), SceneTransitionManager.Instance.LoadMainMenu);
+    }
+
+    private static Button AddBuilding(MenuFactory factory, Transform parent, SanctuaryBuilding building, Vector2 position)
+    {
+        return factory.Button(parent, building.ToString(), position, new Vector2(436f, 260f),
+            () => SceneTransitionManager.Instance.OpenSanctuaryOverlay(building));
+    }
+
+    private void Refresh()
+    {
+        GameData data = GameDataManager.Instance.gameData;
+        SanctuaryConfig config = GameDataManager.Instance.SanctuaryConfig;
+        int nextStage = SanctuaryRules.NextTierStage(data, config);
+
+        scrapText.text = $"Scrap: {data.totalScrap}";
+        tierText.text = $"<b>TIER {SanctuaryRules.Tier(data, config)}</b>" + (nextStage > 0 ? $"   Clear Stage {nextStage} for the next tier" : "");
+        squadText.text = SquadText.Describe(data);
+
+        ShowBuilding(armoryButton, "ARMORY", "Firepower");
+        ShowBuilding(hospitalButton, "HOSPITAL", HospitalNote(data));
+        ShowBuilding(workshopButton, "WORKSHOP", "Scrap and Squad Slots");
+        ShowBuilding(campfireButton, "CAMPFIRE", RosterRules.IsOverCap(data)
+            ? $"<color=#F87171><b>DISMISS {data.specialistRoster.Count - RosterRules.ROSTER_CAP}</b></color>"
+            : "Squad and roster");
+    }
+
+    private static void ShowBuilding(Button button, string title, string note)
+    {
+        MenuFactory.SetButton(button, $"{title}\n<size=60%>{note}</size>", true);
+    }
+
+    private static string HospitalNote(GameData data)
+    {
+        int finalChance = 0, downed = 0, recovering = 0;
+        foreach (Survivor specialist in data.specialistRoster)
         {
-            TotalScrap_Text.text = $"Scrap: {GameDataManager.Instance.gameData.totalScrap}";
+            if (specialist.status == SurvivorStatus.Recovering) recovering++;
+            else if (specialist.status == SurvivorStatus.Downed && specialist.isFinalChance) finalChance++;
+            else if (specialist.status == SurvivorStatus.Downed) downed++;
         }
-    }
-
-    // --- Button Handlers ---
-
-    private void OnRosterButtonClick()
-    {
-        SceneTransitionManager.Instance.OpenSanctuaryOverlay();
-    }
-
-    private void OnExitToMainMenu()
-    {
-        SceneTransitionManager.Instance.LoadMainMenu();
-    }
-
-    private void BuyFortifyAmmo()
-    {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseFortifyAmmo())
-        {
-            UpdateAllDisplays();
-        }
-    }
-
-    private void BuyFirstAidKit()
-    {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseFirstAidKit())
-        {
-            UpdateAllDisplays();
-        }
-    }
-
-    private void BuyScrapScavenging()
-    {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseScrapScavenging())
-        {
-            UpdateAllDisplays();
-        }
-    }
-
-    private void BuyCombatTraining()
-    {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseCombatTraining())
-        {
-            UpdateAllDisplays();
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= UpdateAllDisplays;
-
-        // Clean up listeners
-        if (RosterButton != null) RosterButton.onClick.RemoveAllListeners();
-        if (BackButton != null) BackButton.onClick.RemoveAllListeners();
-        if (BuyDamage_Button != null) BuyDamage_Button.onClick.RemoveAllListeners();
-        if (BuyFirstAidKit_Button != null) BuyFirstAidKit_Button.onClick.RemoveAllListeners();
-        if (BuyScrapValue_Button != null) BuyScrapValue_Button.onClick.RemoveAllListeners();
-        if (BuyStartingSurvivors_Button != null) BuyStartingSurvivors_Button.onClick.RemoveAllListeners();
+        if (finalChance > 0) return $"<color=#F87171><b>{finalChance} FINAL CHANCE</b></color>";
+        if (downed > 0) return $"<color=#FB923C><b>{downed} DOWNED</b></color>";
+        return recovering > 0 ? $"<color=#FACC15>{recovering} recovering</color>" : "Survival";
     }
 }

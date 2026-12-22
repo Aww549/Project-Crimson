@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7700b43c90249b842a39e2a68831c757, type: 3}
+  m_Name: SanctuaryConfig
+  m_EditorClassIdentifier: Assembly-CSharp::SanctuaryConfig
+  tierUnlockStages: 050000000f0000001e000000
+  fortifyAmmo:
+    baseCost: 50
+    costPerLevel: 25
+    levelCaps: 050000000a0000000f00000014000000
+  combatTraining:
+    baseCost: 50
+    costPerLevel: 25
+    levelCaps: 050000000a0000000f00000014000000
+  firstAidKit:
+    baseCost: 250
+    costPerLevel: 250
+    levelCaps: 02000000030000000400000005000000
+  scrapScavenging:
+    baseCost: 50
+    costPerLevel: 25
+    levelCaps: 050000000a0000000f00000014000000
+  squadSlots:
+  - cost: 300
+    requiredTier: 1
+  - cost: 800
+    requiredTier: 2

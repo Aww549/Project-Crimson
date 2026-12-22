@@ -4,86 +4,114 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Specialist roster, including Hospital Trauma Care. Lives in the SanctuaryOverlay scene,
-/// which is loaded additively on top of SurvivorCamp.
+/// The Campfire: the squad's slots, what the squad adds up to, and the whole roster.
+/// One of the building tabs in SanctuaryOverlayUI.
 /// </summary>
 public class SurvivorCampUI : MonoBehaviour
 {
-    [Header("Navigation")]
-    [SerializeField] private Button BackToUpgradesButton;
-
-    [Header("Roster")]
     [SerializeField] private Transform SurvivorRoster_Content;
     [SerializeField] private GameObject survivorListItemPrefab;
     [SerializeField] private GameObject emptyRosterMessage;
-    [SerializeField] private TextMeshProUGUI scrapText;
+    [Tooltip("Also warns when the roster is too full to start a run.")]
     [SerializeField] private TextMeshProUGUI rosterCountText;
-    [Tooltip("Shown while the roster is too full to start a run.")]
-    [SerializeField] private TextMeshProUGUI overCapText;
 
     private readonly List<SurvivorListItemUI> cards = new List<SurvivorListItemUI>();
+    private readonly Button[] slotButtons = new Button[RosterRules.MAX_SLOTS];
+    private SanctuaryOverlayUI overlay;
+    private TextMeshProUGUI modifiersText;
+    private TextMeshProUGUI riskText;
 
-    void Start()
+    /// <summary>Called once, while the panel is still inactive.</summary>
+    public void Build(MenuFactory factory, SanctuaryOverlayUI sanctuaryOverlay)
     {
-        BackToUpgradesButton.onClick.AddListener(OnClose);
-        BuildRoster();
-    }
+        overlay = sanctuaryOverlay;
 
-    private void OnClose()
-    {
-        BackToUpgradesButton.interactable = false;
-        SceneTransitionManager.Instance.CloseSanctuaryOverlay();
-    }
-
-    // Built once: the overlay is reloaded each time it opens. Dismissing removes single cards.
-    private void BuildRoster()
-    {
-        if (GameDataManager.Instance == null) return;
-
-        var roster = GameDataManager.Instance.gameData.specialistRoster;
-        foreach (var survivor in roster)
+        RectTransform slots = MenuFactory.TopStrip(transform, "Slots", 0f, 200f);
+        for (int i = 0; i < slotButtons.Length; i++)
         {
-            GameObject itemGO = Instantiate(survivorListItemPrefab, SurvivorRoster_Content);
-            var card = itemGO.GetComponent<SurvivorListItemUI>();
+            int slot = i;
+            slotButtons[i] = factory.Button(slots, "Slot " + (i + 1), new Vector2((i - 1) * 305f, 0f), new Vector2(290f, 180f), () => OnSlotTapped(slot));
+        }
+
+        RectTransform summary = MenuFactory.TopStrip(transform, "Summary", 205f, 120f);
+        modifiersText = factory.Label(summary, "Modifiers", new Vector2(0f, 28f), new Vector2(900f, 54f), 38f);
+        riskText = factory.Label(summary, "Risk", new Vector2(0f, -28f), new Vector2(900f, 54f), 38f);
+
+        // Built once: the overlay is reloaded each time it opens. Dismissing removes single cards.
+        foreach (Survivor survivor in GameDataManager.Instance.gameData.specialistRoster)
+        {
+            var card = Instantiate(survivorListItemPrefab, SurvivorRoster_Content).GetComponent<SurvivorListItemUI>();
             card.Setup(survivor, OnCardAction, OnDismiss);
             cards.Add(card);
         }
+    }
+
+    void OnEnable()
+    {
+        if (overlay == null) return;
+        GameDataManager.Instance.Saved += Refresh;
         Refresh();
+    }
+
+    void OnDisable()
+    {
+        if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= Refresh;
+    }
+
+    private void OnSlotTapped(int slot)
+    {
+        GameData data = GameDataManager.Instance.gameData;
+        if (slot >= RosterRules.SquadSlots(data))
+        {
+            overlay.Show(SanctuaryBuilding.Workshop);
+            return;
+        }
+
+        List<Survivor> deployed = RosterRules.GetDeployed(data);
+        if (slot >= deployed.Count) return;
+        RosterRules.Undeploy(data, deployed[slot]);
+        GameDataManager.Instance.SaveGame();
     }
 
     private void OnCardAction(Survivor survivor)
     {
+        if (survivor.status == SurvivorStatus.Downed)
+        {
+            overlay.Show(SanctuaryBuilding.Hospital);
+            return;
+        }
+
         GameData data = GameDataManager.Instance.gameData;
-        if (survivor.status == SurvivorStatus.Downed) RosterRules.Medevac(data, survivor);
-        else if (RosterRules.IsDeployed(data, survivor)) RosterRules.Undeploy(data, survivor);
+        if (RosterRules.IsDeployed(data, survivor)) RosterRules.Undeploy(data, survivor);
         else RosterRules.Deploy(data, survivor);
         GameDataManager.Instance.SaveGame();
-        Refresh();
     }
 
     private void OnDismiss(SurvivorListItemUI card)
     {
-        RosterRules.Dismiss(GameDataManager.Instance.gameData, card.Survivor);
-        GameDataManager.Instance.SaveGame();
         cards.Remove(card);
         Destroy(card.gameObject);
-        Refresh();
+        RosterRules.Dismiss(GameDataManager.Instance.gameData, card.Survivor);
+        GameDataManager.Instance.SaveGame();
     }
 
-    // One action can change several cards: deploying can replace someone, and a Medevac spends Scrap.
+    // Runs after every save. One action can change several cards, because deploying can replace someone.
     private void Refresh()
     {
         GameData data = GameDataManager.Instance.gameData;
+        ShowSlots(data);
+        modifiersText.text = SquadText.DescribeModifiers(data);
+        riskText.text = SquadText.DescribeRisk(data);
+
         int count = data.specialistRoster.Count;
-        scrapText.text = $"Scrap: {data.totalScrap}";
-        rosterCountText.text = $"Roster: {count}/{RosterRules.ROSTER_CAP}";
+        rosterCountText.text = RosterRules.IsOverCap(data)
+            ? $"<color=#F87171>ROSTER {count}/{RosterRules.ROSTER_CAP}: dismiss {count - RosterRules.ROSTER_CAP} to start a run</color>"
+            : $"ROSTER {count}/{RosterRules.ROSTER_CAP}";
         emptyRosterMessage.SetActive(count == 0);
-        overCapText.gameObject.SetActive(RosterRules.IsOverCap(data));
-        overCapText.text = $"Roster full: dismiss {count - RosterRules.ROSTER_CAP} to start a run";
-        foreach (SurvivorListItemUI card in cards) card.Refresh();
 
         // Ready, then Recovering, then Downed, each in the order they joined.
         int position = 0;
+        foreach (SurvivorListItemUI card in cards) card.Refresh();
         for (SurvivorStatus status = SurvivorStatus.Ready; status <= SurvivorStatus.Downed; status++)
         {
             foreach (SurvivorListItemUI card in cards)
@@ -93,8 +121,21 @@ public class SurvivorCampUI : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
+    private void ShowSlots(GameData data)
     {
-        if (BackToUpgradesButton != null) BackToUpgradesButton.onClick.RemoveListener(OnClose);
+        List<Survivor> deployed = RosterRules.GetDeployed(data);
+        int unlocked = RosterRules.SquadSlots(data);
+        for (int i = 0; i < slotButtons.Length; i++)
+        {
+            if (i < deployed.Count) MenuFactory.SetButton(slotButtons[i], DescribeSlot(deployed[i]), true);
+            else if (i < unlocked) MenuFactory.SetButton(slotButtons[i], "EMPTY SLOT", false);
+            else MenuFactory.SetButton(slotButtons[i], $"SLOT {i + 1} LOCKED\n<color=#67E8F9>GO TO WORKSHOP</color>", true);
+        }
+    }
+
+    private static string DescribeSlot(Survivor specialist)
+    {
+        string scarred = specialist.isScarred ? "<color=#F87171>SCARRED</color>\n" : "";
+        return $"<b>{specialist.survivorName}</b>\nT{specialist.tier} {specialist.archetypeName}\n{scarred}<size=75%>TAP TO REMOVE</size>";
     }
 }

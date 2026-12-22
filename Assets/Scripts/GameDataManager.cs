@@ -27,6 +27,7 @@ public class GameData
     public int bestEndlessKills;
 
     [Header("Sanctuary")]
+    [Tooltip("Unused, and kept only so the save format does not change. Use SanctuaryRules.Tier.")]
     public int sanctuaryTier = 1;
 
     [Header("Armory")]
@@ -59,10 +60,10 @@ public class GameDataManager : MonoBehaviour
     /// <summary>Raised after every save, so open screens can refresh.</summary>
     public event Action Saved;
 
-    private const int BASE_UPGRADE_COST = 50;
-    private const int COST_INCREASE_PER_LEVEL = 25;
-    private const int SHIELD_BASE_COST = 250;
-    public const int MAX_FIRST_AID_LEVEL = 5;
+    [Tooltip("Tiers, caps and prices. The default tuning is used if this is empty.")]
+    [SerializeField] private SanctuaryConfig sanctuaryConfig;
+
+    public SanctuaryConfig SanctuaryConfig => sanctuaryConfig;
 
     void Awake()
     {
@@ -127,48 +128,16 @@ public class GameDataManager : MonoBehaviour
         SaveGame();
     }
 
-    public int GetUpgradeCost(int currentLevel)
+    public bool TryBuyUpgrade(SanctuaryUpgrade upgrade)
     {
-        return BASE_UPGRADE_COST + ((currentLevel - 1) * COST_INCREASE_PER_LEVEL);
+        if (!SanctuaryRules.TryBuy(gameData, upgrade, sanctuaryConfig)) return false;
+        SaveGame();
+        return true;
     }
 
-    public int GetShieldUpgradeCost()
+    public bool TryBuySlot()
     {
-        if (gameData.firstAidKitLevel >= MAX_FIRST_AID_LEVEL) return 999999;
-        return SHIELD_BASE_COST * (gameData.firstAidKitLevel + 1);
-    }
-
-    /// <summary>Armory: raises starting bullet damage.</summary>
-    public bool TryPurchaseFortifyAmmo()
-    {
-        return TryPurchase(ref gameData.fortifyAmmoLevel, GetUpgradeCost(gameData.fortifyAmmoLevel));
-    }
-
-    /// <summary>Armory: raises starting squad size, which sets the baseline fire rate.</summary>
-    public bool TryPurchaseCombatTraining()
-    {
-        return TryPurchase(ref gameData.combatTrainingLevel, GetUpgradeCost(gameData.combatTrainingLevel));
-    }
-
-    /// <summary>Workshop: raises the value of Scrap pickups.</summary>
-    public bool TryPurchaseScrapScavenging()
-    {
-        return TryPurchase(ref gameData.scrapScavengingLevel, GetUpgradeCost(gameData.scrapScavengingLevel));
-    }
-
-    /// <summary>Hospital: level 1 grants the starting shield, later levels raise squad HP.</summary>
-    public bool TryPurchaseFirstAidKit()
-    {
-        if (gameData.firstAidKitLevel >= MAX_FIRST_AID_LEVEL) return false;
-        return TryPurchase(ref gameData.firstAidKitLevel, GetShieldUpgradeCost());
-    }
-
-    private bool TryPurchase(ref int level, int cost)
-    {
-        if (gameData.totalScrap < cost) return false;
-
-        gameData.totalScrap -= cost;
-        level++;
+        if (!SanctuaryRules.TryBuySlot(gameData, sanctuaryConfig)) return false;
         SaveGame();
         return true;
     }

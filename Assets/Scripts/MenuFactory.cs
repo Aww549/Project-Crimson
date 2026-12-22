@@ -3,11 +3,14 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-/// <summary>Builds main menu elements in the shared style. Positions are measured from the parent's center.</summary>
+/// <summary>Builds main menu and Sanctuary elements in the shared style. Positions are measured from the parent's center.</summary>
 public class MenuFactory
 {
     public static readonly Color TEXT_COLOR = new Color32(226, 232, 240, 255);
+    public static readonly Color DISABLED_COLOR = new Color(0.45f, 0.47f, 0.52f);
     private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 245);
+
+    private const float BUTTON_PADDING = 16f;
 
     private readonly GameObject buttonPrefab;
     private readonly TMP_FontAsset titleFont;
@@ -25,6 +28,25 @@ public class MenuFactory
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
+        return rect;
+    }
+
+    /// <summary>A full-width strip a set distance below the parent's top edge, so it stays put on tall screens.</summary>
+    public static RectTransform TopStrip(Transform parent, string name, float offset, float height)
+    {
+        RectTransform rect = FullScreen(parent, name);
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.offsetMin = new Vector2(0f, -offset - height);
+        rect.offsetMax = new Vector2(0f, -offset);
+        return rect;
+    }
+
+    /// <summary>A full-width strip along the parent's bottom edge.</summary>
+    public static RectTransform BottomStrip(Transform parent, string name, float height)
+    {
+        RectTransform rect = FullScreen(parent, name);
+        rect.anchorMax = new Vector2(1f, 0f);
+        rect.offsetMax = new Vector2(0f, height);
         return rect;
     }
 
@@ -58,11 +80,29 @@ public class MenuFactory
         return label;
     }
 
+    public TextMeshProUGUI LeftLabel(Transform parent, string name, Vector2 position, Vector2 size, float fontSize)
+    {
+        TextMeshProUGUI label = Label(parent, name, position, size, fontSize);
+        label.alignment = TextAlignmentOptions.Left;
+        return label;
+    }
+
+    /// <summary>Changes a button's text, and greys it out when it cannot be used.</summary>
+    public static void SetButton(Button button, string text, bool isAvailable)
+    {
+        var label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+        label.text = text;
+        label.color = isAvailable ? TEXT_COLOR : DISABLED_COLOR;
+        button.interactable = isAvailable;
+    }
+
     public Button Button(Transform parent, string text, Vector2 position, Vector2 size, UnityAction onClick)
     {
         GameObject instance = Object.Instantiate(buttonPrefab, parent);
         instance.name = text + " Button";
-        instance.GetComponentInChildren<TextMeshProUGUI>().text = text;
+        var label = instance.GetComponentInChildren<TextMeshProUGUI>(true);
+        label.text = text;
+        label.margin = new Vector4(BUTTON_PADDING, 0f, BUTTON_PADDING, 0f);
         Place((RectTransform)instance.transform, parent, position, size);
 
         var button = instance.GetComponent<Button>();

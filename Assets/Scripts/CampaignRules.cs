@@ -1,3 +1,5 @@
+using UnityEngine;
+
 /// <summary>
 /// Every rule about campaign progress. Changes data only; the caller saves.
 /// GameData.currentStage is the first uncleared stage, so everything below it is cleared.
@@ -15,7 +17,8 @@ public static class CampaignRules
     {
 #if UNITY_EDITOR
         // Set from the debug menu. The save keeps the real progress.
-        if (UnityEditor.EditorPrefs.GetBool(UNLOCK_ALL_KEY, false)) return number > 0;
+        // Headless runs share these preferences, so they ignore it.
+        if (!Application.isBatchMode && UnityEditor.EditorPrefs.GetBool(UNLOCK_ALL_KEY, false)) return number > 0;
 #endif
         return number > 0 && number <= data.currentStage;
     }

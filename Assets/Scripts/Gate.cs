@@ -131,7 +131,7 @@ public class Gate : MonoBehaviour
     private static float ScavengingMultiplier()
     {
         if (GameDataManager.Instance == null) return 1f;
-        return 1f + (GameDataManager.Instance.gameData.scrapScavengingLevel - 1) * 0.1f;
+        return SanctuaryRules.VaultMultiplier(GameDataManager.Instance.gameData.scrapScavengingLevel);
     }
 
     private void Claim()

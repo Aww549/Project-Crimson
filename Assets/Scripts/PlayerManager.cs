@@ -28,8 +28,6 @@ public class PlayerManager : MonoBehaviour
     [SerializeField] private HitFlash hitFlash;
 
     private const int MAX_SHIELDS = 1;
-    private const float DAMAGE_PER_FORTIFY_LEVEL = 2f;
-    private const int HEALTH_PER_FIRST_AID_LEVEL = 20;
     private const float HURT_FLASH_DURATION = 0.15f;
     private static readonly Color HURT_COLOR = new Color(1f, 0.15f, 0.1f);
 
@@ -57,12 +55,10 @@ public class PlayerManager : MonoBehaviour
         if (GameDataManager.Instance != null)
         {
             GameData data = GameDataManager.Instance.gameData;
-            survivorCount = data.combatTrainingLevel;
-            bulletDamage += (data.fortifyAmmoLevel - 1) * DAMAGE_PER_FORTIFY_LEVEL;
-
-            // First Aid level 1 is the starting shield. Every level after that is extra health.
-            shieldCount = Mathf.Min(data.firstAidKitLevel, MAX_SHIELDS);
-            maxHealth += Mathf.Max(0, data.firstAidKitLevel - 1) * HEALTH_PER_FIRST_AID_LEVEL;
+            survivorCount = SanctuaryRules.StartingRiflemen(data.combatTrainingLevel);
+            bulletDamage += SanctuaryRules.BonusDamage(data.fortifyAmmoLevel);
+            shieldCount = SanctuaryRules.HasStartingShield(data.firstAidKitLevel) ? MAX_SHIELDS : 0;
+            maxHealth += SanctuaryRules.BonusHealth(data.firstAidKitLevel);
             CurrentHealth = maxHealth;
         }
 

@@ -12,8 +12,7 @@ public class ScrapPickup : MonoBehaviour
 
             if (GameDataManager.Instance != null)
             {
-                // *** FIX: Accessing data through the 'gameData' object ***
-                finalScrapValue += (GameDataManager.Instance.gameData.scrapScavengingLevel - 1);
+                finalScrapValue += SanctuaryRules.PickupBonus(GameDataManager.Instance.gameData.scrapScavengingLevel);
             }
 
             player.AddScrap(finalScrapValue);

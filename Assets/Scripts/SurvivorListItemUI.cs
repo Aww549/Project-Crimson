@@ -74,12 +74,20 @@ public class SurvivorListItemUI : MonoBehaviour
                 ShowAction("READY IN\n1 RUN", REMOVE_COLOR, false);
                 break;
             case SurvivorStatus.Downed:
-                ShowAction($"MEDEVAC\n{RosterRules.MedevacCost(survivor)} SCRAP", MEDEVAC_COLOR, RosterRules.CanMedevac(data, survivor));
+                ShowAction("TREAT IN\nHOSPITAL", MEDEVAC_COLOR, true);
                 break;
             default:
-                ShowAction(isDeployed ? "REMOVE" : "DEPLOY", isDeployed ? REMOVE_COLOR : DEPLOY_COLOR, true);
+                if (isDeployed) ShowAction("REMOVE", REMOVE_COLOR, true);
+                else ShowAction(DeployText(data), DEPLOY_COLOR, true);
                 break;
         }
+    }
+
+    // Names whoever would be sent back, so a swap is never a surprise.
+    private string DeployText(GameData data)
+    {
+        Survivor replaced = RosterRules.WouldReplace(data, survivor);
+        return replaced == null ? "DEPLOY" : $"SWAP FOR\n{replaced.survivorName.ToUpperInvariant()}";
     }
 
     private void OnDismissTapped()

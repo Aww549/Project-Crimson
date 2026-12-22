@@ -18,6 +18,8 @@ public struct RunResult
     public int stageNumber;
     public bool isReplay;
     public bool unlockedNextStage;
+    /// <summary>The Sanctuary Tier this run unlocked, or 0.</summary>
+    public int unlockedTier;
     public RosterOutcome roster;
     public int Total => collectedScrap + killScrap + stageReward;
 }
@@ -153,6 +155,7 @@ public class RunManager : MonoBehaviour
         }
 
         GameData data = manager.gameData;
+        int tierBefore = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
         RosterOutcome outcome = RosterRules.ResolveRun(data, result.victory, pendingRescue);
         data.survivorPityChance = outcome.rescued != null ? 0f : data.survivorPityChance + PITY_INCREASE;
         data.totalScrap += result.Total;
@@ -160,6 +163,8 @@ public class RunManager : MonoBehaviour
         if (result.isEndless) result.records = EndlessRules.RecordBests(data, result.distanceMeters, result.seconds, result.kills);
         result.roster = outcome;
         result.unlockedNextStage = result.victory && StageNumber > 0 && CampaignRules.RecordClear(data, campaign, StageNumber);
+        int tier = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
+        if (tier > tierBefore) result.unlockedTier = tier;
         manager.SaveGame();
     }
 }

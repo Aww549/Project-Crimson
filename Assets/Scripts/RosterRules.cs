@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>What a finished run did to the roster.</summary>
 public class RosterOutcome
@@ -31,7 +32,8 @@ public static class RosterRules
     {
 #if UNITY_EDITOR
         // Set from the debug menu. Kept out of the save, so testing never unlocks slots for real.
-        int slotOverride = UnityEditor.EditorPrefs.GetInt(SLOT_OVERRIDE_KEY, 0);
+        // Headless runs share these preferences, so they ignore it.
+        int slotOverride = Application.isBatchMode ? 0 : UnityEditor.EditorPrefs.GetInt(SLOT_OVERRIDE_KEY, 0);
         if (slotOverride > 0) return slotOverride;
 #endif
         return data.squadSlots;
@@ -50,10 +52,19 @@ public static class RosterRules
     {
         if (specialist.status != SurvivorStatus.Ready || IsDeployed(data, specialist)) return false;
 
-        data.deployedIds.RemoveAll(id => Find(data, id)?.archetypeName == specialist.archetypeName);
-        while (data.deployedIds.Count >= SquadSlots(data)) data.deployedIds.RemoveAt(0);
+        Survivor replaced = WouldReplace(data, specialist);
+        if (replaced != null) Undeploy(data, replaced);
         data.deployedIds.Add(specialist.survivorId);
         return true;
+    }
+
+    /// <summary>Who Deploy would send back to make room, or null if nobody has to leave.</summary>
+    public static Survivor WouldReplace(GameData data, Survivor specialist)
+    {
+        List<Survivor> deployed = GetDeployed(data);
+        Survivor sameClass = deployed.Find(other => other.archetypeName == specialist.archetypeName);
+        if (sameClass != null) return sameClass;
+        return deployed.Count >= SquadSlots(data) ? deployed[0] : null;
     }
 
     public static void Undeploy(GameData data, Survivor specialist)
