@@ -1,0 +1,118 @@
+# The Last Mile — Phased Development Roadmap (v4.0)
+
+## 1. Execution Principles & AI Workflow Guardrails
+
+This roadmap defines the build order for both you and **Claude Code**. Rather than prescribing exact script edits, Claude Code should scan the existing repository first, map existing systems to these milestones, and work strictly **one phase at a time**.
+
+* **Preserve What Works:** Keep the existing Bootstrapper initialization flow, persistent data/manager lifecycle, additive camp-to-overlay UI scene split, and procedural Main Menu intact rather than rewriting working infrastructure.
+* **Greybox Until Fun:** Do not import, model, or rig final 3D art during Phases 0–4. Use color-coded primitives (cylinders, capsules, cubes) and clear UI text until the game is genuinely fun to replay.
+* **Portrait-First Framing:** Configure primary camera framing, lane width, and HUD layout for **9:16 Portrait (mobile)** first, with clean keyboard bindings (`A`/`D` or Arrows + ability hotkey) so desktop playtesting stays effortless.
+* **Hard Playtest Gates:** Never advance to the next phase until the current phase passes its **Exit Gate** in actual playtesting.
+
+---
+
+## 2. Roadmap Overview
+
+| Phase | Milestone Focus | Primary Deliverable | Exit Gate |
+| :--- | :--- | :--- | :--- |
+| **Phase 0** | Audit & Cleanup | Legacy mission systems removed; Portrait framing & clean baseline | Project boots cleanly with zero console errors |
+| **Phase 1** | 2-Lane Combat Core | Shootable feedback gates, 3 zombie archetypes, swarm convergence, stage timer | **Cylinder Test:** 60s greybox stage feels snappy & tense |
+| **Phase 2** | Specialists & Bosses | Sniper/Engineer/Grenadier + Traits, rescues, modular Boss (Stages 1–15) | Locations 1 & 2 playable with staggered boss & biome transition |
+| **Phase 3** | Sanctuary & Permadeath | 3-building Sanctuary tabs, Squad Loadout, Hospital Recovery & `Scarred` rule | Complete closed loop: Raid → Scrap/Rescue → Upgrade → Raid |
+| **Phase 4** | Juice, Audio & Balance | Existing SFX/music integrated, combat feedback, 30-stage curve & economy tuning | Playtesters want to hit "Next Stage" without 3D art |
+| **Phase 5** | Art, Endgame & Release | Grounded Stylized 3D assets (3 biomes, 4 camp tiers), Hard Mode, live Ad SDK | Release-candidate mobile (and optional PC) build |
+
+---
+
+## Phase 0: Codebase Audit & Architecture Reset
+
+**Objective:** Clear out retired legacy systems so new development builds on a clean, bug-free foundation without dead code or conflicting data models.
+
+* **Full Repository Scan:** Audit all scenes, prefabs, data models, and initialization scripts; remove any duplicate/unused initializer leftovers.
+* **Retire Legacy Meta-Systems:** Strip out off-screen mission timers, mission-completion RNG rolls, mission-board UI flows, and the secondary "Materials" currency.
+* **Unify Persistence:** Refactor the persistent save/data schema around **Scrap**, **Campaign Stage/Location progress**, **Sanctuary Tier & Building Upgrade Levels** (Armory, Hospital, Workshop), and the **Specialist Roster** (including `Ready`, `Recovering`, `Downed`, and `Scarred` states).
+* **Viewport & Input Baseline:** Establish Portrait (9:16) camera framing so the 2 lanes fill the horizontal play space cleanly without excessive empty road shoulder, ensuring responsive swipe/tap and keyboard lane-snapping.
+
+**Exit Gate:** The game boots cleanly from initialization to Main Menu → Sanctuary → Highway → Sanctuary with zero broken references or legacy mission warnings.
+
+---
+
+## Phase 1: The Greybox Combat Core
+
+**Objective:** Make a single 60-second highway run feel tight, readable, and rewarding with primitive shapes before layering meta-systems on top.
+
+* **Stage-Driven Spawning:** Fix the legacy wave probability bug and shift spawning from pure endless looping to modular **Stage Data** definitions (finite wave sequences, Breather Waves, stage duration, and Scrap rewards), while keeping Endless ("Scavenge Run") as a secondary mode.
+* **Late-Lane Swarm Convergence:** Replace abstract off-screen leak damage with a close-range convergence threshold—any zombie in either lane that reaches the front line breaks lane and lunges directly into the player's squad.
+* **Distinct Primitive Enemies:** Establish clear silhouette, scale, color, and stat separation for **Normal (Shambler)**, **Fast Runner**, and **Heavy Tank** archetypes so left-vs-right DPS triage is readable at a glance.
+* **Shoot-to-Break Gates with Live Feedback:**
+  * Add world-space hit/value counters and hit-flash/color feedback on every bullet impact so shooting gates feels tactile.
+  * Implement all three gate categories: **Power Escalation** (`+Squad Riflemen`, `+Burst Damage`), **Gold Scrap Vault** (scales Scrap payout with damage dealt before passing), and **Tactical Utility** (Shield Refresh, temporary Overdrive/Piercing, or Ability Cooldown Reset).
+* **HUD Clarity:** Display Stage Progress / Countdown, Squad/HP state, and live Scrap counter cleanly within Portrait safe areas.
+
+**Exit Gate (The Cylinder Test):** Playing a 60-second greybox stage creates genuine split-second tension between shooting a Gold Scrap Vault, flipping a Power Gate, and snapping lanes to stop a Runner or Heavy.
+
+---
+
+## Phase 2: Specialists, Combat Traits & Modular Bosses
+
+**Objective:** Add the tactical depth and climactic pacing that turn a prototype runner into a complete game, proving out the staggered Location curve.
+
+* **Active Specialist Deployment:** Render equipped Specialists visually within the player's squad formation using distinct greybox shapes/colors so their contributions are immediately legible on the road.
+* **Three Specialist Classes:**
+  * **Sniper (Passive):** Targets the highest-HP enemy or pierces deep single-file stacks.
+  * **Engineer (Passive):** Fires across into the opposite lane to relieve cross-lane pressure.
+  * **Grenadier (Manual Active Skill):** Wire a single, responsive on-screen ability button (with cooldown visual + PC hotkey) that blasts a lane swarm, cracks stubborn gates, or damages bosses.
+* **Tiered Rolling & Live Combat Traits:** Implement Tier 1–3 Specialist generation with live highway modifiers (**Pack Rat**, **Optimist**, **Clumsy**, **Loud**) affecting Scrap drops, ability cooldowns, firing cadence, and wave density.
+* **Mid-Run Extraction:** Place stranded Specialists in risky lanes behind tough waves; clearing the threat banks them for extraction upon stage completion.
+* **Modular 2-Lane Boss Controller:** Build one reusable boss framework cycling through three states:
+  1. *Add Phase* (spawning lane pressure while shifting lanes)
+  2. *Telegraphed Lane Attack* (clear red lane warning indicator before impact)
+  3. *Vulnerable Window* (exposed DPS opportunity)
+* **Vertical Slice Campaign (Locations 1 & 2):** Author **Location 1: Outskirts** (Stages 1–5, ~60s each, Boss at Stage 5) and **Location 2: Industrial Corridor** (Stages 6–15, ~75s each, Bosses at Stages 10 & 15) to test the staggered `5 → 10` progression curve and biome swap, alongside the optional **Endless Scavenge Run** toggle.
+
+**Exit Gate:** You can play through Stages 1–15 in greybox, rescue Specialists, trigger Grenadier blasts, watch Sniper/Engineer solve real lane problems, and defeat the telegraphed bosses at Stages 5, 10, and 15.
+
+---
+
+## Phase 3: Sanctuary Hub, Building Tabs & Permadeath (`Scarred`)
+
+**Objective:** Close the full Sanctuary ↔ Highway loop using the existing additive UI architecture.
+
+* **Main Sanctuary Screen & Squad Loadout:** Place the active **Squad Loadout** slots directly on the main Sanctuary screen next to *Start Run* for zero-friction deployment, backed by the repurposed additive roster overlay.
+* **Three Themed Building Mini-Tabs (Scrap Only):**
+  * **Armory:** Permanent **Fortify Ammo** (damage floor) and **Combat Training** (baseline fire rate).
+  * **Hospital:** Permanent **First Aid Kit** (starting HP/shield capacity), **Rescue Stabilization**, and **Trauma Care**.
+  * **Workshop:** Permanent **Scrap Scavenging** (payout multiplier) and **Squad Slot Unlocks** (`1 → 2 → 3` active slots).
+* **Milestone-Driven Upgrade Caps:** Tie Sanctuary Tier unlocks (and upgrade-cap raises across all three buildings) to clearing Location Bosses (Stage 5 → Tier 2, Stage 15 → Tier 3, Stage 30 → Tier 4).
+* **Run-Based Rescue Stabilization:** Newly extracted Specialists enter Hospital recovery and automatically become `Ready` after **1 completed run** (zero real-time timers).
+* **One-Time Medevac (`Scarred`) Loop:**
+  * Failing a raid downs equipped Specialists and moves them to Hospital Trauma Care.
+  * Offer a **One-Time Medevac** (Scrap cost or optional Rewarded Ad) that restores a Specialist permanently tagged **`Scarred`**.
+  * Going down a second time while **`Scarred`** permanently removes the Specialist from the roster with a clear, weighty post-run summary.
+* **Monetization Interface Stubs:** Implement clean, toggleable mock hooks for the three opt-in Rewarded Ad placements (**2x Post-Run Scrap**, **1x Mid-Run Second Wind Revive**, **Hospital Emergency Medevac**) so the UX flow is fully testable without an ad SDK.
+
+**Exit Gate:** Full end-to-end persistence works across restarts; clearing Stage 5 unlocks Sanctuary Tier 2 and raises upgrade caps; upgrading Sanctuary visibly shifts your combat floor against bosses; losing a run triggers the `Scarred` Medevac decision cleanly.
+
+---
+
+## Phase 4: Game Feel ("Juice"), Audio & Full Campaign Balance
+
+**Objective:** Elevate the greybox build so it *feels* like a commercial game and complete the full 30-stage v1.0 campaign curve before spending time or budget on 3D art.
+
+* **Audio Integration:** Wire your existing music tracks and SFX—escalating gunfire intensity, metallic gate hits and breaks, zombie impacts, Grenadier explosions, rescue chimes, boss telegraph alarms, and crisp UI clicks/transitions.
+* **Combat Juice:** Add muzzle flashes, bullet tracers, brief hit-stop/impact recoil on Heavies and Bosses, subtle camera shake on explosions and damage taken, floating damage/Scrap pop-ups, and smooth lane-snap lean animations.
+* **UI Polish:** Add smooth panel transitions, clear status badges for `Scarred` and Tier 3 Specialists, and concise 1–2 line radio-dispatch flavor text when entering new locations or unlocking bosses.
+* **Complete 30-Stage Curve & Balance Pass:** Author **Location 3: Quarantine Zone** (Stages 16–30, ~90s each, Bosses at Stages 20, 25, and 30) and tune Scrap drop rates, Scrap Vault payouts, facility upgrade curves, and boss HP so the 30-stage launch campaign delivers a tight **3 to 5 hours** of active mobile play without tedious grind walls.
+
+**Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
+
+---
+
+## Phase 5: Grounded Stylized Visuals, Endgame & Release Prep
+
+**Objective:** Replace placeholders with cohesive visuals, wire zero-art replayability, and ship.
+
+* **Grounded Stylized 3D Asset Pass:** Swap primitive cylinders and blocks for cohesive low-poly/tactical models (lead survivor, riflemen, distinct Specialist silhouettes, zombie variants, armored gates, bosses, and **3 distinct highway biome environments**) plus brief supply-vehicle intro/outro framing.
+* **Evolving Sanctuary Diorama (4 Visual Tiers):** Build the single-screen 3D Sanctuary backdrop with **4 cohesive visual states** (Starting Ruins → Tier 2 Outpost → Tier 3 Fortified Camp → Tier 4 Stronghold) that evolve as you clear Locations, with tapping the 3D Armory, Hospital, and Workshop opening their respective mini-tabs.
+* **Zero-Art Replayability:** Unlock **Hard / Nightmare Mode** across Locations 1–3 upon clearing Stage 30 (higher scaling + boosted Tier 3 Specialist drop rates) alongside Endless Scavenge Mode.
+* **Live SDK & Store Readiness:** Replace Rewarded Ad stubs with a live mobile ad SDK, profile frame rate and battery/memory usage on target mobile devices, verify Portrait safe areas across aspect ratios, and package builds for mobile testing (plus optional PC build).

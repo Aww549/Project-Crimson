@@ -1,0 +1,168 @@
+# The Last Mile — Master Game Design Document (v4.0)
+
+## 1. Executive Overview & Product Identity
+
+**Title:** *The Last Mile* (formerly *Dead Ahead: Zombie Runner*)  
+**Genre:** 2-Lane Tactical Gate-Runner with Roguelite Squad Permadeath & Evolving Camp Progression  
+**Target Platform:** Mobile-first (Portrait 9:16 primary framing; one-thumb lane control + single active skill button), with seamless PC/desktop support (keyboard lane switching + ability hotkey).  
+**Development Philosophy:** Greybox-first. All lane combat, gate responsiveness, specialist synergies, boss telegraphs, and camp progression must feel compelling using primitive geometry before replacing placeholders with final 3D models.
+
+### Core Pitch
+*The Last Mile* delivers the fast, satisfying 2-lane shoot-the-gate experience players expect from viral mobile runner ads—without bait-and-switching into a slow 4X base-builder or locking progression behind real-time wait walls. Instead of stapling an unrelated idle management game onto a shallow runner, all strategic depth lives directly on the highway: rapid left-vs-right DPS triage, shoot-to-break power and greed gates, deployable combat Specialists with roguelike permadeath stakes, and a staggered multi-location campaign capped by telegraphed boss fights.
+
+---
+
+## 2. World, Premise & Aesthetic Direction
+
+### Setting & Narrative Premise
+**Sanctuary** is a battered, stationary survivor stronghold clinging to survival in an overrun world. Players lead outward supply raids from Sanctuary into surrounding infected territories—pushing through *the last mile* of hostile highways to haul back Scrap, eliminate escalating infected threats, and extract stranded Specialists.
+
+A supply vehicle frames the start and end of raids as brief thematic context, while clearing regional bosses visibly strengthens Sanctuary back home—transforming makeshift ruins into a fortified stronghold as expeditions push deeper into new territory.
+
+### Visual Direction: Grounded Stylized
+The game pairs a serious survival atmosphere with instant arcade readability on small mobile screens:
+* **World & Characters (Grounded):** Muted, weathered environments (cracked asphalt, rusted barricades, shifting regional lighting palettes) and believable tactical silhouettes rather than cartoonish hyper-casual props.
+* **Combat Feedback (High-Contrast Stylized):** Bright muzzle flashes, punchy hit-stop and screen shake, color-coded shootable gates with bold live hit/value counters, distinct enemy silhouettes, and unmistakable red lane warnings during boss attacks.
+* **Audio:** Existing music and sound effect assets anchor tactile feedback—ramping gunfire intensity as squad fire rate scales, crisp metallic hits on gates, and clear audio cues for rescues, ability readiness, and boss telegraphs.
+
+---
+
+## 3. The Unified Core Gameplay Loop
+
+The entire game operates as a single closed loop using **one progression currency (Scrap)** and zero off-screen mission timers:
+
+1. **Prep at Sanctuary:** Spend Scrap inside themed building mini-tabs on permanent baseline upgrades, manage recovering or downed Specialists at the Hospital, and slot active Specialists into available Squad Slots right next to *Start Run*.
+2. **Raid the Highway:** Run a 60–90 second 2-lane supply raid—juggling left-vs-right DPS, breaking gates for mid-run scaling and Scrap, triggering Specialist abilities, rescuing stranded survivors, and surviving boss encounters.
+3. **Extract or Medevac:**
+   * *Victory:* Return to Sanctuary with earned Scrap and any rescued Specialists (who stabilize at the Hospital and become deployable after **1 completed run**).
+   * *Defeat:* Keep collected Scrap, but equipped Specialists go down and enter Hospital Trauma Care under the **One-Time Medevac (`Scarred`)** rule.
+4. **Evolve & Advance:** Upgrading Sanctuary raises your permanent combat floor, while clearing Location Bosses visually evolves Sanctuary, unlocks higher upgrade caps, and opens the next highway biome.
+
+---
+
+## 4. Core Highway Mechanics (2-Lane Tactical Combat)
+
+### 2-Lane Spatial Design & Controls
+* **50/50 Lane Split:** The road is divided cleanly into Left and Right lanes, optimized for immediate split-second readability in Portrait (9:16) orientation.
+* **Snap Movement:** Crisp Left/Right lane switching (swipe or tap sides on mobile; `A`/`D` or Arrow keys on PC).
+* **Autonomous Forward Fire:** The player's lead defender and accompanying riflemen automatically fire straight down their current lane. Adding mid-run riflemen visually expands the firing line behind the leader to communicate escalating fire rate.
+
+### Late-Lane Swarm Convergence (Damage Rule)
+Players must actively manage **both** lanes rather than camping one side. Once any surviving zombie in *either* lane crosses a close-range threshold near the bottom of the screen, it breaks out of its lane and lunges directly toward the player's squad to attack. This makes missed enemies visually intuitive in any location while preserving tight 2-lane triage pressure.
+
+### Enemy Archetypes & Pacing
+Waves escalate dynamically across each stage and include brief **Breather Waves** to maintain rhythm and fairness. Distinct archetypes force constant target-priority decisions:
+* **Normal (Shambler):** Baseline horde threat that creates stack depth in a lane.
+* **Fast Runner:** High-speed sprinter that punishes autopilot and forces urgent lane snaps.
+* **Heavy Tank:** High-HP anchor that absorbs sustained gunfire and body-blocks shots meant for threats behind it.
+* **Future Expansion Threats:** Regional hazards such as a **Spitter** (lane/screen hazard) introduced in later locations.
+
+### Shoot-to-Break Gates (Run Ceiling & Risk/Reward)
+Permanent Sanctuary upgrades set your **starting floor**; mid-run gates control your **temporary power ceiling** and reset after every stage. Gates must be shot to break and display live visual feedback (hit counters / color shifts) on every bullet impact:
+* **Power Escalation Gates (Blue / Green):** Temporary run-only boosts (`+Squad Riflemen / Fire Rate` and `+Burst Damage`) that ramp the player from a lone defender at stage start into a dense wall of gunfire by the final wave.
+* **Scrap Vault Gates (Gold):** High-HP armored supply gates that spill out increasing amounts of Scrap the more bullets are poured into them before they pass. Creates a core greed-vs-survival dilemma: *invest bullets into the Vault for camp progression, or snap over to stop an incoming Runner/Heavy?*
+* **Tactical Utility Gates (Cyan / Orange):** Run-only situational spikes that cannot be permanently maxed at camp, such as an Emergency Shield Refresh, brief Overdrive/Piercing Ammo, or an Instant Specialist Cooldown Reset.
+
+### Mid-Run Survivor Rescues
+Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or tough waves. Clearing the threat extracts them to Sanctuary at the end of the raid, turning risky lane plays into high-value roster progression.
+
+---
+
+## 5. Staggered Campaign Structure & Boss Encounters
+
+### Staggered Location Pacing (30-Stage v1.0 Launch Campaign)
+To deliver an immediate Session 1 hook without bloating 3D environment scope, **Boss Fights occur on a fixed 5-stage rhythm**, while **Location swaps and Sanctuary visual evolutions stagger outward** (`5 → 10 → 15` stages). Stage durations also scale gently as difficulty climbs, creating a realistic **3 to 5 hours of active mobile playtime** once retries, Scrap farming, and boss prep are factored in.
+
+| Location (Biome) | Stage Range | Length | Target Stage Duration | Boss Stages | Milestone Reward on Clear |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Outskirts** *(Onboarding)* | Stages 1–5 | 5 stages | ~60 sec | Stage 5 | **Sanctuary Tier 2** + Unlock Tier 2 upgrade caps |
+| **2. Industrial Corridor** | Stages 6–15 | 10 stages | ~75 sec | Stages 10 & 15 | **Sanctuary Tier 3** + Unlock Tier 3 upgrade caps |
+| **3. Quarantine Zone** | Stages 16–30 | 15 stages | ~90 sec | Stages 20, 25 & 30 | **Sanctuary Tier 4 (Stronghold)** + Unlock Tier 4 caps + Hard Mode |
+| **4+. Deep Zone** *(Post-Launch)* | Stages 31–50 | 20 stages | ~90 sec | Every 5 stages | Future expansion content |
+
+### Modular 2-Lane Boss Encounters
+Bosses hold the far end of the road, reposition between lanes, and cycle through three readable states:
+1. **Add Phase:** Spawns supporting zombies down the lanes while shifting position.
+2. **Telegraphed Attack:** Highlights a targeted lane with a clear red warning indicator before unleashing a heavy strike or hazard, forcing the player to dodge into the safe lane.
+3. **Vulnerable Window:** Pauses briefly to allow focused DPS dumps and Grenadier bursts.
+
+### Replayability & Endgame (Zero Extra Art)
+* **Endless Mode ("Scavenge Run"):** Secondary optional mode for pure survival leaderboards, relaxed Scrap farming, and Specialist hunting outside the main campaign.
+* **Hard / Nightmare Mode:** Unlocks across Locations 1–3 upon clearing Stage 30, doubling campaign length with tougher scaling and higher Tier 3 Specialist drop rates.
+
+---
+
+## 6. Active Squad Specialists & Combat Traits
+
+Rescued survivors are **active combat Specialists** who deploy physically alongside the player's squad on the highway—completely replacing off-screen menu timers.
+
+### Specialist Classes
+Each class solves a specific 2-lane spatial problem with zero role overlap:
+
+| Class | Control Type | Highway Role & Tactical Value |
+| :--- | :--- | :--- |
+| **Sniper** | Passive | Prioritizes the highest-HP enemy or fires piercing shots down-lane—eliminating Heavy Tanks and cutting through deep single-file zombie stacks. |
+| **Engineer** | Passive | Provides cross-lane cover by targeting threats in the *opposite* lane (or deploying brief cross-lane fire)—buying critical seconds while the player focuses on a boss, tank, or Scrap Vault. |
+| **Grenadier** | Manual Active Button | Triggered on demand via a single corner button (or PC hotkey) on a cooldown timer—wipes dense lane swarms, cracks stubborn gates before impact, or punishes exposed bosses. |
+
+### Tiers (Tier 1 – Tier 3)
+Rescued Specialists roll a **Class**, a **Tier (1–3)**, and a set of **Combat Traits**:
+* **Tier 1:** Baseline class output; rolls a mix of minor positive perks and flaws.
+* **Tier 2:** Improved class output; stronger perks with fewer or no flaws.
+* **Tier 3:** Peak class output; guaranteed high-tier positive traits with zero flaws, making them prized extraction targets.
+
+### Live Highway Combat Traits
+Legacy survivor traits are repurposed into live highway modifiers so every Specialist drop feels distinct:
+* **Pack Rat (Tier 1–3):** Multiplies Scrap earned from enemy kills and Scrap Vault Gates while this Specialist is deployed.
+* **Optimist (Tier 1–2):** Boosts squad morale, reducing Specialist ability cooldowns (faster Grenadier recharge and Engineer cross-lane cadence).
+* **Clumsy (Lower-Tier Flaw):** Slightly reduces firing cadence or slows ability recharge.
+* **Loud (Lower-Tier Flaw):** Attracts denser zombie waves during the raid—creating natural high-risk/high-reward synergy if paired with *Pack Rat* (tougher lanes, bigger Scrap payout).
+
+---
+
+## 7. Sanctuary Hub, Building Tabs & Permadeath
+
+### Single-Screen Evolving Hub
+Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. The hub is organized into **three themed building mini-tabs** (which later map 1:1 to tapping physical 3D structures in the camp diorama), while the player's active **Squad Loadout** sits directly on the main screen next to *Start Run*.
+
+### The Three Sanctuary Buildings
+* **Armory (Firepower):**
+  * *Fortify Ammo:* Permanently raises starting bullet damage floor.
+  * *Combat Training:* Permanently raises baseline fire rate and squad efficiency.
+* **Hospital (Survivability & Trauma Care):**
+  * *First Aid Kit:* Permanently raises starting squad HP and shield capacity.
+  * *Rescue Stabilization:* Houses newly extracted Specialists recovering for 1 run.
+  * *Trauma Care:* Manages downed Specialists and the One-Time Medevac (`Scarred`) save.
+* **Workshop (Logistics & Scavenging):**
+  * *Scrap Scavenging:* Permanently multiplies Scrap drops and Scrap Vault payouts.
+  * *Squad Slot Unlocks:* Expands active Specialist deployment slots (`1 → 2 → 3`).
+  * *Future Utility Perks:* Home for specialized late-game perks (e.g., Gate Hacking).
+
+### Milestone-Driven Visual Evolution
+Sanctuary's visual aesthetic evolves across **4 cohesive visual tiers** tied directly to clearing campaign Locations (Starting Ruins → Tier 2 Outpost → Tier 3 Fortified Camp → Tier 4 Stronghold). Clearing a Location Boss simultaneously upgrades the camp's appearance and unlocks the next tier of Scrap upgrade caps across all three buildings.
+
+### Recovery & Roguelite Permadeath: One-Time Medevac (`Scarred`)
+* **No Real-Time Recovery Clocks:** Newly rescued Specialists stabilize at the Hospital and automatically become `Ready` after **1 completed run**.
+* **Downed Specialists:** Failing a raid downs all equipped Specialists, placing them in Hospital Trauma Care.
+* **One-Time Medevac:** Players can save a downed Specialist **once** by paying a Scrap fee (or watching an optional Rewarded Ad).
+* **The `Scarred` Tag:** A saved Specialist returns to the roster permanently marked **`Scarred`**.
+* **Permanent Loss:** If a **`Scarred`** Specialist goes down a second time, they are **permanently lost**. This protects players from harsh one-mistake frustration while preserving high-stakes roguelike tension whenever a rare Tier 3 Specialist is taken back onto the highway.
+
+---
+
+## 8. Free-to-Play Monetization Philosophy
+
+Monetization is built strictly around **opt-in Rewarded Video Ads**—zero forced interstitial ads, zero energy systems, and zero artificial real-time wait walls:
+1. **2x Scrap (Post-Run):** Doubles total Scrap collected at the end of a raid.
+2. **Second Wind (Mid-Run):** One-time revive per stage with a brief protective shield—especially high-value during boss fights.
+3. **Emergency Medevac (Hospital):** Optional ad alternative to spending Scrap on a downed Specialist's one-time save.
+
+---
+
+## 9. Explicit Cut List (Legacy Systems Retired)
+
+To keep the codebase and design strictly aligned with v4.0, the following concepts from earlier prototypes are permanently retired:
+* Off-screen timed survivor missions, mission countdown clocks, and mission-percentage win/fail RNG rolls.
+* Off-screen random survivor permadeath upon mission failure.
+* The secondary "Materials" currency and building-tier lockouts gated behind idle timers.
+* Passive off-screen "walk-past" leak damage without close-range zombie convergence.
