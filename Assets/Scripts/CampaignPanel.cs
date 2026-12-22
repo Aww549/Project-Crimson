@@ -16,6 +16,7 @@ public class CampaignPanel : MonoBehaviour
     private TextMeshProUGUI stageText;
     private TextMeshProUGUI locationText;
     private TextMeshProUGUI statusText;
+    private RectTransform progressFill;
 
     private int selected = 1;
 
@@ -29,6 +30,7 @@ public class CampaignPanel : MonoBehaviour
         stageText = factory.Label(transform, "Stage", new Vector2(0f, 400f), new Vector2(500f, 120f), 96f);
         locationText = factory.Label(transform, "Location", new Vector2(0f, 305f), new Vector2(500f, 60f), 42f);
         statusText = factory.Label(transform, "Status", new Vector2(0f, 235f), new Vector2(500f, 60f), 42f);
+        progressFill = MenuFactory.Bar(transform, new Vector2(0f, 185f), new Vector2(780f, 12f), CLEARED_COLOR);
 
         footer = gameObject.AddComponent<LaunchFooter>();
         footer.Build(factory, menu, StartRun);
@@ -69,8 +71,10 @@ public class CampaignPanel : MonoBehaviour
         locationText.text = stage.biome != null ? stage.biome.locationName.ToUpperInvariant() : "";
 
         string status = isCleared ? "CLEARED" : !isUnlocked ? "LOCKED" : selected == data.currentStage ? "NEXT" : "TEST UNLOCK";
-        statusText.text = CampaignRules.IsBossStage(selected) ? "BOSS - " + status : status;
+        statusText.text = stage.boss != null ? "BOSS - " + status : status;
         statusText.color = isCleared ? CLEARED_COLOR : isUnlocked ? NEXT_COLOR : LOCKED_COLOR;
+
+        MenuFactory.SetBar(progressFill, (data.currentStage - 1f) / campaign.StageCount);
 
         previousButton.interactable = selected > 1;
         nextButton.interactable = selected < campaign.StageCount;

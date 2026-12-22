@@ -104,9 +104,15 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 
 * **Audio Integration:** Wire your existing music tracks and SFX—escalating gunfire intensity, metallic gate hits and breaks, zombie impacts, Grenadier explosions, rescue chimes, boss telegraph alarms, and crisp UI clicks/transitions.
 * **Combat Juice:** Add muzzle flashes, bullet tracers, brief hit-stop/impact recoil on Heavies and Bosses, subtle camera shake on explosions and damage taken, floating damage/Scrap pop-ups, and smooth lane-snap lean animations.
-* **Second Wind Revive:** Add the third opt-in Rewarded Ad placement, a one-time mid-run revive per stage with a brief shield, on the existing mock ad service.
+* **Second Wind Revive:** Add the third opt-in Rewarded Ad placement, a revive once per attempt, on boss stages only, with 50% HP and a brief shield, on the existing mock ad service.
 * **UI Polish:** Add smooth panel transitions, clear status badges for `Scarred` and Tier 3 Specialists, and concise 1–2 line radio-dispatch flavor text when entering new locations or unlocking bosses.
 * **Complete 30-Stage Curve & Balance Pass:** Author **Location 3: Quarantine Zone** (Stages 16–30, ~90s each, Bosses at Stages 20, 25, and 30) and tune Scrap drop rates, Scrap Vault payouts, facility upgrade curves, and boss HP so the 30-stage launch campaign delivers a tight **3 to 5 hours** of active mobile play without tedious grind walls.
+
+**Checkpoints:**
+* **4A Audio:** done.
+* **4B Combat juice, Second Wind and the fire-rate fix:** done. `SwarmOutput\B4_cooldown` is the golden swarm batch.
+* **4C UI polish, radio and Main Menu:** built, awaiting playtest. The menu backdrop and title are greybox stand-ins in `Assets/MenuBackdrop`, to be swapped for final art in Phase 5.
+* **4D 30-stage curve and balance pass:** next.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
 

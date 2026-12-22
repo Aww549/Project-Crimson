@@ -14,8 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 6
   biome: {fileID: 11400000, guid: 424b9cc2d0ef56d4db535e4ee4efac38, type: 2}
+  boss: {fileID: 0}
   duration: 75
   scrapReward: 65
+  radioLine: That is the Industrial Corridor. Longer road, bigger crowds. Pace yourselves.
+  bossRadioLine: 
   waves:
   - arrivalTime: 5
     isBreather: 0

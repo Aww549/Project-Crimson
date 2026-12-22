@@ -11,7 +11,12 @@ public class CampUI : MonoBehaviour
     [SerializeField] private GameObject buttonPrefab;
     [SerializeField] private TMP_FontAsset titleFont;
 
-    private TextMeshProUGUI scrapText;
+    private const string SCRAP_FORMAT = "SCRAP <color=#FACC15>{0}</color>";
+    private const float SCRAP_SECONDS = 0.8f;
+    // What this screen last showed, so coming home from a raid counts up what it earned.
+    private static int? seenScrap;
+
+    private CountUpText scrapCounter;
     private TextMeshProUGUI tierText;
     private TextMeshProUGUI squadText;
     private Button armoryButton;
@@ -24,6 +29,7 @@ public class CampUI : MonoBehaviour
         if (GameDataManager.Instance == null) return;
 
         Build(new MenuFactory(buttonPrefab, titleFont));
+        scrapCounter.Snap(SCRAP_FORMAT, seenScrap ?? GameDataManager.Instance.gameData.totalScrap);
         // The buildings change the save while this screen stays open underneath.
         GameDataManager.Instance.Saved += Refresh;
         Refresh();
@@ -40,7 +46,7 @@ public class CampUI : MonoBehaviour
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
 
         factory.Title(safeArea, "SANCTUARY", 620f);
-        scrapText = factory.Label(safeArea, "Scrap", new Vector2(0f, 500f), new Vector2(860f, 80f), 60f);
+        scrapCounter = CountUpText.On(factory.Label(safeArea, "Scrap", new Vector2(0f, 500f), new Vector2(860f, 80f), 60f));
         MenuFactory.Card(safeArea, new Vector2(0f, 350f), new Vector2(900f, 190f));
         tierText = factory.Label(safeArea, "Tier", new Vector2(0f, 390f), new Vector2(860f, 70f), 44f);
         squadText = factory.Label(safeArea, "Squad", new Vector2(0f, 310f), new Vector2(860f, 80f), 42f);
@@ -68,7 +74,8 @@ public class CampUI : MonoBehaviour
         SanctuaryConfig config = GameDataManager.Instance.SanctuaryConfig;
         int nextStage = SanctuaryRules.NextTierStage(data, config);
 
-        scrapText.text = $"Scrap: {data.totalScrap}";
+        seenScrap = data.totalScrap;
+        scrapCounter.Roll(SCRAP_FORMAT, SCRAP_SECONDS, data.totalScrap);
         tierText.text = $"<b>TIER {SanctuaryRules.Tier(data, config)}</b>" + (nextStage > 0 ? $"   Clear Stage {nextStage} for the next tier" : "");
         squadText.text = SquadText.Describe(data);
 
@@ -96,6 +103,6 @@ public class CampUI : MonoBehaviour
         }
         if (finalChance > 0) return $"<color=#F87171><b>{finalChance} FINAL CHANCE</b></color>";
         if (downed > 0) return $"<color=#FB923C><b>{downed} DOWNED</b></color>";
-        return recovering > 0 ? $"<color=#FACC15>{recovering} recovering</color>" : "Survival";
+        return recovering > 0 ? $"<color=#5EEAD4>{recovering} recovering</color>" : "Survival";
     }
 }

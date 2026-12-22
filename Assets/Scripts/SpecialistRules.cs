@@ -11,6 +11,9 @@ public static class SpecialistRules
     private const string STARTER_ARCHETYPE = "Grenadier";
     private const string STARTER_TRAIT = "Optimist";
 
+    /// <summary>The best a Specialist can roll.</summary>
+    public const int TOP_TIER = 3;
+
     private const float TIER_3_CHANCE = 0.05f;
     private const float TIER_2_CHANCE = 0.25f;
     private const float TIER_1_FLAW_CHANCE = 0.6f;

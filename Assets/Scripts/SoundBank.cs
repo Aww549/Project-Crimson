@@ -25,7 +25,8 @@ public enum SoundId
     UpgradeChime,
     SquadHurt,
     ScrapPickup,
-    SkillReady
+    SkillReady,
+    RadioCall
 }
 
 /// <summary>Append only: SoundBank stores these as numbers.</summary>

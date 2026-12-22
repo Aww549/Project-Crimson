@@ -48,6 +48,9 @@ public class SceneTransitionManager : MonoBehaviour
         }
         _instance = this;
         DontDestroyOnLoad(gameObject);
+#if !SWARM_SIM
+        if (!Application.isBatchMode) gameObject.AddComponent<ScreenFade>();
+#endif
     }
 
     /// <summary>Opens a building on top of Sanctuary, which stays loaded underneath.</summary>

@@ -16,12 +16,9 @@ public class SurvivorListItemUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI survivorNameText;
     [SerializeField] private TextMeshProUGUI classText;
     [SerializeField] private TextMeshProUGUI traitsText;
-    [SerializeField] private TextMeshProUGUI statusBadgeText;
-    [Tooltip("The permadeath warning. Shown only on Scarred Specialists.")]
-    [SerializeField] private GameObject scarredBadge;
-    [Tooltip("The Medevac deadline. Shares its place with the Scarred badge, because nobody is Scarred and Downed at once.")]
-    [SerializeField] private GameObject deadlineBadge;
-    [SerializeField] private TextMeshProUGUI deadlineText;
+    [Tooltip("The strip along the bottom that says what a badge means for the next run. In the badge's color.")]
+    [SerializeField] private Image notice;
+    [SerializeField] private TextMeshProUGUI noticeText;
     [SerializeField] private Button actionButton;
     [SerializeField] private Image actionButtonImage;
     [SerializeField] private TextMeshProUGUI actionButtonText;
@@ -29,10 +26,13 @@ public class SurvivorListItemUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI dismissButtonText;
 
     private const float DISMISS_CONFIRM_SECONDS = 3f;
+    private const float BADGE_HEIGHT = 42f;
+    private static readonly Vector2 BADGE_POSITION = new Vector2(-24f, -40f);
 
     private Survivor survivor;
     private Action<SurvivorListItemUI> dismissed;
     private Coroutine dismissConfirm;
+    private SurvivorBadges badges;
 
     public Survivor Survivor => survivor;
 
@@ -47,6 +47,7 @@ public class SurvivorListItemUI : MonoBehaviour
         dismissButton.onClick.AddListener(PlayClick);
         actionButton.onClick.AddListener(PlayClick);
 
+        badges = SurvivorBadges.Create(transform, Vector2.one, BADGE_POSITION, BADGE_HEIGHT, 1f);
         SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(survivor.archetypeName);
         survivorNameText.text = survivor.survivorName;
         if (archetype != null)
@@ -64,11 +65,9 @@ public class SurvivorListItemUI : MonoBehaviour
         GameData data = GameDataManager.Instance.gameData;
         bool isDeployed = RosterRules.IsDeployed(data, survivor);
 
-        statusBadgeText.text = BuildStatusText(survivor, isDeployed);
-        bool isDowned = survivor.status == SurvivorStatus.Downed;
-        scarredBadge.SetActive(survivor.isScarred && !isDowned);
-        deadlineBadge.SetActive(isDowned);
-        deadlineText.text = survivor.isFinalChance ? "FINAL CHANCE: LOST IF YOU START A RUN" : "1 run left to Medevac";
+        BadgeKind condition = StatusBadge.Condition(survivor);
+        badges.Show(survivor, isDeployed ? BadgeKind.Deployed : condition);
+        ShowNotice(condition);
 
         switch (survivor.status)
         {
@@ -82,6 +81,28 @@ public class SurvivorListItemUI : MonoBehaviour
                 if (isDeployed) ShowAction("REMOVE", REMOVE_COLOR, true);
                 else ShowAction(DeployText(data), DEPLOY_COLOR, true);
                 break;
+        }
+    }
+
+    private void ShowNotice(BadgeKind condition)
+    {
+        // Nobody is Scarred and Downed at once: a Scarred Specialist who goes down is gone.
+        BadgeKind reason = condition == BadgeKind.Ready && survivor.isScarred ? BadgeKind.Scarred : condition;
+        string text = NoticeText(reason);
+        notice.gameObject.SetActive(text != null);
+        if (text == null) return;
+        noticeText.text = text;
+        notice.color = StatusBadge.Color(reason);
+    }
+
+    private static string NoticeText(BadgeKind reason)
+    {
+        switch (reason)
+        {
+            case BadgeKind.Scarred: return "THE NEXT DEFEAT IS PERMANENT";
+            case BadgeKind.Downed: return "1 RUN LEFT TO MEDEVAC";
+            case BadgeKind.FinalChance: return "LOST IF YOU START A RUN";
+            default: return null;
         }
     }
 
@@ -119,16 +140,6 @@ public class SurvivorListItemUI : MonoBehaviour
         actionButton.interactable = isAvailable;
     }
 
-    private static string BuildStatusText(Survivor survivor, bool isDeployed)
-    {
-        if (isDeployed) return "<color=#60A5FA>DEPLOYED</color>";
-        switch (survivor.status)
-        {
-            case SurvivorStatus.Recovering: return "<color=#FACC15>RECOVERING</color>";
-            case SurvivorStatus.Downed: return "<color=#F87171>DOWNED</color>";
-            default: return "<color=#4ADE80>READY</color>";
-        }
-    }
 
     private static string BuildTraitsText(Survivor survivor)
     {

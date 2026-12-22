@@ -14,8 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 1
   biome: {fileID: 11400000, guid: cd1496df0bd67dd4eb75b18bc045c6d8, type: 2}
+  boss: {fileID: 0}
   duration: 60
   scrapReward: 40
+  radioLine: Raid team, this is Sanctuary. One mile of bad road ahead. Break the
+    gates and bring us Scrap.
+  bossRadioLine: 
   waves:
   - arrivalTime: 5
     isBreather: 0

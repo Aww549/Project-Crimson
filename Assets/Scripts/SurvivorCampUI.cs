@@ -9,6 +9,9 @@ using UnityEngine.UI;
 /// </summary>
 public class SurvivorCampUI : MonoBehaviour
 {
+    private const float SLOT_BADGE_HEIGHT = 36f;
+    private const float SLOT_BADGE_SPACE = 48f;
+
     [SerializeField] private Transform SurvivorRoster_Content;
     [SerializeField] private GameObject survivorListItemPrefab;
     [SerializeField] private GameObject emptyRosterMessage;
@@ -17,6 +20,7 @@ public class SurvivorCampUI : MonoBehaviour
 
     private readonly List<SurvivorListItemUI> cards = new List<SurvivorListItemUI>();
     private readonly Button[] slotButtons = new Button[RosterRules.MAX_SLOTS];
+    private readonly SurvivorBadges[] slotBadges = new SurvivorBadges[RosterRules.MAX_SLOTS];
     private SanctuaryOverlayUI overlay;
     private TextMeshProUGUI modifiersText;
     private TextMeshProUGUI riskText;
@@ -31,6 +35,7 @@ public class SurvivorCampUI : MonoBehaviour
         {
             int slot = i;
             slotButtons[i] = factory.Button(slots, "Slot " + (i + 1), new Vector2((i - 1) * 305f, 0f), new Vector2(290f, 180f), () => OnSlotTapped(slot));
+            slotBadges[i] = SurvivorBadges.Create(slotButtons[i].transform, new Vector2(0.5f, 0f), new Vector2(0f, 32f), SLOT_BADGE_HEIGHT, 0.5f);
         }
 
         RectTransform summary = MenuFactory.TopStrip(transform, "Summary", 205f, 120f);
@@ -133,6 +138,10 @@ public class SurvivorCampUI : MonoBehaviour
         int unlocked = RosterRules.SquadSlots(data);
         for (int i = 0; i < slotButtons.Length; i++)
         {
+            bool hasBadges = i < deployed.Count && slotBadges[i].Show(deployed[i], null);
+            if (!hasBadges) slotBadges[i].Hide();
+            slotButtons[i].GetComponentInChildren<TextMeshProUGUI>(true).margin = new Vector4(12f, 6f, 12f, hasBadges ? SLOT_BADGE_SPACE : 6f);
+
             if (i < deployed.Count) MenuFactory.SetButton(slotButtons[i], DescribeSlot(deployed[i]), true);
             else if (i < unlocked) MenuFactory.SetButton(slotButtons[i], "EMPTY SLOT", false);
             else MenuFactory.SetButton(slotButtons[i], $"SLOT {i + 1} LOCKED\n<color=#67E8F9>GO TO WORKSHOP</color>", true);
@@ -141,7 +150,6 @@ public class SurvivorCampUI : MonoBehaviour
 
     private static string DescribeSlot(Survivor specialist)
     {
-        string scarred = specialist.isScarred ? "<color=#F87171>SCARRED</color>\n" : "";
-        return $"<b>{specialist.survivorName}</b>\nT{specialist.tier} {specialist.archetypeName}\n{scarred}<size=75%>TAP TO REMOVE</size>";
+        return $"<b>{specialist.survivorName}</b>\nT{specialist.tier} {specialist.archetypeName}\n<size=75%>TAP TO REMOVE</size>";
     }
 }

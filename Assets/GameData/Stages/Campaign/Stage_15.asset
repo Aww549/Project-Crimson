@@ -17,6 +17,10 @@ MonoBehaviour:
   boss: {fileID: 5255585211089324981, guid: 4fc2e1260ce7576489bb15a54bb28729, type: 3}
   duration: 50
   scrapReward: 260
+  radioLine: Whoever runs this corridor knows you are coming. End the shift, and
+    the district is ours.
+  bossRadioLine: The Foreman is dug in behind a barricade. Break it fast, or that
+    hammer comes down.
   waves:
   - arrivalTime: 4
     isBreather: 0

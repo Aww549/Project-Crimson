@@ -67,8 +67,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Button
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 09f87ba687420b44c848224a773875ba, type: 2}
+  m_sharedMaterial: {fileID: 270671950286442489, guid: 09f87ba687420b44c848224a773875ba, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -102,7 +102,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 4
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
@@ -205,7 +205,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 654fb87f719727e4b8293f2cee671845, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -214,7 +214,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.8
 --- !u!114 &957686567705518903
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -272,9 +272,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   type: 0
-  normalColor: {r: 0.05882353, g: 0.09019608, b: 0.16470589, a: 0.8}
-  hoverColor: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.9019608}
-  downColor: {r: 0.972549, g: 0.44313726, b: 0.44313726, a: 1}
-  normalBorderColor: {r: 0.2, g: 0.25490198, b: 0.33333334, a: 0.9019608}
+  normalColor: {r: 0.09411765, g: 0.13333334, b: 0.21176471, a: 0.9411765}
+  hoverColor: {r: 0.14901961, g: 0.20392157, b: 0.30588236, a: 0.9607843}
+  downColor: {r: 0.2784314, g: 0.33333334, b: 0.4509804, a: 1}
+  normalBorderColor: {r: 0.2784314, g: 0.33333334, b: 0.4117647, a: 0.78431374}
   startRunHoverBorder: {r: 0.972549, g: 0.44313726, b: 0.44313726, a: 1}
   campHoverBorder: {r: 0.40392157, g: 0.9098039, b: 0.9764706, a: 1}

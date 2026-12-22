@@ -129,6 +129,7 @@ public static class PlaceholderAudioGenerator
             case SoundId.SquadHurt: return Entry(id, 0.8f, 0.05f, 0.1f, 1, 8);
             case SoundId.ScrapPickup: return Entry(id, 0.5f, 0.06f, 0.04f, 2, 5);
             case SoundId.SkillReady: return Entry(id, 0.6f, 0f, 0.2f, 1, 7);
+            case SoundId.RadioCall: return Entry(id, 0.45f, 0.03f, 0.5f, 1, 6);
             default: return new SoundEntry { id = id };
         }
     }
@@ -188,6 +189,8 @@ public static class PlaceholderAudioGenerator
                 return new Synth(0.18f, seed).Tone(0f, 0.06f, 988f, 988f, 0.6f, 25f).Tone(0.05f, 0.12f, 1319f, 1319f, 0.7f, 24f);
             case SoundId.SkillReady:
                 return new Synth(0.45f, seed).Tone(0f, 0.12f, 440f, 880f, 0.5f, 8f).Tone(0.12f, 0.32f, 880f, 880f, 0.6f, 9f);
+            case SoundId.RadioCall:
+                return new Synth(0.42f, seed).Noise(0f, 0.05f, 0.8f, 50f, 3200f).Noise(0.05f, 0.3f, 0.22f, 5f, 2400f).Tone(0.05f, 0.08f, 1180f, 1180f, 0.35f, 12f, Wave.Triangle).Tone(0.16f, 0.1f, 1480f, 1480f, 0.35f, 14f, Wave.Triangle).Noise(0.34f, 0.07f, 0.6f, 40f, 3200f);
             default:
                 throw new ArgumentOutOfRangeException(nameof(id), id, "Every sound needs a design.");
         }

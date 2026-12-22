@@ -17,6 +17,10 @@ MonoBehaviour:
   boss: {fileID: 2268206083463362748, guid: 1739c4664b5ef0c45a1ee8dad1a53137, type: 3}
   duration: 40
   scrapReward: 120
+  radioLine: The way out of the Outskirts is blocked. Take every gate you can. You
+    will need the guns.
+  bossRadioLine: That is the Roadblock! When your lane turns red, get out of it.
+    Hit back while it glows.
   waves:
   - arrivalTime: 4
     isBreather: 0

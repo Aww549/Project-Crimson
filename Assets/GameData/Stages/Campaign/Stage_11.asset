@@ -14,8 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 11
   biome: {fileID: 11400000, guid: 0af21676060d0f94890b4237ebb6309f, type: 2}
+  boss: {fileID: 0}
   duration: 75
   scrapReward: 85
+  radioLine: Sun is going down. Same road, worse company. Stay close.
+  bossRadioLine: 
   waves:
   - arrivalTime: 5
     isBreather: 0

@@ -34,6 +34,9 @@ public class UIManager : MonoBehaviour
     [Tooltip("Must not be a raycast target, or it would block swipes.")]
     [SerializeField] private TextMeshProUGUI stageBannerText;
 
+    [Header("Radio")]
+    [SerializeField] private RadioBanner radio;
+
     [Header("Boss")]
     public GameObject bossBar;
     [Tooltip("Resized through its right anchor.")]
@@ -65,6 +68,15 @@ public class UIManager : MonoBehaviour
     private const float HALF_BUTTON_WIDTH = 426f;
     private const float HALF_BUTTON_OFFSET = 222f;
 
+    // In the campaign, Overdrive leaves the space under the timer to the radio. Endless has its Extract button lower down.
+    private const float CAMPAIGN_OVERDRIVE_Y = -390f;
+    private const float RUN_END_ZOOM = 1.06f;
+    private const string SCRAP_FORMAT = "SCRAP {0}";
+    private const float SCRAP_SECONDS = 0.25f;
+    private const float BREAKDOWN_SECONDS = 0.7f;
+
+    private CountUpText scrapCounter;
+    private CountUpText breakdownCounter;
     private int shownSeconds = -1;
     private int shownMeters = -1;
     private RunResult shownResult;
@@ -84,12 +96,18 @@ public class UIManager : MonoBehaviour
             button.onClick.AddListener(PlayClick);
         }
         RewardedAds.Changed += OnAdsChanged;
+        breakdownCounter = CountUpText.On(runEndBreakdown);
+        PanelTransition.Add(gameOverPanel, Vector2.zero, RUN_END_ZOOM);
         gameOverPanel.SetActive(false);
         UpdateOverdrive(0);
         bossBar.SetActive(false);
         distanceText.gameObject.SetActive(RunManager.Instance.IsEndless);
         extractButton.Show(0f);
         StartCoroutine(ShowStageBanner());
+
+        if (RunManager.Instance.IsEndless) return;
+        overdriveText.rectTransform.anchoredPosition = new Vector2(0f, CAMPAIGN_OVERDRIVE_Y);
+        radio.Show(RunManager.Instance.stage.radioLine);
     }
 
     void OnDestroy()
@@ -116,6 +134,7 @@ public class UIManager : MonoBehaviour
     public void ShowRunEnd(RunResult result)
     {
         extractButton.Show(0f);
+        radio.Hide();
         stageBannerText.gameObject.SetActive(false);
         runEndTitle.text = !result.victory ? "SQUAD OVERRUN"
             : result.isEndless ? "EXTRACTED"
@@ -126,30 +145,39 @@ public class UIManager : MonoBehaviour
         gameOverPanel.SetActive(true);
     }
 
-    private static string BuildStageText(RunResult result)
+    // Numbered formats, so every line can count up without building a new text each frame.
+    private void ShowBreakdown(RunResult result)
     {
-        string reward = result.victory ? $"+{result.stageReward}" : "MISSED";
-        string rewardLabel = result.isReplay ? "Replay reward" : "Stage reward";
-        return $"Scrap collected<pos=75%>+{result.collectedScrap}\n" +
-            $"Kill bonus<pos=75%>+{result.killScrap}\n" +
-            $"{rewardLabel}<pos=75%>{reward}\n" +
-            $"<b>TOTAL SCRAP<pos=75%>{TotalText(result)}</b>";
+        int total = result.isDoubled ? result.Total * 2 : result.Total;
+        if (result.isEndless)
+        {
+            breakdownCounter.RollAll(EndlessFormat(result), BREAKDOWN_SECONDS, new float[] { result.distanceMeters, result.seconds / 60, result.seconds % 60,
+                result.kills, result.collectedScrap, result.killScrap, result.extractionBonus, total });
+            return;
+        }
+        breakdownCounter.RollAll(StageFormat(result), BREAKDOWN_SECONDS, new float[] { result.collectedScrap, result.killScrap, result.stageReward, total });
     }
 
-    private static string BuildEndlessText(RunResult result)
+    private static string StageFormat(RunResult result)
     {
-        string extraction = result.victory ? $"<color=#4ADE80>+{result.extractionBonus}</color>" : "MISSED";
-        return RecordLine("Distance", $"{result.distanceMeters} m", result.records.distance) +
-            RecordLine("Time", $"{result.seconds / 60:00}:{result.seconds % 60:00}", result.records.time) +
-            RecordLine("Kills", result.kills.ToString(), result.records.kills) +
-            $"Scrap + kill bonus<pos=68%>+{result.collectedScrap} +{result.killScrap}\n" +
-            $"Extraction bonus<pos=68%>{extraction}\n" +
-            $"<b>TOTAL SCRAP<pos=68%>{TotalText(result)}</b>";
+        return "Scrap collected<pos=75%>+{0}\nKill bonus<pos=75%>+{1}\n" +
+            (result.isReplay ? "Replay reward" : "Stage reward") + "<pos=75%>" + (result.victory ? "+{2}" : "MISSED") + "\n" +
+            "<b>TOTAL SCRAP<pos=75%>" + TotalFormat(result, "{3}") + "</b>";
     }
 
-    private static string TotalText(RunResult result)
+    private static string EndlessFormat(RunResult result)
     {
-        return result.isDoubled ? $"<color=#FACC15>+{result.Total * 2} (2x)</color>" : $"+{result.Total}";
+        return RecordLine("Distance", "{0} m", result.records.distance) +
+            RecordLine("Time", "{1:00}:{2:00}", result.records.time) +
+            RecordLine("Kills", "{3}", result.records.kills) +
+            "Scrap + kill bonus<pos=68%>+{4} +{5}\n" +
+            "Extraction bonus<pos=68%>" + (result.victory ? "<color=#4ADE80>+{6}</color>" : "MISSED") + "\n" +
+            "<b>TOTAL SCRAP<pos=68%>" + TotalFormat(result, "{7}") + "</b>";
+    }
+
+    private static string TotalFormat(RunResult result, string number)
+    {
+        return result.isDoubled ? $"<color=#FACC15>+{number} (2x)</color>" : $"<color=#FACC15>+{number}</color>";
     }
 
     private static string RecordLine(string label, string value, bool isRecord)
@@ -163,7 +191,7 @@ public class UIManager : MonoBehaviour
     private void RefreshRunEnd()
     {
         RosterOutcome outcome = shownResult.roster;
-        runEndBreakdown.text = shownResult.isEndless ? BuildEndlessText(shownResult) : BuildStageText(shownResult);
+        ShowBreakdown(shownResult);
         string unlocked = shownResult.unlockedNextStage ? $"<color=#FACC15><b>STAGE {shownResult.stageNumber + 1} UNLOCKED</b></color>\n" : "";
         if (shownResult.unlockedTier > 0)
         {
@@ -374,7 +402,8 @@ public class UIManager : MonoBehaviour
 
     public void UpdateScrapCount(int count)
     {
-        scrapCountText.SetText("SCRAP {0}", count);
+        if (scrapCounter == null) scrapCounter = CountUpText.On(scrapCountText); // The squad reports its Scrap before Start.
+        scrapCounter.Roll(SCRAP_FORMAT, SCRAP_SECONDS, count);
     }
 
     /// <summary>Shows the Overdrive countdown, or hides it at 0.</summary>
@@ -391,6 +420,7 @@ public class UIManager : MonoBehaviour
         SetFill(stageProgressFill, 1f);
         bossNameText.text = bossName;
         bossBar.SetActive(true);
+        radio.Show(RunManager.Instance.stage.bossRadioLine);
     }
 
     public void UpdateBoss(float healthFraction, BossBarState state)

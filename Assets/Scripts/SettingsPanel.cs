@@ -23,6 +23,7 @@ public class SettingsPanel : MonoBehaviour
         rect.gameObject.SetActive(false);
         var panel = rect.gameObject.AddComponent<SettingsPanel>();
         panel.Build(factory);
+        PanelTransition.Add(rect.gameObject, new Vector2(0f, -50f));
         return panel;
     }
 

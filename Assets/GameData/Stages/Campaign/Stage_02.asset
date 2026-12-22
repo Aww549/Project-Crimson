@@ -14,8 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 2
   biome: {fileID: 11400000, guid: cd1496df0bd67dd4eb75b18bc045c6d8, type: 2}
+  boss: {fileID: 0}
   duration: 60
   scrapReward: 45
+  radioLine: Runners sighted in the Outskirts. Faster than they look. Switch lanes
+    early.
+  bossRadioLine: 
   waves:
   - arrivalTime: 5
     isBreather: 0

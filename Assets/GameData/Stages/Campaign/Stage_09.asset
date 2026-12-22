@@ -14,8 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageData
   stageName: Stage 9
   biome: {fileID: 11400000, guid: 424b9cc2d0ef56d4db535e4ee4efac38, type: 2}
+  boss: {fileID: 0}
   duration: 75
   scrapReward: 80
+  radioLine: More Heavies on the scope than we like. Burst gates will save you time.
+  bossRadioLine: 
   waves:
   - arrivalTime: 5
     isBreather: 0

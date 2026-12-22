@@ -25,6 +25,12 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     public Color startRunHoverBorder = new Color32(248, 113, 113, 255);
     public Color campHoverBorder = new Color32(103, 232, 249, 255);
 
+    private static readonly Color ACCENT_COLOR = new Color32(251, 191, 36, 255);
+    private static readonly Color ACCENT_HOVER_COLOR = new Color32(252, 211, 77, 255);
+    private static readonly Color ACCENT_BORDER_COLOR = new Color32(120, 53, 15, 255);
+    private const float PRESSED_SCALE = 0.96f;
+
+    private bool isAccent;
     private Image buttonImage;
     private Button button;
     private Outline border;
@@ -44,13 +50,21 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
         if (border == null) { border = gameObject.AddComponent<Outline>(); }
         border.effectDistance = new Vector2(2, -2);
 
-        buttonImage.color = normalColor;
-        border.effectColor = normalBorderColor;
+        ResetLook();
 
         if (type == ButtonType.StartRun)
         {
             CreateGlitchText();
         }
+    }
+
+    /// <summary>The bright look, for the one thing on a screen the player most likely wants.</summary>
+    public void SetAccent(bool isOn)
+    {
+        if (isAccent == isOn) return;
+        isAccent = isOn;
+        // Panels are filled in before their buttons wake up. Awake applies the look then.
+        if (buttonImage != null && !isPointerOver) ResetLook();
     }
 
     private void CreateGlitchText()
@@ -90,13 +104,13 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     {
         if (!button.interactable) return;
         isPointerOver = true;
-        buttonImage.color = hoverColor;
+        buttonImage.color = isAccent ? ACCENT_HOVER_COLOR : hoverColor;
         transform.localScale = new Vector3(1.02f, 1.02f, 1.02f);
 
         switch (type)
         {
             case ButtonType.StartRun:
-                border.effectColor = startRunHoverBorder;
+                border.effectColor = isAccent ? ACCENT_BORDER_COLOR : startRunHoverBorder;
                 if (glitchCoroutine == null)
                 {
                     glitchCoroutine = StartCoroutine(GlitchEffect());
@@ -106,7 +120,7 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
                 border.effectColor = campHoverBorder;
                 break;
             default:
-                border.effectColor = startRunHoverBorder;
+                border.effectColor = isAccent ? ACCENT_BORDER_COLOR : startRunHoverBorder;
                 break;
         }
     }
@@ -116,8 +130,8 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     private void ResetLook()
     {
         isPointerOver = false;
-        buttonImage.color = normalColor;
-        border.effectColor = normalBorderColor;
+        buttonImage.color = isAccent ? ACCENT_COLOR : normalColor;
+        border.effectColor = isAccent ? ACCENT_BORDER_COLOR : normalBorderColor;
         transform.localScale = Vector3.one;
 
         if (glitchCoroutine != null)
@@ -131,8 +145,8 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     public void OnPointerDown(PointerEventData eventData)
     {
         if (!button.interactable) return;
-        buttonImage.color = downColor;
-        transform.localScale = new Vector3(0.98f, 0.98f, 0.98f);
+        buttonImage.color = isAccent ? Color.white : downColor;
+        transform.localScale = new Vector3(PRESSED_SCALE, PRESSED_SCALE, 1f);
     }
 
     public void OnPointerUp(PointerEventData eventData)

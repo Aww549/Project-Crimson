@@ -17,6 +17,10 @@ MonoBehaviour:
   boss: {fileID: 1057513581321859758, guid: e95a98de9b7c2c141a5ee417874d0a78, type: 3}
   duration: 50
   scrapReward: 180
+  radioLine: Fuel depot ahead, and we smell smoke from here. Do not get attached
+    to one lane.
+  bossRadioLine: It is the Tanker, and it is leaking fire. Swap lanes, then unload
+    while it glows.
   waves:
   - arrivalTime: 4
     isBreather: 0

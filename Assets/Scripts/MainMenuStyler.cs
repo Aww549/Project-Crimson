@@ -1,29 +1,29 @@
-// MainMenuStyler.cs (Updated)
-// This script procedurally generates the main menu UI.
-// MainMenu decides which of the views it builds is showing.
-
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
+/// <summary>
+/// Builds the main menu's views. MainMenu decides which one is showing. The look behind and above them, the backdrop in
+/// the scene and the title prefab, lives in Assets/MenuBackdrop and knows nothing about this.
+/// </summary>
 public class MainMenuStyler : MonoBehaviour
 {
+    // Everything is measured up from the bottom edge, so the buttons stay under the thumb on tall phones.
+    private const float HOME_STRIP_HEIGHT = 700f;
+    private static readonly Vector2 VIEW_SLIDE = new Vector2(0f, -60f);
+
     [Header("--- Core References ---")]
     [Tooltip("The main canvas to build the UI under.")]
     public Canvas parentCanvas;
     [Tooltip("A prefab for the menu buttons. Must have MenuButtonAnimator attached.")]
     public GameObject buttonPrefab;
-    [Tooltip("The font for the main title (e.g., Bebas Neue SDF).")]
+    [Tooltip("The font for the view titles (e.g., Bebas Neue SDF).")]
     public TMP_FontAsset titleFont;
+    [Tooltip("The game's title, placed in the upper part of the Home view. Purely visual.")]
+    [SerializeField] private GameObject titlePrefab;
 
     [Tooltip("The stages offered in the Campaign view.")]
     [SerializeField] private CampaignData campaign;
-
-    // Optional decorative sprites
-    [Tooltip("(Optional) The background image for the menu.")]
-    public Sprite backgroundSprite;
-    [Tooltip("(Optional) The bloody handprint sprite.")]
-    public Sprite handprintSprite;
 
     private MainMenu mainMenuLogic;
 
@@ -36,9 +36,7 @@ public class MainMenuStyler : MonoBehaviour
             return;
         }
 
-        CreateBackground();
         CreateViews();
-        CreateDecorations();
     }
 
     void CreateViews()
@@ -48,7 +46,7 @@ public class MainMenuStyler : MonoBehaviour
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
 
         RectTransform home = MenuFactory.FullScreen(safeArea, "HomeView");
-        CreateTitle(home);
+        Instantiate(titlePrefab, home);
         SettingsPanel settings = SettingsPanel.Create(factory, safeArea);
         CreateButtons(home, factory, settings);
 
@@ -61,64 +59,20 @@ public class MainMenuStyler : MonoBehaviour
         endlessView.gameObject.SetActive(false);
         endlessView.gameObject.AddComponent<EndlessPanel>().Build(factory, mainMenuLogic);
 
+        foreach (RectTransform view in new[] { home, campaignView, endlessView }) PanelTransition.Add(view.gameObject, VIEW_SLIDE);
         settings.transform.SetAsLastSibling(); // Over every view.
         mainMenuLogic.SetViews(home.gameObject, campaignView.gameObject, endlessView.gameObject);
-    }
-    void CreateBackground()
-    {
-        if (backgroundSprite == null) return;
-        GameObject bgObject = new GameObject("BackgroundImage");
-        bgObject.transform.SetParent(parentCanvas.transform, false);
-        Image bgImage = bgObject.AddComponent<Image>();
-        bgImage.sprite = backgroundSprite;
-        bgImage.color = new Color(0.5f, 0.5f, 0.5f); // Darken for contrast
-
-        RectTransform rt = bgObject.GetComponent<RectTransform>();
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-        rt.SetAsFirstSibling();
-    }
-
-    void CreateTitle(Transform parent)
-    {
-        GameObject titleContainer = new GameObject("TitleContainer");
-        titleContainer.transform.SetParent(parent, false);
-
-        VerticalLayoutGroup layout = titleContainer.AddComponent<VerticalLayoutGroup>();
-        layout.childAlignment = TextAnchor.MiddleCenter;
-
-        ContentSizeFitter fitter = titleContainer.AddComponent<ContentSizeFitter>();
-        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        RectTransform titleRT = titleContainer.GetComponent<RectTransform>();
-        titleRT.anchorMin = new Vector2(0.5f, 0.75f);
-        titleRT.anchorMax = new Vector2(0.5f, 0.75f);
-        titleRT.pivot = new Vector2(0.5f, 0.5f);
-        titleRT.anchoredPosition = Vector2.zero;
-        titleRT.sizeDelta = new Vector2(900, 0); // Fits the 1080-wide canvas on tall phones too.
-
-        GameObject titleObject = new GameObject("TitleText");
-        titleObject.transform.SetParent(titleContainer.transform, false);
-        TextMeshProUGUI titleText = titleObject.AddComponent<TextMeshProUGUI>();
-        titleText.text = "THE LAST MILE";
-        titleText.font = titleFont;
-        titleText.fontSize = 170;
-        titleText.alignment = TextAlignmentOptions.Center;
-        titleText.color = new Color32(226, 232, 240, 255);
-        titleText.outlineColor = new Color32(220, 38, 38, 255);
-        titleText.outlineWidth = 0.1f;
     }
 
     void CreateButtons(Transform parent, MenuFactory factory, SettingsPanel settings)
     {
-        var size = new Vector2(640f, 150f);
-        factory.Button(parent, "CAMPAIGN", new Vector2(0f, 110f), size, mainMenuLogic.ShowCampaign);
-        factory.Button(parent, "ENDLESS", new Vector2(0f, -70f), size, mainMenuLogic.ShowEndless);
-        factory.Button(parent, "SANCTUARY", new Vector2(0f, -250f), size, mainMenuLogic.GoToSanctuary);
-
-        factory.Button(parent, "SETTINGS", new Vector2(0f, -430f), size, settings.Open);
+        RectTransform strip = MenuFactory.BottomStrip(parent, "Buttons", HOME_STRIP_HEIGHT);
+        Button campaignButton = factory.Button(strip, "CAMPAIGN", new Vector2(0f, 220f), new Vector2(860f, 190f), mainMenuLogic.ShowCampaign);
+        MenuFactory.SetMainButton(campaignButton, $"CAMPAIGN\n<size=55%>{NextStageText()}</size>", true);
+        factory.Button(strip, "ENDLESS", new Vector2(-220f, 30f), new Vector2(420f, 150f), mainMenuLogic.ShowEndless);
+        Button sanctuaryButton = factory.Button(strip, "SANCTUARY", new Vector2(220f, 30f), new Vector2(420f, 150f), mainMenuLogic.GoToSanctuary);
+        ShowAlert(sanctuaryButton.transform);
+        factory.Button(strip, "SETTINGS", new Vector2(0f, -122f), new Vector2(860f, 110f), settings.Open);
 
         // Phones close apps themselves.
         if (Application.isMobilePlatform) return;
@@ -126,22 +80,31 @@ public class MainMenuStyler : MonoBehaviour
         exit.anchorMin = exit.anchorMax = exit.pivot = Vector2.zero;
         exit.anchoredPosition = new Vector2(40f, 40f);
     }
-    void CreateDecorations()
-    {
-        if (handprintSprite == null) return;
-        GameObject handprintObject = new GameObject("BloodyHandprint");
-        handprintObject.transform.SetParent(parentCanvas.transform, false);
-        Image handprintImage = handprintObject.AddComponent<Image>();
-        handprintImage.sprite = handprintSprite;
-        handprintImage.color = new Color(1, 1, 1, 0.3f);
-        handprintImage.raycastTarget = false;
 
-        RectTransform rt = handprintObject.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(1, 0);
-        rt.anchorMax = new Vector2(1, 0);
-        rt.pivot = new Vector2(1, 0);
-        rt.anchoredPosition = new Vector2(-50, 50);
-        rt.sizeDelta = new Vector2(150, 150);
-        rt.localRotation = Quaternion.Euler(0, 0, -15);
+    private string NextStageText()
+    {
+        if (GameDataManager.Instance == null) return "";
+        int number = GameDataManager.Instance.gameData.currentStage;
+        StageData stage = campaign.GetStage(number);
+        if (stage == null) return "ALL STAGES CLEARED";
+        return $"STAGE {number}" + (stage.biome != null ? $" \u2014 {stage.biome.locationName.ToUpperInvariant()}" : "");
+    }
+
+    // The most urgent patient, so nobody is lost for want of a look into the Hospital.
+    private static void ShowAlert(Transform button)
+    {
+        if (GameDataManager.Instance == null) return;
+        int downed = 0, finalChance = 0;
+        foreach (Survivor specialist in GameDataManager.Instance.gameData.specialistRoster)
+        {
+            if (specialist.status != SurvivorStatus.Downed) continue;
+            if (specialist.isFinalChance) finalChance++;
+            else downed++;
+        }
+        if (finalChance + downed == 0) return;
+
+        StatusBadge badge = StatusBadge.Create(button, 44f);
+        badge.Show(finalChance > 0 ? BadgeKind.FinalChance : BadgeKind.Downed, finalChance > 0 ? $"{finalChance} FINAL CHANCE" : $"{downed} DOWNED");
+        ((RectTransform)badge.transform).anchoredPosition = new Vector2(196f - badge.Width, 75f);
     }
 }

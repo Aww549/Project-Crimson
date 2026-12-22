@@ -8,6 +8,7 @@ public class HospitalPanel : MonoBehaviour
 {
     private const float PATIENTS_TOP = 370f;
     private const float PATIENT_HEIGHT = 158f;
+    private const float BADGE_HEIGHT = 38f;
 
     private MenuFactory factory;
     private TextMeshProUGUI noteText;
@@ -61,16 +62,18 @@ public class HospitalPanel : MonoBehaviour
         bool hasAd = patient.status == SurvivorStatus.Downed && RewardedAds.IsReady(AdPlacement.EmergencyMedevac);
         float textWidth = hasAd ? 400f : 580f;
         float textX = hasAd ? -230f : -140f;
-        factory.LeftLabel(row, "Name", new Vector2(textX, 38f), new Vector2(textWidth, 56f), 42f).text =
+        factory.LeftLabel(row, "Name", new Vector2(textX, 44f), new Vector2(textWidth, 50f), 42f).text =
             $"{patient.survivorName} <size=75%>T{patient.tier} {patient.archetypeName}</size>";
-        factory.LeftLabel(row, "Condition", new Vector2(textX, -30f), new Vector2(textWidth, 74f), 34f).text = Condition(patient);
+        SurvivorBadges.Create(row, new Vector2(0.5f, 0.5f), new Vector2(textX - textWidth * 0.5f, -3f), BADGE_HEIGHT, 0f)
+            .Show(patient, StatusBadge.Condition(patient));
+        factory.LeftLabel(row, "Condition", new Vector2(textX, -48f), new Vector2(textWidth, 38f), 30f).text = Condition(patient);
         if (patient.status != SurvivorStatus.Downed) return;
 
         GameData data = GameDataManager.Instance.gameData;
         int cost = RosterRules.MedevacCost(patient);
         bool canPay = RosterRules.CanMedevac(data, patient);
         Button button = factory.Button(row, "Medevac " + patient.survivorName, new Vector2(hasAd ? 98f : 310f, 0f), new Vector2(hasAd ? 230f : 240f, 124f), () => Medevac(patient));
-        MenuFactory.SetButton(button, canPay ? $"MEDEVAC\n{cost} SCRAP" : $"{cost} SCRAP\nNEED {cost - data.totalScrap} MORE", canPay);
+        MenuFactory.SetMainButton(button, canPay ? $"MEDEVAC\n{cost} SCRAP" : $"{cost} SCRAP\nNEED {cost - data.totalScrap} MORE", canPay);
 
         if (!hasAd) return;
         Button adButton = factory.Button(row, "Ad Medevac " + patient.survivorName, new Vector2(329f, 0f), new Vector2(212f, 124f),
@@ -80,10 +83,8 @@ public class HospitalPanel : MonoBehaviour
 
     private static string Condition(Survivor patient)
     {
-        if (patient.status == SurvivorStatus.Recovering) return "<color=#FACC15>RECOVERING: ready in 1 run</color>";
-        return patient.isFinalChance
-            ? "<color=#F87171><b>FINAL CHANCE: lost if you start a run</b></color>"
-            : "<color=#FB923C>DOWNED: 1 run left to Medevac</color>";
+        if (patient.status == SurvivorStatus.Recovering) return "Ready in 1 run";
+        return patient.isFinalChance ? "<color=#F87171><b>Lost if you start a run</b></color>" : "1 run left to Medevac";
     }
 
     private static void Medevac(Survivor patient)

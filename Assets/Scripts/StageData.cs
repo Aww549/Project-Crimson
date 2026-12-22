@@ -53,6 +53,13 @@ public class StageData : ScriptableObject
     [Min(1f)] public float duration = 60f;
     [Tooltip("Paid on Victory only.")]
     [Min(0)] public int scrapReward = 20;
+
+    [Header("Radio")]
+    [Tooltip("Heard as the stage starts. One or two short lines. Empty for silence.")]
+    [TextArea(1, 3)] public string radioLine;
+    [Tooltip("Heard as the boss arrives.")]
+    [TextArea(1, 3)] public string bossRadioLine;
+
     [Tooltip("Must be in order of arrival time.")]
     public List<StageWave> waves = new List<StageWave>();
 

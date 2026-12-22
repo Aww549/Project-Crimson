@@ -13,15 +13,13 @@ public class LaunchFooter : MonoBehaviour
     private TextMeshProUGUI squadText;
     private TextMeshProUGUI warningText;
     private Button startButton;
-    private TextMeshProUGUI startText;
 
     public void Build(MenuFactory factory, MainMenu menu, UnityAction onStart)
     {
         MenuFactory.Card(transform, new Vector2(0f, -22f), new Vector2(860f, 200f));
-        squadText = factory.Label(transform, "Squad", new Vector2(0f, 40f), new Vector2(860f, 70f), 46f);
-        warningText = factory.Label(transform, "Warning", new Vector2(0f, -60f), new Vector2(860f, 120f), 38f);
+        squadText = factory.Label(transform, "Squad", new Vector2(0f, 40f), new Vector2(810f, 70f), 46f);
+        warningText = factory.Label(transform, "Warning", new Vector2(0f, -55f), new Vector2(810f, 110f), 38f);
         startButton = factory.Button(transform, "START RUN", new Vector2(0f, -220f), new Vector2(640f, 160f), onStart);
-        startText = startButton.GetComponentInChildren<TextMeshProUGUI>();
         factory.Button(transform, "SANCTUARY", new Vector2(0f, -385f), new Vector2(640f, 120f), menu.GoToSanctuary);
         factory.Button(transform, "BACK", new Vector2(0f, -525f), new Vector2(640f, 100f), menu.ShowHome);
     }
@@ -33,9 +31,8 @@ public class LaunchFooter : MonoBehaviour
         squadText.text = SquadText.Describe(data);
         warningText.text = isOverCap ? OverCapText(data) : AtRiskText(data);
 
-        startButton.interactable = isStageAvailable && !isOverCap;
-        startText.text = isOverCap ? "ROSTER FULL" : isStageAvailable ? "START RUN" : "LOCKED";
-        startText.color = startButton.interactable ? MenuFactory.TEXT_COLOR : MenuFactory.DISABLED_COLOR;
+        string label = isOverCap ? "ROSTER FULL" : isStageAvailable ? "START RUN" : "LOCKED";
+        MenuFactory.SetMainButton(startButton, label, isStageAvailable && !isOverCap);
     }
 
     private static string OverCapText(GameData data)

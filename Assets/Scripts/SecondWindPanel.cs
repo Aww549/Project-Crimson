@@ -9,6 +9,7 @@ using UnityEngine.UI;
 public class SecondWindPanel : MonoBehaviour
 {
     private static readonly Color BACKDROP_COLOR = new Color(0.04f, 0.05f, 0.1f, 0.88f);
+    private const float ZOOM = 1.06f;
     private static readonly Vector2 BUTTON_SIZE = new Vector2(760f, 170f);
 
     [SerializeField] private GameObject buttonPrefab;
@@ -53,6 +54,7 @@ public class SecondWindPanel : MonoBehaviour
             $"One Second Wind per attempt.\nGet up with {SquadText.Percent(PlayerManager.REVIVE_HEALTH)} HP and a shield.";
         reviveButton = factory.Button(root, "SECOND WIND", new Vector2(0f, -60f), BUTTON_SIZE, WatchAd);
         giveUpButton = factory.Button(root, "GIVE UP", new Vector2(0f, -270f), BUTTON_SIZE, () => run.EndRun(false));
+        PanelTransition.Add(content, Vector2.zero, ZOOM);
     }
 
     // A late reward still counts while the prompt is open. After Give Up the run has already been paid out.
@@ -77,7 +79,7 @@ public class SecondWindPanel : MonoBehaviour
     private void Refresh()
     {
         bool isReady = RewardedAds.IsReady(AdPlacement.SecondWind);
-        MenuFactory.SetButton(reviveButton, isReady ? "SECOND WIND (WATCH AD)" : "NO AD AVAILABLE", isReady && !RewardedAds.IsBusy);
+        MenuFactory.SetMainButton(reviveButton, isReady ? "SECOND WIND (WATCH AD)" : "NO AD AVAILABLE", isReady && !RewardedAds.IsBusy);
         MenuFactory.SetButton(giveUpButton, "GIVE UP", !RewardedAds.IsBusy);
     }
 }

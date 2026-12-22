@@ -8,9 +8,18 @@ public class MenuFactory
 {
     public static readonly Color TEXT_COLOR = new Color32(226, 232, 240, 255);
     public static readonly Color DISABLED_COLOR = new Color(0.45f, 0.47f, 0.52f);
-    private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 245);
+    public static readonly Color ACCENT_TEXT_COLOR = new Color32(28, 25, 23, 255);
+    private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 250);
+    private const string ROUNDED_PATH = "UI/Rounded";
+    private const float ROUNDED_SIZE = 64f; // The sprite's own height.
+    private const float CARD_CORNERS = 1.6f; // Higher is sharper.
 
     private const float BUTTON_PADDING = 16f;
+
+    private static Sprite rounded;
+
+    /// <summary>A white rounded rectangle, sliced. Full pills when it is not much taller than its corners.</summary>
+    public static Sprite Rounded => rounded != null ? rounded : rounded = Resources.Load<Sprite>(ROUNDED_PATH);
 
     private readonly GameObject buttonPrefab;
     private readonly TMP_FontAsset titleFont;
@@ -50,12 +59,39 @@ public class MenuFactory
         return rect;
     }
 
-    public static void Card(Transform parent, Vector2 position, Vector2 size)
+    public static Image Card(Transform parent, Vector2 position, Vector2 size)
     {
         var image = new GameObject("Card").AddComponent<Image>();
+        image.sprite = Rounded;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = CARD_CORNERS;
         image.color = CARD_COLOR;
         image.raycastTarget = false;
         Place(image.rectTransform, parent, position, size);
+        return image;
+    }
+
+    /// <summary>A thin progress bar. Returns the fill: move its right anchor between 0 and 1.</summary>
+    public static RectTransform Bar(Transform parent, Vector2 position, Vector2 size, Color color)
+    {
+        Image track = Card(parent, position, size);
+        track.name = "Bar";
+        track.color = new Color(1f, 1f, 1f, 0.12f);
+        track.pixelsPerUnitMultiplier = ROUNDED_SIZE / size.y;
+        var fill = FullScreen(track.transform, "Fill");
+        var image = fill.gameObject.AddComponent<Image>();
+        image.sprite = Rounded;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = track.pixelsPerUnitMultiplier;
+        image.color = color;
+        image.raycastTarget = false;
+        return fill;
+    }
+
+    public static void SetBar(RectTransform fill, float amount)
+    {
+        fill.anchorMax = new Vector2(Mathf.Clamp01(amount), 1f);
+        fill.gameObject.SetActive(amount > 0f);
     }
 
     public TextMeshProUGUI Title(Transform parent, string text, float y)
@@ -94,6 +130,14 @@ public class MenuFactory
         label.text = text;
         label.color = isAvailable ? TEXT_COLOR : DISABLED_COLOR;
         button.interactable = isAvailable;
+    }
+
+    /// <summary>Like SetButton, but bright while it can be used. For the main thing to do on a screen.</summary>
+    public static void SetMainButton(Button button, string text, bool isAvailable)
+    {
+        SetButton(button, text, isAvailable);
+        button.GetComponent<MenuButtonAnimator>().SetAccent(isAvailable);
+        if (isAvailable) button.GetComponentInChildren<TextMeshProUGUI>(true).color = ACCENT_TEXT_COLOR;
     }
 
     public Button Button(Transform parent, string text, Vector2 position, Vector2 size, UnityAction onClick)

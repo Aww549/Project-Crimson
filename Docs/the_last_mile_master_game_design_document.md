@@ -23,7 +23,8 @@ A supply vehicle frames the start and end of raids as brief thematic context, wh
 The game pairs a serious survival atmosphere with instant arcade readability on small mobile screens:
 * **World & Characters (Grounded):** Muted, weathered environments (cracked asphalt, rusted barricades, shifting regional lighting palettes) and believable tactical silhouettes rather than cartoonish hyper-casual props.
 * **Combat Feedback (High-Contrast Stylized):** Bright muzzle flashes, punchy hit-stop and screen shake, color-coded shootable gates with bold live hit/value counters, distinct enemy silhouettes, and unmistakable red lane warnings during boss attacks.
-* **Audio:** Existing music and sound effect assets anchor tactile feedback—ramping gunfire intensity as squad fire rate scales, crisp metallic hits on gates, and clear audio cues for rescues, ability readiness, and boss telegraphs.
+* **Audio:** Sound anchors tactile feedback—ramping gunfire intensity as squad fire rate scales, crisp metallic hits on gates, and clear audio cues for rescues, ability readiness, and boss telegraphs. The music is real tracks. All sound effects are generated placeholders until final ones are assigned in `SoundBank`.
+* **Radio Dispatches:** One or two short lines from Sanctuary open every stage and announce every boss. They are written on each stage (`StageData`), never stop play and never catch taps.
 
 ---
 
@@ -169,15 +170,16 @@ Sanctuary's visual aesthetic evolves across **4 cohesive visual tiers** tied dir
 * **One-Run Bleed-Out:** A downed Specialist can wait through **1 more run**. After that run they are on their **FINAL CHANCE**: they must be saved before the next raid starts or the results screen is left, or they are lost. If nothing on offer can still save them (Scrap in hand, a ready Medevac ad, or doubled run Scrap), they are lost at once.
 * **One-Time Medevac:** Players can save a downed Specialist **once** by paying a Scrap fee (75 / 150 / 250 for Tier 1 / 2 / 3) or watching an optional Rewarded Ad.
 * **The `Scarred` Tag:** A saved Specialist returns to the roster permanently marked **`Scarred`**.
+* **Status Badges:** `Tier 3`, `Scarred`, `Recovering`, `Downed` and `Final Chance` always show as the same colored, labelled badge on roster cards, Squad Slots and in the Hospital.
 * **Permanent Loss:** If a **`Scarred`** Specialist goes down a second time, they are **permanently lost**. This protects players from harsh one-mistake frustration while preserving high-stakes roguelike tension whenever a rare Tier 3 Specialist is taken back onto the highway.
 
 ---
 
 ## 8. Free-to-Play Monetization Philosophy
 
-Monetization is built strictly around **opt-in Rewarded Video Ads**—zero forced interstitial ads, zero energy systems, and zero artificial real-time wait walls. The game must be complete with ads switched off. **2x Scrap** and **Emergency Medevac** exist today as mock ads behind `IRewardedAdService`; **Second Wind** follows in Phase 4, and a live SDK in Phase 5:
+Monetization is built strictly around **opt-in Rewarded Video Ads**—zero forced interstitial ads, zero energy systems, and zero artificial real-time wait walls. The game must be complete with ads switched off. **2x Scrap**, **Emergency Medevac** and **Second Wind** exist today as mock ads behind `IRewardedAdService`. A live SDK follows in Phase 5:
 1. **2x Scrap (Post-Run):** Pays the raid's total Scrap a second time, once per raid.
-2. **Second Wind (Mid-Run):** One-time revive per stage with a brief protective shield—especially high-value during boss fights.
+2. **Second Wind (Mid-Run):** Once per attempt, on boss stages only: revive at 50% HP with a shield and 2.5 seconds of immunity, at any point in the stage.
 3. **Emergency Medevac (Hospital & Results Screen):** Optional ad alternative to spending Scrap on a downed Specialist's one-time save.
 
 ---

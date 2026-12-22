@@ -41,26 +41,44 @@ Bots show which stages and prices stand out. Their win rates are not real player
 Each row of `runs_*.csv` splits the health lost by source (`lostShambler` to `lostHazard`), and names the last blow (`killedBy`), the deployed `classes` and the health when the boss arrived (`bossStartHp`, 0 if it never did). `bossLostZombies` is the part lost to zombies during the boss fight. Anything new that calls `PlayerManager.TakeHit` must set `SwarmTelemetry.NextHit` first, or the worker fails.
 
 ### Speed and accuracy
-Every frame is 1/60 of a second of game time, give or take 5% (`Time.captureDeltaTime`), and frames run as fast as the CPU allows. Firing, lane changes and contact all depend on frame length, so this plays like a 60 fps phone.
+Every frame is 1/60 of a second of game time, give or take 5% (`Time.captureDeltaTime`), and frames run as fast as the CPU allows. Lane changes and contact depend slightly on frame length, so this plays like a 60 fps phone.
 
 `Tools\TestSwarmFidelity.ps1` compared each mode with real time at 60 fps, run by run on the same seeds: 128 stage runs and 48 Endless runs, Balanced, on 2026-12-22.
 
 | Measure | Real time | Swarm default | 10x `timeScale` | 15x `timeScale` |
 | :--- | :--- | :--- | :--- | :--- |
-| Shots per second | 3.599 | 3.608 | **3.739** | **3.735** |
-| Lane change, seconds | 0.183 | 0.183 | 0.197 | 0.198 |
-| Lunge to contact, seconds | 0.80 | 0.80 | 0.81 | 0.81 |
-| Boss telegraph, seconds | 1.518 | 1.524 | 1.530 | 1.530 |
-| Stage HP left | 99.5 | 99.7 | **104.4** | **104.5** |
-| Stage kills | 27.1 | 27.2 | **26.5** | **26.4** |
-| Boss fight, seconds | 32.3 | 32.4 | **31.1** | **31.1** |
-| Endless meters | 1758 | 1806 | 1838 | 1844 |
+| Shots per second | 3.744 | 3.747 | 3.742 | 3.739 |
+| Lane change, seconds | 0.183 | 0.183 | 0.199 | 0.198 |
+| Lunge to contact, seconds | 0.82 | 0.81 | 0.81 | 0.81 |
+| Boss telegraph, seconds | 1.520 | 1.525 | 1.532 | 1.531 |
+| Stage HP left | 104.5 | 104.4 | 104.5 | 104.4 |
+| Stage kills | 25.8 | 25.8 | 25.8 | 25.8 |
+| Boss fight, seconds | 30.9 | 30.9 | 30.9 | 30.9 |
+| Endless meters | 1861 | 1908 | 1795 | 1822 |
 
-Bold means it differs by more than 2% for timings, or by more than chance for results. The default matches on every measure, so use it for all batches. **Do not use `-TimeScale` for balance data:** it makes the game easier.
+Every mode passed on every measure. Still use the default for all batches: it is the only one whose lane changes take exactly as long as in real time.
+
+**Cooldown carryover.** `PlayerManager` keeps the leftover of each firing cooldown, so the squad fires at the same rate at 30, 60 and 120 fps. Before that fix (Phase 4B, 2026-12-22) it lost about half a frame per shot, and `-TimeScale` made the game easier. The fix raised ads-off win rates from 84.0% to 87.5% in the 240-campaign batch. That was accepted: `baseFireRate` stays at 2.3. Do not compare batches from before it with later ones.
 
 The 5% variation matters. With perfectly even frames, timers that last a whole number of frames always round the same way, and the first run in every process lost about 20 more HP than in real time.
 
 Run `Tools\TestSwarmFidelity.ps1` again after changing movement, firing or physics. It takes about 15 minutes, because the reference runs in real time.
+
+### The golden check
+The same seed plays exactly the same games, so work that should not change gameplay (UI, effects, sound, text) must leave the run CSVs byte for byte the same. This is a much sharper test than comparing win rates, and takes about 100 seconds.
+
+`SwarmOutput\B4_cooldown` is the current golden batch: Phase 4B, with the cooldown fix. To check a change, rebuild the player, then from inside PowerShell:
+
+```
+& Tools\RunSwarm.ps1 -Profiles Balanced,Sloppy -Campaigns 5 -StageRuns 10 -EndlessRuns 4 -Seed 7 -OutDir SwarmOutput\Check
+Get-ChildItem SwarmOutput\B4_cooldown -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
+    (Get-FileHash $_.FullName).Hash -ne (Get-FileHash "SwarmOutput\Check\$($_.Name)").Hash } | Select-Object Name
+```
+
+* **No output** means all 16 files match and gameplay is untouched. Also check that every worker in `workers.csv` ended `ok`.
+* **Any file listed** means gameplay changed. If that was not intended, look first for a new call to `UnityEngine.Random`, which shifts every later spawn. Cosmetic code must use its own generator.
+* **After an intended change** to balance, stages or physics, run a full batch, agree on the result, and make a new golden batch. Git ignores `SwarmOutput`, so keep a copy of the folder. The batch can also be made again from the matching commit.
+* Do not rebuild the player while a batch is running.
 
 ### Release builds
 All swarm code sits behind `SWARM_SIM`, which only the swarm build defines. Never add it to the Player Settings.
@@ -142,4 +160,5 @@ The payout is the same, with these differences:
 ## 7. Limits
 
 * **Stages 16-30 do not exist yet,** so campaigns end at Stage 15 and Tier 4 cannot be reached.
-* **Fire rate depends slightly on frame rate.** `PlayerManager` drops the leftover of each firing cooldown, so a 30 fps phone shoots a little slower than a 60 fps one. The swarm plays at 60. Left for a Phase 4 decision.
+* **Lane changes and the camera still depend slightly on frame rate.** The swarm plays at 60. Fire rate no longer does (see Speed and accuracy).
+* **Bots never use Second Wind.** `SwarmAds` always refuses it, so ads-on results leave out what a revive on a boss stage is worth.
