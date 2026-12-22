@@ -1,8 +1,12 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using System.Linq;
 
+/// <summary>
+/// A selectable Specialist row. Kept for the Phase 3 Squad Loadout picker.
+/// </summary>
 public class SurvivorSelectionItemUI : MonoBehaviour
 {
     [Header("UI References")]
@@ -11,54 +15,39 @@ public class SurvivorSelectionItemUI : MonoBehaviour
     public TextMeshProUGUI survivorTraitsText;
 
     private Survivor assignedSurvivor;
-    private SurvivorCampUI survivorCampUI; // Changed from SanctuaryUI
+    private Action<Survivor, bool> onSelectionChanged;
 
     /// <summary>
-    /// Populates the UI with a survivor's data and sets up the toggle listener.
+    /// Populates the row and reports toggle changes to the owning screen.
     /// </summary>
-    public void Setup(Survivor survivor, SurvivorCampUI owningUI) // Changed from SanctuaryUI
+    public void Setup(Survivor survivor, Action<Survivor, bool> selectionChanged)
     {
         assignedSurvivor = survivor;
-        survivorCampUI = owningUI;
+        onSelectionChanged = selectionChanged;
 
-        if (survivorNameText != null)
-        {
-            survivorNameText.text = survivor.survivorName;
-        }
-
-        if (survivorTraitsText != null)
-        {
-            if (survivor.traits != null && survivor.traits.Count > 0)
-            {
-                // Use LINQ to filter out null traits before trying to access their properties.
-                var validTraits = survivor.traits.Where(t => t != null).Select(t => t.traitName);
-                survivorTraitsText.text = string.Join(", ", validTraits);
-            }
-            else
-            {
-                survivorTraitsText.text = "<i>No Traits</i>";
-            }
-        }
-
-        if (selectionToggle != null)
-        {
-            selectionToggle.onValueChanged.AddListener(OnToggleChanged);
-        }
+        if (survivorNameText != null) survivorNameText.text = survivor.survivorName;
+        if (survivorTraitsText != null) survivorTraitsText.text = BuildTraitsText(survivor);
+        if (selectionToggle != null) selectionToggle.onValueChanged.AddListener(OnToggleChanged);
     }
 
-    /// <summary>
-    /// Called automatically when the toggle is clicked.
-    /// </summary>
+    private static string BuildTraitsText(Survivor survivor)
+    {
+        var names = new List<string>();
+        foreach (string traitId in survivor.traitIds)
+        {
+            Trait trait = SanctuaryManager.Instance != null ? SanctuaryManager.Instance.GetTrait(traitId) : null;
+            if (trait != null) names.Add(trait.traitName);
+        }
+        return names.Count > 0 ? string.Join(", ", names) : "<i>No Traits</i>";
+    }
+
     private void OnToggleChanged(bool isOn)
     {
-        survivorCampUI.OnSurvivorToggleChanged(assignedSurvivor, isOn);
+        onSelectionChanged?.Invoke(assignedSurvivor, isOn);
     }
 
     void OnDestroy()
     {
-        if (selectionToggle != null)
-        {
-            selectionToggle.onValueChanged.RemoveListener(OnToggleChanged);
-        }
+        if (selectionToggle != null) selectionToggle.onValueChanged.RemoveListener(OnToggleChanged);
     }
 }

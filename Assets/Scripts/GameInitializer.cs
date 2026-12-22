@@ -10,7 +10,7 @@ public class GameInitializer : MonoBehaviour
 {
     void Start()
     {
-        // This script assumes that GameDataManager, MissionController, etc.
+        // This script assumes that GameDataManager, SanctuaryManager, etc.
         // are in the same scene and will be created before this Start() method is called.
 
         // Immediately load the main menu scene to start the game.

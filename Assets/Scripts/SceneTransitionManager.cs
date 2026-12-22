@@ -23,7 +23,7 @@ public class SceneTransitionManager : MonoBehaviour
     }
 
     public const string CAMP_SCENE = "SurvivorCamp";
-    public const string MISSIONS_SCENE = "MissionUI";
+    public const string ROSTER_SCENE = "MissionUI";
 
     void Awake()
     {
@@ -36,9 +36,9 @@ public class SceneTransitionManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    public void LoadMissionsScene()
+    public void LoadRosterScene()
     {
-        SceneManager.LoadScene(MISSIONS_SCENE);
+        SceneManager.LoadScene(ROSTER_SCENE);
     }
 
     public void LoadCampScene()

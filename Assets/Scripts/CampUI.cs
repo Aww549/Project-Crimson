@@ -10,7 +10,7 @@ public class CampUI : MonoBehaviour
 {
     // === HIERARCHY: Main Panel ===
     [Header("Main Panel")]
-    [SerializeField] private Button MissionsButton;
+    [SerializeField] private Button RosterButton;
     [SerializeField] private Button BackButton; // Assuming this is the exit button
     [SerializeField] private TextMeshProUGUI TotalScrap_Text;
 
@@ -48,14 +48,14 @@ public class CampUI : MonoBehaviour
     private void SetupButtonListeners()
     {
         // Navigation
-        if (MissionsButton != null) MissionsButton.onClick.AddListener(OnMissionsButtonClick);
+        if (RosterButton != null) RosterButton.onClick.AddListener(OnRosterButtonClick);
         if (BackButton != null) BackButton.onClick.AddListener(OnExitToMainMenu);
 
         // Upgrades
-        if (BuyDamage_Button != null) BuyDamage_Button.onClick.AddListener(OnPurchaseCombatTraining);
-        if (BuyFirstAidKit_Button != null) BuyFirstAidKit_Button.onClick.AddListener(OnPurchaseFirstAidKit);
-        if (BuyScrapValue_Button != null) BuyScrapValue_Button.onClick.AddListener(OnPurchaseScrapScavenging);
-        if (BuyStartingSurvivors_Button != null) BuyStartingSurvivors_Button.onClick.AddListener(OnPurchaseStartingSurvivors);
+        if (BuyDamage_Button != null) BuyDamage_Button.onClick.AddListener(BuyFortifyAmmo);
+        if (BuyFirstAidKit_Button != null) BuyFirstAidKit_Button.onClick.AddListener(BuyFirstAidKit);
+        if (BuyScrapValue_Button != null) BuyScrapValue_Button.onClick.AddListener(BuyScrapScavenging);
+        if (BuyStartingSurvivors_Button != null) BuyStartingSurvivors_Button.onClick.AddListener(BuyCombatTraining);
     }
 
     private void UpdateAllDisplays()
@@ -68,21 +68,21 @@ public class CampUI : MonoBehaviour
     {
         if (GameDataManager.Instance == null) return;
 
-        // Damage / Combat Training
-        if (DamageLevel_Text != null) DamageLevel_Text.text = $"Level {GameDataManager.Instance.gameData.damageUpgradeLevel}";
-        if (DamageCost_Text != null) DamageCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.damageUpgradeLevel)}";
+        // Fortify Ammo (damage)
+        if (DamageLevel_Text != null) DamageLevel_Text.text = $"Level {GameDataManager.Instance.gameData.fortifyAmmoLevel}";
+        if (DamageCost_Text != null) DamageCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.fortifyAmmoLevel)}";
 
         // First Aid Kit
         if (FirstAidKitLevel_Text != null) FirstAidKitLevel_Text.text = $"Level {GameDataManager.Instance.gameData.firstAidKitLevel}";
         if (FirstAidKitCost_Text != null) FirstAidKitCost_Text.text = $"Cost: {GameDataManager.Instance.GetShieldUpgradeCost()}";
 
         // Scrap Scavenging
-        if (ScrapValueLevel_Text != null) ScrapValueLevel_Text.text = $"Level {GameDataManager.Instance.gameData.scrapValueUpgradeLevel}";
-        if (ScrapValueCost_Text != null) ScrapValueCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.scrapValueUpgradeLevel)}";
+        if (ScrapValueLevel_Text != null) ScrapValueLevel_Text.text = $"Level {GameDataManager.Instance.gameData.scrapScavengingLevel}";
+        if (ScrapValueCost_Text != null) ScrapValueCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.scrapScavengingLevel)}";
 
-        // Starting Survivors / Fortify Ammo
-        if (StartingSurvivorsLevel_Text != null) StartingSurvivorsLevel_Text.text = $"Level {GameDataManager.Instance.gameData.startingSurvivorsUpgradeLevel}";
-        if (StartingSurvivorsCost_Text != null) StartingSurvivorsCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.startingSurvivorsUpgradeLevel)}";
+        // Combat Training (starting squad)
+        if (StartingSurvivorsLevel_Text != null) StartingSurvivorsLevel_Text.text = $"Level {GameDataManager.Instance.gameData.combatTrainingLevel}";
+        if (StartingSurvivorsCost_Text != null) StartingSurvivorsCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.combatTrainingLevel)}";
     }
 
     private void UpdateCurrencyDisplay()
@@ -95,9 +95,9 @@ public class CampUI : MonoBehaviour
 
     // --- Public Button Handlers ---
 
-    public void OnMissionsButtonClick()
+    public void OnRosterButtonClick()
     {
-        SceneTransitionManager.Instance.LoadMissionsScene();
+        SceneTransitionManager.Instance.LoadRosterScene();
     }
 
     public void OnExitToMainMenu()
@@ -105,33 +105,33 @@ public class CampUI : MonoBehaviour
         SceneManager.LoadScene("MainMenu");
     }
 
-    public void OnPurchaseCombatTraining()
+    private void BuyFortifyAmmo()
     {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseDamageUpgrade())
+        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseFortifyAmmo())
         {
             UpdateAllDisplays();
         }
     }
 
-    public void OnPurchaseFirstAidKit()
+    private void BuyFirstAidKit()
     {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseFirstAidKitUpgrade())
+        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseFirstAidKit())
         {
             UpdateAllDisplays();
         }
     }
 
-    public void OnPurchaseScrapScavenging()
+    private void BuyScrapScavenging()
     {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseScrapValueUpgrade())
+        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseScrapScavenging())
         {
             UpdateAllDisplays();
         }
     }
 
-    public void OnPurchaseStartingSurvivors()
+    private void BuyCombatTraining()
     {
-        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseStartingSurvivorsUpgrade())
+        if (GameDataManager.Instance != null && GameDataManager.Instance.TryPurchaseCombatTraining())
         {
             UpdateAllDisplays();
         }
@@ -140,7 +140,7 @@ public class CampUI : MonoBehaviour
     private void OnDestroy()
     {
         // Clean up listeners
-        if (MissionsButton != null) MissionsButton.onClick.RemoveAllListeners();
+        if (RosterButton != null) RosterButton.onClick.RemoveAllListeners();
         if (BackButton != null) BackButton.onClick.RemoveAllListeners();
         if (BuyDamage_Button != null) BuyDamage_Button.onClick.RemoveAllListeners();
         if (BuyFirstAidKit_Button != null) BuyFirstAidKit_Button.onClick.RemoveAllListeners();

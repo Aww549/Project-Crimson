@@ -34,8 +34,8 @@ public class PlayerManager : MonoBehaviour
     {
         if (GameDataManager.Instance != null)
         {
-            survivorCount = GameDataManager.Instance.gameData.startingSurvivorsUpgradeLevel;
-            float damageBonus = (GameDataManager.Instance.gameData.damageUpgradeLevel - 1) * 5f;
+            survivorCount = GameDataManager.Instance.gameData.combatTrainingLevel;
+            float damageBonus = (GameDataManager.Instance.gameData.fortifyAmmoLevel - 1) * 5f;
             bulletDamage += damageBonus;
             shieldCount = GameDataManager.Instance.gameData.firstAidKitLevel;
 

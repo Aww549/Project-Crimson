@@ -45,17 +45,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   gameData:
+    saveVersion: 1
     totalScrap: 0
-    damageUpgradeLevel: 1
-    startingSurvivorsUpgradeLevel: 1
-    scrapValueUpgradeLevel: 1
+    currentStage: 1
+    currentLocation: 1
+    sanctuaryTier: 1
+    fortifyAmmoLevel: 1
+    combatTrainingLevel: 1
     firstAidKitLevel: 0
-    materials: 0
-    sanctuarySurvivors: []
-    activeMissions: []
-    armoryLevel: 1
-    hospitalLevel: 1
-    workshopLevel: 1
-    survivorsRescuedThisRun: 0
+    scrapScavengingLevel: 1
+    squadSlots: 1
+    specialistRoster: []
     survivorPityChance: 0
-    rescuedSurvivorArchetypeName: 

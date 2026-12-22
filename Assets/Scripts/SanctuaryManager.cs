@@ -5,8 +5,7 @@ public class SanctuaryManager : MonoBehaviour
 {
     public static SanctuaryManager Instance { get; private set; }
 
-    // This manager no longer needs to know about individual traits,
-    // as that is all handled by the Archetype assets now.
+    private readonly Dictionary<string, Trait> traitsById = new Dictionary<string, Trait>();
 
     void Awake()
     {
@@ -14,11 +13,30 @@ public class SanctuaryManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            LoadTraits();
         }
         else
         {
             Destroy(gameObject);
         }
+    }
+
+    // Covers every trait used by an archetype, which is every trait a survivor can have today.
+    private void LoadTraits()
+    {
+        foreach (var archetype in Resources.LoadAll<SurvivorArchetype>("SurvivorArchetypes"))
+        {
+            foreach (var trait in archetype.traits)
+            {
+                if (trait != null) traitsById[trait.name] = trait;
+            }
+        }
+    }
+
+    /// <summary>Returns the Trait asset for a saved trait id, or null if there is none.</summary>
+    public Trait GetTrait(string traitId)
+    {
+        return traitsById.TryGetValue(traitId, out Trait trait) ? trait : null;
     }
 
     /// <summary>
@@ -33,14 +51,18 @@ public class SanctuaryManager : MonoBehaviour
             return;
         }
 
-        Survivor newSurvivor = new Survivor();
+        var newSurvivor = new Survivor
+        {
+            survivorName = archetype.archetypeName.Trim(),
+            archetypeName = archetype.name
+        };
 
-        // Assign the name and traits directly from the archetype
-        newSurvivor.survivorName = archetype.archetypeName;
-        newSurvivor.traits = new List<Trait>(archetype.traits); // Create a new list copy
+        foreach (var trait in archetype.traits)
+        {
+            if (trait != null) newSurvivor.traitIds.Add(trait.name);
+        }
 
-        GameDataManager.Instance.gameData.sanctuarySurvivors.Add(newSurvivor);
-        GameDataManager.Instance.SaveGame();
+        GameDataManager.Instance.AddSpecialist(newSurvivor);
         Debug.Log($"Added new '{newSurvivor.survivorName}' survivor to Sanctuary.");
     }
 }

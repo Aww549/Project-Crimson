@@ -14,7 +14,7 @@ public class ScrapPickup : MonoBehaviour
             if (GameDataManager.Instance != null)
             {
                 // *** FIX: Accessing data through the 'gameData' object ***
-                finalScrapValue += (GameDataManager.Instance.gameData.scrapValueUpgradeLevel - 1);
+                finalScrapValue += (GameDataManager.Instance.gameData.scrapScavengingLevel - 1);
             }
 
             player.AddScrap(finalScrapValue);

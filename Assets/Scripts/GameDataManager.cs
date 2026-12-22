@@ -3,58 +3,50 @@ using System.Collections.Generic;
 using System.IO;
 using System;
 
-[Serializable]
-public class ActiveMission
-{
-    public string missionId;
-    public string missionDataName;
-    public List<string> assignedSurvivorIds;
-    public long missionEndTimeTicks;
-    public float finalSuccessChance;
-
-    // Add this if missing
-    public bool isReadyToClaim;
-}
+/// <summary>
+/// The v4.0 save file. Scrap is the only currency.
+/// Bump GameDataManager.SAVE_VERSION whenever a change here breaks older saves.
+/// </summary>
 [Serializable]
 public class GameData
 {
+    // Deliberately has no default: JsonUtility runs field initializers, so a save
+    // written before versioning existed must read back as 0.
+    public int saveVersion;
+
     public int totalScrap;
-    public int damageUpgradeLevel;
-    public int startingSurvivorsUpgradeLevel;
-    public int scrapValueUpgradeLevel;
-    public int firstAidKitLevel;
-    public int materials;
-    public List<Survivor> sanctuarySurvivors;
-    public List<ActiveMission> activeMissions;
-    public int armoryLevel;
-    public int hospitalLevel;
-    public int workshopLevel;
-    public int survivorsRescuedThisRun;
-    public float survivorPityChance;
 
-    public string rescuedSurvivorArchetypeName;
+    [Header("Campaign")]
+    public int currentStage = 1;
+    public int currentLocation = 1;
 
-    public GameData()
-    {
-        totalScrap = 0;
-        damageUpgradeLevel = 1;
-        startingSurvivorsUpgradeLevel = 1;
-        scrapValueUpgradeLevel = 1;
-        firstAidKitLevel = 0;
-        materials = 0;
-        sanctuarySurvivors = new List<Survivor>();
-        activeMissions = new List<ActiveMission>();
-        armoryLevel = 1;
-        hospitalLevel = 1;
-        workshopLevel = 1;
-        survivorsRescuedThisRun = 0;
-        survivorPityChance = 0f;
-        rescuedSurvivorArchetypeName = null;
-    }
+    [Header("Sanctuary")]
+    public int sanctuaryTier = 1;
+
+    [Header("Armory")]
+    public int fortifyAmmoLevel = 1;
+    public int combatTrainingLevel = 1;
+
+    [Header("Hospital")]
+    public int firstAidKitLevel = 0;
+
+    [Header("Workshop")]
+    public int scrapScavengingLevel = 1;
+    public int squadSlots = 1;
+
+    [Header("Specialists")]
+    public List<Survivor> specialistRoster = new List<Survivor>();
+    public float survivorPityChance = 0f;
+
+    // Current-run state. Never written to disk.
+    [NonSerialized] public int survivorsRescuedThisRun;
+    [NonSerialized] public string rescuedSurvivorArchetypeName;
 }
 
 public class GameDataManager : MonoBehaviour
 {
+    public const int SAVE_VERSION = 1;
+
     public static GameDataManager Instance { get; private set; }
     public GameData gameData;
     private string saveFilePath;
@@ -91,47 +83,19 @@ public class GameDataManager : MonoBehaviour
     #region
     public void LoadGame()
     {
+        gameData = null;
+
         if (File.Exists(saveFilePath))
         {
-            string json = File.ReadAllText(saveFilePath);
-            gameData = JsonUtility.FromJson<GameData>(json);
-        }
-        else
-        {
-            gameData = new GameData();
+            gameData = JsonUtility.FromJson<GameData>(File.ReadAllText(saveFilePath));
         }
 
-        PostLoadFixups();
-    }
-
-    private void PostLoadFixups()
-    {
-        if (gameData == null)
+        // Saves from another schema version are replaced, not migrated.
+        if (gameData == null || gameData.saveVersion != SAVE_VERSION)
         {
-            gameData = new GameData();
-            return;
-        }
-
-        if (gameData.sanctuarySurvivors == null)
-            gameData.sanctuarySurvivors = new List<Survivor>();
-        if (gameData.activeMissions == null)
-            gameData.activeMissions = new List<ActiveMission>();
-
-        foreach (var s in gameData.sanctuarySurvivors)
-        {
-            if (s == null) continue;
-            if (s.traits == null) s.traits = new List<Trait>();
-            if (s.assignedMissionId == null) s.assignedMissionId = string.Empty;
-            if (string.IsNullOrEmpty(s.survivorId)) s.survivorId = Guid.NewGuid().ToString();
-            if (string.IsNullOrEmpty(s.survivorName)) s.survivorName = "Unnamed";
-        }
-
-        foreach (var m in gameData.activeMissions)
-        {
-            if (m == null) continue;
-            if (m.assignedSurvivorIds == null) m.assignedSurvivorIds = new List<string>();
-            // Default for older saves
-            // If the field didn't exist, it will be 'false' by default anyway.
+            gameData = new GameData { saveVersion = SAVE_VERSION };
+            SaveGame();
+            Debug.Log($"Started a new save (version {SAVE_VERSION}).");
         }
     }
 
@@ -150,9 +114,9 @@ public class GameDataManager : MonoBehaviour
         SaveGame();
     }
 
-    public void AddSurvivor(Survivor newSurvivor)
+    public void AddSpecialist(Survivor specialist)
     {
-        gameData.sanctuarySurvivors.Add(newSurvivor);
+        gameData.specialistRoster.Add(specialist);
         SaveGame();
     }
 
@@ -167,57 +131,39 @@ public class GameDataManager : MonoBehaviour
         return SHIELD_BASE_COST * (gameData.firstAidKitLevel + 1);
     }
 
-    public bool TryPurchaseDamageUpgrade()
+    /// <summary>Armory: raises starting bullet damage.</summary>
+    public bool TryPurchaseFortifyAmmo()
     {
-        int cost = GetUpgradeCost(gameData.damageUpgradeLevel);
-        if (gameData.totalScrap >= cost)
-        {
-            gameData.totalScrap -= cost;
-            gameData.damageUpgradeLevel++;
-            SaveGame();
-            return true;
-        }
-        return false;
+        return TryPurchase(ref gameData.fortifyAmmoLevel, GetUpgradeCost(gameData.fortifyAmmoLevel));
     }
 
-    public bool TryPurchaseStartingSurvivorsUpgrade()
+    /// <summary>Armory: raises starting squad size, which sets the baseline fire rate.</summary>
+    public bool TryPurchaseCombatTraining()
     {
-        int cost = GetUpgradeCost(gameData.startingSurvivorsUpgradeLevel);
-        if (gameData.totalScrap >= cost)
-        {
-            gameData.totalScrap -= cost;
-            gameData.startingSurvivorsUpgradeLevel++;
-            SaveGame();
-            return true;
-        }
-        return false;
+        return TryPurchase(ref gameData.combatTrainingLevel, GetUpgradeCost(gameData.combatTrainingLevel));
     }
 
-    public bool TryPurchaseScrapValueUpgrade()
+    /// <summary>Workshop: raises the value of Scrap pickups.</summary>
+    public bool TryPurchaseScrapScavenging()
     {
-        int cost = GetUpgradeCost(gameData.scrapValueUpgradeLevel);
-        if (gameData.totalScrap >= cost)
-        {
-            gameData.totalScrap -= cost;
-            gameData.scrapValueUpgradeLevel++;
-            SaveGame();
-            return true;
-        }
-        return false;
+        return TryPurchase(ref gameData.scrapScavengingLevel, GetUpgradeCost(gameData.scrapScavengingLevel));
     }
 
-    public bool TryPurchaseFirstAidKitUpgrade()
+    /// <summary>Hospital: raises starting shield count.</summary>
+    public bool TryPurchaseFirstAidKit()
     {
         if (gameData.firstAidKitLevel >= 2) return false;
-        int cost = GetShieldUpgradeCost();
-        if (gameData.totalScrap >= cost)
-        {
-            gameData.totalScrap -= cost;
-            gameData.firstAidKitLevel++;
-            SaveGame();
-            return true;
-        }
-        return false;
+        return TryPurchase(ref gameData.firstAidKitLevel, GetShieldUpgradeCost());
+    }
+
+    private bool TryPurchase(ref int level, int cost)
+    {
+        if (gameData.totalScrap < cost) return false;
+
+        gameData.totalScrap -= cost;
+        level++;
+        SaveGame();
+        return true;
     }
     #endregion
 }
