@@ -1,36 +1,162 @@
+using TMPro;
 using UnityEngine;
 
-public enum GateType { AddSurvivors, AddDamage }
+/// <summary>Append only: gate prefabs store these as numbers.</summary>
+public enum GateType { Riflemen, BurstDamage, ScrapVault, Shield, Overdrive }
 
+/// <summary>
+/// A gate that must be shot. Most break after a number of hits and then give their reward.
+/// A Scrap Vault pays out as damage goes in, until it is empty.
+/// </summary>
 public class Gate : MonoBehaviour
 {
+    private const float PUNCH_DURATION = 0.1f;
+    private const float PUNCH_SCALE = 0.12f;
+    private const float ABOUT_TO_BREAK_TINT = 0.35f;
+    private static readonly Color LOCKED_COLOR = new Color(0.25f, 0.25f, 0.27f);
+
     [Header("Gate Settings")]
     public GateType type;
-    public int value;
-    public int shotsToActivate = 3;
+    [Tooltip("Riflemen, damage, shields, or Overdrive seconds. Unused by the Vault.")]
+    public int value = 1;
+    public int hitsToBreak = 6;
 
-    private int currentShots;
+    [Header("Scrap Vault")]
+    public float damagePerScrap = 40f;
+    [Tooltip("Scrap held before the Scavenging bonus.")]
+    public int vaultCapacity = 40;
+
+    [Header("References")]
+    [SerializeField] private Transform visual;
+    [SerializeField] private HitFlash hitFlash;
+    [SerializeField] private Collider hitCollider;
+    [SerializeField] private GameObject labels;
+    [SerializeField] private TextMeshPro counterText;
+    [Tooltip("Labels ignore fog, so they stay hidden until the squad is this close.")]
+    [SerializeField] private float labelDistance = 80f;
+
+    private Vector3 visualScale;
+    private float punchEndTime;
+    private Gate partner;
+    private bool isClosed; // Broken or locked.
+    private int hits;
+    private float vaultDamage;
+    private int vaultPaid;
+
+    void Awake()
+    {
+        visualScale = visual.localScale;
+    }
 
     // Runs on every spawn, because gates are pooled.
     void OnEnable()
     {
-        currentShots = 0;
+        partner = null;
+        isClosed = false;
+        hits = 0;
+        vaultDamage = 0f;
+        vaultPaid = 0;
+        hitCollider.enabled = true;
+        visual.localScale = visualScale;
+        hitFlash.SetRestColor(null);
+        labels.SetActive(false);
+        UpdateCounter();
     }
 
-    public void TakeShot()
+    /// <summary>Makes two side-by-side gates a choice: claiming one locks the other.</summary>
+    public static void LinkAsChoice(Gate a, Gate b)
     {
-        // Several bullets can land in the same physics step. Only one may break the gate.
-        if (currentShots >= shotsToActivate) return;
+        a.partner = b;
+        b.partner = a;
+    }
 
-        currentShots++;
-        if (currentShots == shotsToActivate) Break();
+    void Update()
+    {
+        if (!labels.activeSelf && PlayerManager.Instance != null)
+        {
+            float distance = transform.position.z - PlayerManager.Instance.transform.position.z;
+            if (distance < labelDistance) labels.SetActive(true);
+        }
+
+        float punch = Mathf.Clamp01((punchEndTime - Time.time) / PUNCH_DURATION);
+        visual.localScale = visualScale * (1f + PUNCH_SCALE * punch);
+    }
+
+    public void TakeHit(float damage)
+    {
+        // Several bullets can land in one physics step after the gate has closed.
+        if (isClosed) return;
+
+        hits++;
+        punchEndTime = Time.time + PUNCH_DURATION;
+        hitFlash.Flash();
+
+        float progress = type == GateType.ScrapVault ? FillVault(damage) : (float)hits / hitsToBreak;
+        hitFlash.SetRestColor(Color.Lerp(hitFlash.MaterialColor, Color.white, progress * ABOUT_TO_BREAK_TINT));
+        UpdateCounter();
+
+        if (progress >= 1f) Break();
+    }
+
+    // Pays immediately, so Scrap already earned survives a defeat. Returns how empty the Vault is, 0 to 1.
+    private float FillVault(float damage)
+    {
+        float maxDamage = vaultCapacity * damagePerScrap;
+        vaultDamage = Mathf.Min(vaultDamage + damage, maxDamage);
+
+        int earned = Mathf.FloorToInt(vaultDamage / damagePerScrap * ScavengingMultiplier());
+        if (earned > vaultPaid)
+        {
+            PlayerManager.Instance.AddScrap(earned - vaultPaid);
+            vaultPaid = earned;
+            LockPartner(); // The first payout claims it.
+        }
+        return vaultDamage / maxDamage;
+    }
+
+    private static float ScavengingMultiplier()
+    {
+        if (GameDataManager.Instance == null) return 1f;
+        return 1f + (GameDataManager.Instance.gameData.scrapScavengingLevel - 1) * 0.1f;
     }
 
     private void Break()
     {
-        if (type == GateType.AddSurvivors) PlayerManager.Instance.AddSurvivors(value);
-        else PlayerManager.Instance.AddDamage(value);
+        isClosed = true;
 
+        PlayerManager player = PlayerManager.Instance;
+        switch (type)
+        {
+            case GateType.Riflemen: player.AddSurvivors(value); break;
+            case GateType.BurstDamage: player.AddDamage(value); break;
+            case GateType.Shield: player.AddShields(value); break;
+            case GateType.Overdrive: player.StartOverdrive(value); break;
+        }
+
+        LockPartner();
         PoolManager.Release(gameObject);
+    }
+
+    private void LockPartner()
+    {
+        if (partner == null) return;
+        partner.Lock();
+        partner = null;
+    }
+
+    // Stays on the road, greyed out, so the choice is visible. Bullets pass through it.
+    private void Lock()
+    {
+        isClosed = true;
+        partner = null;
+        hitCollider.enabled = false;
+        hitFlash.SetRestColor(LOCKED_COLOR);
+        counterText.SetText("LOCKED");
+    }
+
+    private void UpdateCounter()
+    {
+        if (type == GateType.ScrapVault) counterText.SetText("+{0}", vaultPaid);
+        else counterText.SetText("{0}", hitsToBreak - hits);
     }
 }

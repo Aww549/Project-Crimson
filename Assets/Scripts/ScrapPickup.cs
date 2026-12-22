@@ -6,8 +6,7 @@ public class ScrapPickup : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        PlayerManager player = other.GetComponent<PlayerManager>();
-        if (player != null)
+        if (other.TryGetComponent(out PlayerManager player))
         {
             int finalScrapValue = baseScrapValue;
 

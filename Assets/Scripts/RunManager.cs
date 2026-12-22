@@ -69,7 +69,11 @@ public class RunManager : MonoBehaviour
     private static void BankResult(RunResult result)
     {
         GameDataManager data = GameDataManager.Instance;
-        if (data == null) return; // The highway scene was opened directly in the Editor.
+        if (data == null)
+        {
+            Debug.LogWarning("Run not saved: the game did not boot through Initialization.");
+            return;
+        }
 
         if (!result.victory || !TryBankRescue(data))
         {

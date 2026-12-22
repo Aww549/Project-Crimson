@@ -8,6 +8,9 @@ using TMPro;
 // to the names of the GameObjects in the scene, making them easy to assign.
 public class CampUI : MonoBehaviour
 {
+    // Matches the limit in GameDataManager.TryPurchaseFirstAidKit.
+    private const int MAX_FIRST_AID_LEVEL = 2;
+
     // === HIERARCHY: Main Panel ===
     [Header("Main Panel")]
     [SerializeField] private Button StartRunButton;
@@ -70,23 +73,26 @@ public class CampUI : MonoBehaviour
     {
         if (GameDataManager.Instance == null) return;
 
-        // Fortify Ammo (damage)
-        if (DamageLevel_Text != null) DamageLevel_Text.text = $"Level {GameDataManager.Instance.gameData.fortifyAmmoLevel}";
-        if (DamageCost_Text != null) DamageCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.fortifyAmmoLevel)}";
+        GameDataManager manager = GameDataManager.Instance;
+        GameData data = manager.gameData;
 
-        // First Aid Kit
-        if (FirstAidKitLevel_Text != null) FirstAidKitLevel_Text.text = $"Level {GameDataManager.Instance.gameData.firstAidKitLevel}";
-        if (FirstAidKitCost_Text != null) FirstAidKitCost_Text.text = $"Cost: {GameDataManager.Instance.GetShieldUpgradeCost()}";
-
-        // Scrap Scavenging
-        if (ScrapValueLevel_Text != null) ScrapValueLevel_Text.text = $"Level {GameDataManager.Instance.gameData.scrapScavengingLevel}";
-        if (ScrapValueCost_Text != null) ScrapValueCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.scrapScavengingLevel)}";
-
-        // Combat Training (starting squad)
-        if (StartingSurvivorsLevel_Text != null) StartingSurvivorsLevel_Text.text = $"Level {GameDataManager.Instance.gameData.combatTrainingLevel}";
-        if (StartingSurvivorsCost_Text != null) StartingSurvivorsCost_Text.text = $"Cost: {GameDataManager.Instance.GetUpgradeCost(GameDataManager.Instance.gameData.combatTrainingLevel)}";
+        ShowUpgrade(DamageLevel_Text, DamageCost_Text, BuyDamage_Button,
+            data.fortifyAmmoLevel, manager.GetUpgradeCost(data.fortifyAmmoLevel));
+        ShowUpgrade(StartingSurvivorsLevel_Text, StartingSurvivorsCost_Text, BuyStartingSurvivors_Button,
+            data.combatTrainingLevel, manager.GetUpgradeCost(data.combatTrainingLevel));
+        ShowUpgrade(ScrapValueLevel_Text, ScrapValueCost_Text, BuyScrapValue_Button,
+            data.scrapScavengingLevel, manager.GetUpgradeCost(data.scrapScavengingLevel));
+        ShowUpgrade(FirstAidKitLevel_Text, FirstAidKitCost_Text, BuyFirstAidKit_Button,
+            data.firstAidKitLevel, manager.GetShieldUpgradeCost(), data.firstAidKitLevel >= MAX_FIRST_AID_LEVEL);
     }
 
+    // The button greys out when the upgrade is maxed or too expensive, so a dead click never looks like a bug.
+    private static void ShowUpgrade(TextMeshProUGUI levelText, TextMeshProUGUI costText, Button button, int level, int cost, bool isMaxed = false)
+    {
+        levelText.text = $"Level {level}";
+        costText.text = isMaxed ? "MAX" : $"Cost: {cost}";
+        button.interactable = !isMaxed && GameDataManager.Instance.gameData.totalScrap >= cost;
+    }
     private void UpdateCurrencyDisplay()
     {
         if (GameDataManager.Instance != null && TotalScrap_Text != null)

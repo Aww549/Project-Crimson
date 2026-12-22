@@ -17,6 +17,7 @@ public class PlayerManager : MonoBehaviour
     [Header("Fire Rate")]
     public float baseFireRate = 2f;
     public float fireRateBonusPerSurvivor = 0.2f;
+    public float overdriveFireRateMultiplier = 1.75f;
 
     [Header("References")]
     public GameObject bulletPrefab;
@@ -30,9 +31,12 @@ public class PlayerManager : MonoBehaviour
     private static readonly Color HURT_COLOR = new Color(1f, 0.15f, 0.1f);
 
     private float fireCooldown = 0f;
+    private float overdriveTimeLeft = 0f;
+    private int shownOverdriveSeconds = 0;
     private GameObject activeShieldVisual;
     public int shieldCount { get; private set; }
     public int CurrentHealth { get; private set; }
+    public bool IsOverdriven => overdriveTimeLeft > 0f;
 
     void Awake()
     {
@@ -71,19 +75,24 @@ public class PlayerManager : MonoBehaviour
 
         if (uiManager != null)
         {
-            uiManager.UpdateSquad(survivorCount, CurrentHealth);
+            uiManager.UpdateSquadCount(survivorCount);
+            uiManager.UpdateHealth(CurrentHealth, maxHealth);
+            uiManager.UpdateShields(shieldCount);
             uiManager.UpdateScrapCount(scrapCount);
         }
     }
 
     void Update()
     {
+        TickOverdrive();
+
         fireCooldown -= Time.deltaTime;
         if (fireCooldown <= 0f)
         {
             Shoot();
             int additionalSurvivors = survivorCount - 1;
             float currentFireRate = baseFireRate + (additionalSurvivors * fireRateBonusPerSurvivor);
+            if (IsOverdriven) currentFireRate *= overdriveFireRateMultiplier;
             fireCooldown = 1f / currentFireRate;
         }
     }
@@ -95,15 +104,37 @@ public class PlayerManager : MonoBehaviour
 
         if (shieldCount > 0)
         {
-            shieldCount--;
-            UpdateShieldVisual();
+            AddShields(-1);
             return;
         }
 
         CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
         hitFlash.Flash(HURT_COLOR, HURT_FLASH_DURATION);
-        if (uiManager != null) uiManager.UpdateSquad(survivorCount, CurrentHealth);
+        if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);
         if (CurrentHealth == 0) RunManager.Instance.EndRun(false);
+    }
+
+    public void AddShields(int amount)
+    {
+        shieldCount += amount;
+        UpdateShieldVisual();
+        if (uiManager != null) uiManager.UpdateShields(shieldCount);
+    }
+
+    /// <summary>Faster, piercing fire. A second Overdrive restarts the timer instead of stacking.</summary>
+    public void StartOverdrive(float seconds)
+    {
+        overdriveTimeLeft = seconds;
+    }
+
+    private void TickOverdrive()
+    {
+        overdriveTimeLeft = Mathf.Max(0f, overdriveTimeLeft - Time.deltaTime);
+
+        int secondsLeft = Mathf.CeilToInt(overdriveTimeLeft);
+        if (secondsLeft == shownOverdriveSeconds) return;
+        shownOverdriveSeconds = secondsLeft;
+        if (uiManager != null) uiManager.UpdateOverdrive(secondsLeft);
     }
 
     private void UpdateShieldVisual()
@@ -125,7 +156,7 @@ public class PlayerManager : MonoBehaviour
     void Shoot()
     {
         GameObject bullet = PoolManager.Instance.Spawn(bulletPrefab, firePoint.position, firePoint.rotation);
-        bullet.GetComponent<BulletLogic>().damage = bulletDamage;
+        bullet.GetComponent<BulletLogic>().Launch(bulletDamage, IsOverdriven);
         if (playerVisuals != null)
         {
             playerVisuals.TriggerMuzzleFlash();
@@ -144,7 +175,7 @@ public class PlayerManager : MonoBehaviour
         }
         if (uiManager != null)
         {
-            uiManager.UpdateSquad(survivorCount, CurrentHealth);
+            uiManager.UpdateSquadCount(survivorCount);
         }
     }
 

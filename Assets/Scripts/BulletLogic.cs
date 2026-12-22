@@ -1,14 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 public class BulletLogic : MonoBehaviour
 {
+    private const int EXPECTED_PIERCES = 16;
+
     [Header("Stats")]
-    public float moveSpeed = 30f;
-    public float lifetime = 2f;
-    public float damage;
+    [Tooltip("Reach is moveSpeed x lifetime.")]
+    public float moveSpeed = 45f;
+    public float lifetime = 1.5f;
+
+    // Filled only by piercing bullets. Kept between shots so piercing never allocates.
+    private readonly List<ZombieLogic> piercedZombies = new List<ZombieLogic>(EXPECTED_PIERCES);
 
     private Rigidbody rb;
+    private float damage;
+    private bool isPiercing;
     private float despawnTime;
 
     // One bullet can overlap two targets in the same physics step. Only the first counts.
@@ -23,8 +31,20 @@ public class BulletLogic : MonoBehaviour
     void OnEnable()
     {
         isSpent = false;
+        isPiercing = false;
         despawnTime = Time.time + lifetime;
         rb.linearVelocity = transform.forward * moveSpeed;
+    }
+
+    void OnDisable()
+    {
+        piercedZombies.Clear();
+    }
+
+    public void Launch(float bulletDamage, bool piercing)
+    {
+        damage = bulletDamage;
+        isPiercing = piercing;
     }
 
     void Update()
@@ -38,12 +58,19 @@ public class BulletLogic : MonoBehaviour
 
         if (other.TryGetComponent(out ZombieLogic zombie))
         {
+            if (isPiercing)
+            {
+                if (piercedZombies.Contains(zombie)) return;
+                piercedZombies.Add(zombie);
+            }
+
             zombie.TakeDamage(damage);
-            Despawn();
+            if (!isPiercing) Despawn();
         }
         else if (other.TryGetComponent(out Gate gate))
         {
-            gate.TakeShot();
+            // Gates stop every bullet, piercing or not.
+            gate.TakeHit(damage);
             Despawn();
         }
     }

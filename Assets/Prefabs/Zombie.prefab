@@ -133,7 +133,7 @@ MonoBehaviour:
   health: 50
   moveSpeed: 1
   contactDamage: 20
-  activationDistance: 40
+  activationDistance: 55
   lungeDistance: 9
   lungeSpeed: 9
   hitFlash: {fileID: 7122414938978110959}

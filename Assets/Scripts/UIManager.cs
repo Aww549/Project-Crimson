@@ -2,19 +2,28 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 
+/// <summary>The highway HUD and the end-of-run screen. Text is only rebuilt when its value changes.</summary>
 public class UIManager : MonoBehaviour
 {
     private static readonly Color VICTORY_COLOR = new Color(0.35f, 0.9f, 0.4f);
     private static readonly Color DEFEAT_COLOR = new Color(0.95f, 0.3f, 0.25f);
 
-    [Header("In-Game UI")]
+    [Header("HUD")]
     public TextMeshProUGUI survivorCountText;
     public TextMeshProUGUI scrapCountText;
     public TextMeshProUGUI timerText;
+    public TextMeshProUGUI healthText;
+    public TextMeshProUGUI shieldText;
+    public TextMeshProUGUI overdriveText;
+    [Tooltip("Resized through its right anchor.")]
+    public RectTransform healthFill;
+    [Tooltip("Resized through its right anchor.")]
+    public RectTransform stageProgressFill;
 
     [Header("Run End UI")]
     public GameObject gameOverPanel;
     public TextMeshProUGUI runEndTitle;
+    public TextMeshProUGUI runEndBreakdown;
     public Button returnButton;
 
     private int shownSeconds = -1;
@@ -24,12 +33,21 @@ public class UIManager : MonoBehaviour
         Time.timeScale = 1f;
         if (returnButton != null) returnButton.onClick.AddListener(ReturnToSanctuary);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        UpdateOverdrive(0);
     }
 
     public void ShowRunEnd(RunResult result)
     {
         runEndTitle.text = result.victory ? "STAGE CLEARED" : "SQUAD OVERRUN";
         runEndTitle.color = result.victory ? VICTORY_COLOR : DEFEAT_COLOR;
+
+        string reward = result.victory ? $"+{result.stageReward}" : "MISSED";
+        runEndBreakdown.text =
+            $"Scrap collected<pos=75%>+{result.collectedScrap}\n" +
+            $"Kill bonus<pos=75%>+{result.killScrap}\n" +
+            $"Stage reward<pos=75%>{reward}\n" +
+            $"<b>TOTAL SCRAP<pos=75%>+{result.Total}</b>";
+
         gameOverPanel.SetActive(true);
     }
 
@@ -39,24 +57,47 @@ public class UIManager : MonoBehaviour
         SceneTransitionManager.Instance.LoadCampScene();
     }
 
-    /// <summary>Shows the time as Minutes:Seconds.</summary>
-    public void UpdateTimerDisplay(float time)
+    /// <summary>Shows time as Minutes:Seconds and fills the stage bar. Progress runs from 0 to 1.</summary>
+    public void UpdateTimerDisplay(float time, float progress)
     {
-        // Rebuilds the text once a second, not every frame.
         int seconds = Mathf.CeilToInt(time);
-        if (timerText == null || seconds == shownSeconds) return;
+        if (seconds == shownSeconds) return;
 
         shownSeconds = seconds;
         timerText.SetText("{0:00}:{1:00}", seconds / 60, seconds % 60);
+        SetFill(stageProgressFill, progress);
     }
 
-    public void UpdateSquad(int squadSize, int health)
+    public void UpdateSquadCount(int count)
     {
-        if (survivorCountText != null) survivorCountText.SetText("Squad {0}  HP {1}", squadSize, health);
+        survivorCountText.SetText("SQUAD {0}", count);
     }
 
-    public void UpdateScrapCount(int newCount)
+    public void UpdateHealth(int health, int maxHealth)
     {
-        if (scrapCountText != null) scrapCountText.SetText("Scrap: {0}", newCount);
+        healthText.SetText("{0} HP", health);
+        SetFill(healthFill, (float)health / maxHealth);
+    }
+
+    public void UpdateShields(int count)
+    {
+        shieldText.SetText("SHIELD {0}", count);
+    }
+
+    public void UpdateScrapCount(int count)
+    {
+        scrapCountText.SetText("SCRAP {0}", count);
+    }
+
+    /// <summary>Shows the Overdrive countdown, or hides it at 0.</summary>
+    public void UpdateOverdrive(int secondsLeft)
+    {
+        overdriveText.gameObject.SetActive(secondsLeft > 0);
+        if (secondsLeft > 0) overdriveText.SetText("OVERDRIVE {0}", secondsLeft);
+    }
+
+    private static void SetFill(RectTransform fill, float amount)
+    {
+        fill.anchorMax = new Vector2(Mathf.Clamp01(amount), 1f);
     }
 }

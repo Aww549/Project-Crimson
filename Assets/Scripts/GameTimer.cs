@@ -20,12 +20,12 @@ public class GameTimer : MonoBehaviour
 
         if (run.stage == null)
         {
-            uiManager.UpdateTimerDisplay(elapsed);
+            uiManager.UpdateTimerDisplay(elapsed, 0f);
             return;
         }
 
         float timeLeft = Mathf.Max(0f, run.stage.duration - elapsed);
-        uiManager.UpdateTimerDisplay(timeLeft);
+        uiManager.UpdateTimerDisplay(timeLeft, elapsed / run.stage.duration);
         if (timeLeft <= 0f) run.EndRun(true);
     }
 }

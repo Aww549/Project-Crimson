@@ -126,20 +126,27 @@ public class Spawner : MonoBehaviour
     #region
     private void SpawnStageWave(StageWave wave)
     {
-        SpawnLane(wave, wave.leftLane, 0);
-        SpawnLane(wave, wave.rightLane, 1);
+        Gate leftGate = SpawnLane(wave, wave.leftLane, 0);
+        Gate rightGate = SpawnLane(wave, wave.rightLane, 1);
+
+        // Two gates side by side are always a choice, never a double reward.
+        if (leftGate != null && rightGate != null) Gate.LinkAsChoice(leftGate, rightGate);
     }
 
-    private void SpawnLane(StageWave wave, List<LaneSpawn> spawns, int lane)
+    // Returns the lane's gate, if it has one.
+    private Gate SpawnLane(StageWave wave, List<LaneSpawn> spawns, int lane)
     {
+        Gate laneGate = null;
         foreach (LaneSpawn spawn in spawns)
         {
             float z = ArrivalZ(wave.arrivalTime + spawn.delay) + WalkDistance(spawn.kind);
             for (int i = 0; i < spawn.count; i++)
             {
-                Spawn(spawn.kind, lane, z + i * spawn.spacing, wave.healthMultiplier);
+                GameObject instance = Spawn(spawn.kind, lane, z + i * spawn.spacing, wave.healthMultiplier);
+                if (instance != null && instance.TryGetComponent(out Gate gate)) laneGate = gate;
             }
         }
+        return laneGate;
     }
 
     // How far a zombie walks between waking up and meeting the squad. Starting it this

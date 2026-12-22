@@ -52,12 +52,26 @@ public class StageData : ScriptableObject
 
     void OnValidate()
     {
-        for (int i = 1; i < waves.Count; i++)
+        for (int i = 0; i < waves.Count; i++)
         {
-            if (waves[i].arrivalTime < waves[i - 1].arrivalTime)
+            if (i > 0 && waves[i].arrivalTime < waves[i - 1].arrivalTime)
             {
                 Debug.LogWarning($"{name}: wave {i} arrives before wave {i - 1}. Waves must be in time order.", this);
             }
+            if (CountGates(waves[i].leftLane) > 1 || CountGates(waves[i].rightLane) > 1)
+            {
+                Debug.LogWarning($"{name}: wave {i} has more than one gate in a lane. Only one can be part of a choice.", this);
+            }
         }
+    }
+
+    private static int CountGates(List<LaneSpawn> lane)
+    {
+        int gates = 0;
+        foreach (LaneSpawn spawn in lane)
+        {
+            if (spawn.kind >= SpawnKind.RiflemenGate && spawn.kind <= SpawnKind.OverdriveGate) gates += spawn.count;
+        }
+        return gates;
     }
 }
