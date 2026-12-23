@@ -45,7 +45,7 @@ The entire game operates as a single closed loop using **one progression currenc
 
 ### 2-Lane Spatial Design & Controls
 * **50/50 Lane Split:** The road is divided cleanly into Left and Right lanes, optimized for immediate split-second readability in Portrait (9:16) orientation.
-* **Snap Movement:** Crisp Left/Right lane switching (swipe or tap sides on mobile; `A`/`D` or Arrow keys on PC).
+* **Snap Movement:** Crisp Left/Right lane switching (swipe, tap sides, or hold and drag left and right without lifting on mobile; `A`/`D` or Arrow keys on PC).
 * **Autonomous Forward Fire:** The player's lead defender and accompanying riflemen automatically fire straight down their current lane. Adding mid-run riflemen visually expands the firing line behind the leader to communicate escalating fire rate.
 
 ### Late-Lane Swarm Convergence (Damage Rule)
@@ -70,7 +70,7 @@ Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or toug
 ### Stage Flow
 * **Stage Banner:** Each campaign stage opens with its number and location (e.g. *STAGE 2 — OUTSKIRTS*) for about 2 seconds, without blocking input.
 * **No Dead Air:** On campaign stages, including the stretch before a boss, the clock drops to **3 seconds** once every wave has spawned, no enemy is left, and no open gate, Scrap pickup or rescue is still ahead. This never applies in Endless.
-* **Next Stage:** Clearing Stages 1–14 offers *Next Stage*, which launches the following stage directly. A roster over its cap blocks it until someone is dismissed in Sanctuary, and it asks for confirmation if leaving would lose a Specialist. A defeat, or clearing the last authored stage, returns to the Campaign view.
+* **Next Stage:** Clearing Stages 1–14 offers *Next Stage*, which launches the following stage directly. A roster over its cap blocks it until someone is dismissed in Sanctuary, and it asks for confirmation if leaving would lose a Specialist. A defeat offers *Retry* instead. Clearing the last authored stage returns to the Campaign view. *Sanctuary* and *Main Menu* are always offered too.
 
 ---
 
@@ -93,7 +93,7 @@ Bosses hold the far end of the road, reposition between lanes, and cycle through
 3. **Vulnerable Window:** Pauses briefly to allow focused DPS dumps and Grenadier bursts.
 
 ### Replayability & Endgame (Zero Extra Art)
-* **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
+* **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. The offer takes the timer's place at the top of the screen, so it never covers the road, and does nothing unless it is tapped. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
 * **Hard / Nightmare Mode:** Unlocks across Locations 1–3 upon clearing Stage 30, doubling campaign length with tougher scaling and higher Tier 3 Specialist drop rates.
 
 ---

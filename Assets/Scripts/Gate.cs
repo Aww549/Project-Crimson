@@ -51,6 +51,7 @@ public class Gate : MonoBehaviour
     private int hits;
     private float vaultDamage;
     private int vaultPaid;
+    private bool isBankShown;
 
     void Awake()
     {
@@ -65,6 +66,7 @@ public class Gate : MonoBehaviour
         hits = 0;
         vaultDamage = 0f;
         vaultPaid = 0;
+        isBankShown = false;
         hitCollider.enabled = true;
         visual.localScale = visualScale;
         hitFlash.SetRestColor(null);
@@ -86,6 +88,10 @@ public class Gate : MonoBehaviour
             float distance = transform.position.z - PlayerManager.Instance.transform.position.z;
             if (distance < labelDistance) labels.SetActive(true);
         }
+
+        // A Vault that was not emptied still says what it paid, as the squad goes by.
+        if (vaultPaid > 0 && !isBankShown && PlayerManager.Instance != null
+            && transform.position.z < PlayerManager.Instance.transform.position.z) ShowBanked();
 
         float punch = Mathf.Clamp01((punchEndTime - Time.time) / PUNCH_DURATION);
         visual.localScale = visualScale * (1f + PUNCH_SCALE * punch);
@@ -131,6 +137,7 @@ public class Gate : MonoBehaviour
 #endif
             vaultPaid = earned;
             AudioManager.Play(SoundId.VaultPayout);
+            HapticsManager.Play(HapticCue.VaultPayout);
             CombatFx.VaultPayout(this, earned - payoutBefore);
             LockPartner(); // The first payout claims it.
         }
@@ -146,7 +153,8 @@ public class Gate : MonoBehaviour
     private void Claim()
     {
         isClosed = true;
-        AudioManager.Play(SoundId.GateBreak);
+        if (type == GateType.ScrapVault) ShowBanked();
+        else ShowClaimed();
 
         PlayerManager player = PlayerManager.Instance;
         switch (type)
@@ -160,6 +168,21 @@ public class Gate : MonoBehaviour
 
         LockPartner();
         PoolManager.Release(gameObject);
+    }
+
+    private void ShowClaimed()
+    {
+        AudioManager.Play(SoundId.GateBreak);
+        HapticsManager.Play(HapticCue.GateClaimed);
+        CombatFx.GateClaimed(this, hitFlash.MaterialColor);
+    }
+
+    private void ShowBanked()
+    {
+        isBankShown = true;
+        AudioManager.Play(SoundId.VaultBanked);
+        HapticsManager.Play(HapticCue.VaultBanked);
+        CombatFx.VaultBanked(this, vaultPaid);
     }
 
     private void LockPartner()

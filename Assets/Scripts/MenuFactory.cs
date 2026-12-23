@@ -8,8 +8,12 @@ public class MenuFactory
 {
     public static readonly Color TEXT_COLOR = new Color32(226, 232, 240, 255);
     public static readonly Color DISABLED_COLOR = new Color(0.45f, 0.47f, 0.52f);
+    public static readonly Color MUTED_COLOR = new Color32(148, 163, 184, 255);
     public static readonly Color ACCENT_TEXT_COLOR = new Color32(28, 25, 23, 255);
     private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 250);
+    private static readonly Color BACKDROP_COLOR = new Color32(10, 14, 26, 255);
+    // Reaches past the safe area, so no menu shows around the edges of a phone with a notch.
+    private const float BACKDROP_OVERHANG = 400f;
     private const string ROUNDED_PATH = "UI/Rounded";
     private const float ROUNDED_SIZE = 64f; // The sprite's own height.
     private const float CARD_CORNERS = 1.6f; // Higher is sharper.
@@ -57,6 +61,15 @@ public class MenuFactory
         rect.anchorMax = new Vector2(1f, 0f);
         rect.offsetMax = new Vector2(0f, height);
         return rect;
+    }
+
+    /// <summary>Hides whatever is below a full-screen panel, and catches the taps meant for it.</summary>
+    public static void Backdrop(Transform panel)
+    {
+        RectTransform backdrop = FullScreen(panel, "Backdrop");
+        backdrop.offsetMin = new Vector2(-BACKDROP_OVERHANG, -BACKDROP_OVERHANG);
+        backdrop.offsetMax = new Vector2(BACKDROP_OVERHANG, BACKDROP_OVERHANG);
+        backdrop.gameObject.AddComponent<Image>().color = BACKDROP_COLOR;
     }
 
     public static Image Card(Transform parent, Vector2 position, Vector2 size)
@@ -133,11 +146,11 @@ public class MenuFactory
     }
 
     /// <summary>Like SetButton, but bright while it can be used. For the main thing to do on a screen.</summary>
-    public static void SetMainButton(Button button, string text, bool isAvailable)
+    public static void SetMainButton(Button button, string text, bool isAvailable, ButtonLook look = ButtonLook.Main)
     {
         SetButton(button, text, isAvailable);
-        button.GetComponent<MenuButtonAnimator>().SetAccent(isAvailable);
-        if (isAvailable) button.GetComponentInChildren<TextMeshProUGUI>(true).color = ACCENT_TEXT_COLOR;
+        button.GetComponent<MenuButtonAnimator>().SetLook(isAvailable ? look : ButtonLook.Normal);
+        if (isAvailable && look == ButtonLook.Main) button.GetComponentInChildren<TextMeshProUGUI>(true).color = ACCENT_TEXT_COLOR;
     }
 
     public Button Button(Transform parent, string text, Vector2 position, Vector2 size, UnityAction onClick)

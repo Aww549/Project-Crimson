@@ -56,10 +56,34 @@ public class CampUI : MonoBehaviour
         workshopButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Workshop, new Vector2(-228f, -190f));
         campfireButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Campfire, new Vector2(228f, -190f));
 
-        factory.Button(safeArea, "MAIN MENU", new Vector2(0f, -470f), new Vector2(640f, 130f), SceneTransitionManager.Instance.LoadMainMenu);
         SettingsPanel settings = SettingsPanel.Create(factory, safeArea);
-        factory.Button(safeArea, "SETTINGS", new Vector2(0f, -620f), new Vector2(640f, 110f), settings.Open);
+        BuildExits(factory, safeArea, settings);
         settings.transform.SetAsLastSibling(); // Over everything else.
+    }
+
+    // Someone who came from a run or a launch view goes back to that view, and the button says so. The front of the
+    // main menu is one tap away too, but never in the main button's place.
+    private static void BuildExits(MenuFactory factory, Transform parent, SettingsPanel settings)
+    {
+        MenuView origin = SceneTransitionManager.Instance.LastMenuView;
+        if (origin == MenuView.Home)
+        {
+            factory.Button(parent, "MAIN MENU", new Vector2(0f, -470f), new Vector2(892f, 140f), GoToMainMenu);
+            factory.Button(parent, "SETTINGS", new Vector2(0f, -620f), new Vector2(892f, 110f), settings.Open);
+            return;
+        }
+
+        bool isEndless = origin == MenuView.Endless;
+        Button back = factory.Button(parent, "Back", new Vector2(0f, -470f), new Vector2(892f, 140f), SceneTransitionManager.Instance.LoadMainMenu);
+        MenuFactory.SetMainButton(back, isEndless ? "BACK TO ENDLESS" : "BACK TO CAMPAIGN", true, isEndless ? ButtonLook.Endless : ButtonLook.Main);
+        factory.Button(parent, "MAIN MENU", new Vector2(-228f, -620f), new Vector2(436f, 110f), GoToMainMenu);
+        factory.Button(parent, "SETTINGS", new Vector2(228f, -620f), new Vector2(436f, 110f), settings.Open);
+    }
+
+    private static void GoToMainMenu()
+    {
+        SceneTransitionManager.Instance.LastMenuView = MenuView.Home;
+        SceneTransitionManager.Instance.LoadMainMenu();
     }
 
     private static Button AddBuilding(MenuFactory factory, Transform parent, SanctuaryBuilding building, Vector2 position)

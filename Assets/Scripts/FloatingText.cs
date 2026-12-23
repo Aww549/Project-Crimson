@@ -8,7 +8,6 @@ using UnityEngine;
 [DefaultExecutionOrder(50)] // After the boss has moved in its own LateUpdate.
 public class FloatingText : MonoBehaviour
 {
-    private const float LIFETIME = 0.7f;
     private const float SHRINK_TIME = 0.25f;
     private const float RISE = 1.8f;
     private const float ADD_WINDOW = 0.2f;
@@ -21,10 +20,11 @@ public class FloatingText : MonoBehaviour
     private Vector3 position;
     private float amount;
     private float size;
+    private float lifetime;
     private float startTime = float.NegativeInfinity;
 
     /// <summary>With an anchor, the position is measured from it and the text travels along.</summary>
-    public void Show(Component newSource, string newFormat, float newAmount, Color color, float newSize, Vector3 newPosition, Transform newAnchor, Quaternion rotation)
+    public void Show(Component newSource, string newFormat, float newAmount, Color color, float newSize, Vector3 newPosition, Transform newAnchor, Quaternion rotation, float seconds)
     {
         source = newSource;
         format = newFormat;
@@ -32,6 +32,7 @@ public class FloatingText : MonoBehaviour
         size = newSize;
         position = newPosition;
         anchor = newAnchor;
+        lifetime = seconds;
         startTime = Time.time;
 
         label.color = color;
@@ -60,7 +61,7 @@ public class FloatingText : MonoBehaviour
     void LateUpdate()
     {
         float age = Time.time - startTime;
-        if (age < LIFETIME)
+        if (age < lifetime)
         {
             Place(age);
             return;
@@ -73,8 +74,8 @@ public class FloatingText : MonoBehaviour
     {
         Vector3 origin = anchor != null ? anchor.position + position : position;
         // Quick at first, then settling.
-        float rise = 1f - (1f - age / LIFETIME) * (1f - age / LIFETIME);
+        float rise = 1f - (1f - age / lifetime) * (1f - age / lifetime);
         transform.position = origin + Vector3.up * (RISE * rise);
-        transform.localScale = Vector3.one * (size * Mathf.Clamp01((LIFETIME - age) / SHRINK_TIME));
+        transform.localScale = Vector3.one * (size * Mathf.Clamp01((lifetime - age) / SHRINK_TIME));
     }
 }

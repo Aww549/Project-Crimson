@@ -8,12 +8,17 @@ using UnityEngine.SceneManagement;
 
 public class GameInitializer : MonoBehaviour
 {
+    private const int MOBILE_FRAME_RATE = 60;
+
     void Start()
     {
         // This script assumes that GameDataManager, SanctuaryManager, etc.
         // are in the same scene and will be created before this Start() method is called.
 
 #if !SWARM_SIM
+        // Phones run at 30 unless told otherwise.
+        if (Application.isMobilePlatform) Application.targetFrameRate = MOBILE_FRAME_RATE;
+
         // Immediately load the main menu scene to start the game.
         // In a swarm build, SwarmDriver takes over from here.
         SceneManager.LoadScene("MainMenu");

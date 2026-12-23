@@ -172,6 +172,7 @@ public class RunManager : MonoBehaviour
         State = victory ? RunState.Victory : RunState.Defeat;
         if (boss != null) boss.StopFight();
         AudioManager.PlayRunEnd(victory);
+        HapticsManager.Play(victory ? HapticCue.Victory : HapticCue.Defeat);
 
         Result = Settle(new RunReport
         {

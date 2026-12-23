@@ -111,7 +111,8 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 **Checkpoints:**
 * **4A Audio:** done.
 * **4B Combat juice, Second Wind and the fire-rate fix:** done. `SwarmOutput\B4_cooldown` is the golden swarm batch.
-* **4C UI polish, radio and Main Menu:** built, awaiting playtest. The menu backdrop and title are greybox stand-ins in `Assets/MenuBackdrop`, to be swapped for final art in Phase 5.
+* **4C UI polish, radio and Main Menu:** done. The menu backdrop and title are greybox stand-ins in `Assets/MenuBackdrop`, to be swapped for final art in Phase 5.
+* **4C.5 Mobile playtest polish:** built, awaiting playtest. Hold-and-drag steering, Android haptics, the Extract offer in the timer slot, clearer ways out of a run, one button per roster card, the About page, gate and Vault pulses, a new greybox Heavy, and 60 fps on phones.
 * **4D 30-stage curve and balance pass:** next.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.

@@ -2,19 +2,17 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Volume, mute and screen shake. Covers whichever menu opened it.</summary>
+/// <summary>Volume, mute, screen shake and vibration, and the way to the About page. Covers whichever menu opened it.</summary>
 public class SettingsPanel : MonoBehaviour
 {
     private const float VOLUME_STEP = 0.1f;
-    // Reaches past the safe area, so no menu shows around the edges of a phone with a notch.
-    private const float BACKDROP_OVERHANG = 400f;
-    private static readonly Color BACKDROP_COLOR = new Color32(10, 14, 26, 255);
 
     private TextMeshProUGUI musicText;
     private TextMeshProUGUI sfxText;
     private Button musicToggle;
     private Button sfxToggle;
     private Button shakeToggle;
+    private Button vibrationToggle;
 
     /// <summary>Builds it hidden. Create it last, so it is drawn over everything else.</summary>
     public static SettingsPanel Create(MenuFactory factory, Transform parent)
@@ -31,16 +29,16 @@ public class SettingsPanel : MonoBehaviour
 
     private void Build(MenuFactory factory)
     {
-        RectTransform backdrop = MenuFactory.FullScreen(transform, "Backdrop");
-        backdrop.offsetMin = new Vector2(-BACKDROP_OVERHANG, -BACKDROP_OVERHANG);
-        backdrop.offsetMax = new Vector2(BACKDROP_OVERHANG, BACKDROP_OVERHANG);
-        backdrop.gameObject.AddComponent<Image>().color = BACKDROP_COLOR; // Also catches taps meant for the menu below.
-
+        MenuFactory.Backdrop(transform);
         factory.Title(transform, "SETTINGS", 620f);
-        (musicText, musicToggle) = AddRow(factory, "MUSIC", 330f, ChangeMusic, () => GameSettings.IsMusicMuted = !GameSettings.IsMusicMuted);
-        (sfxText, sfxToggle) = AddRow(factory, "SOUND", 110f, ChangeSfx, () => GameSettings.IsSfxMuted = !GameSettings.IsSfxMuted);
-        shakeToggle = AddToggleRow(factory, "SCREEN SHAKE", -110f, () => GameSettings.IsShakeReduced = !GameSettings.IsShakeReduced);
-        factory.Button(transform, "BACK", new Vector2(0f, -470f), new Vector2(640f, 130f), () => gameObject.SetActive(false));
+        (musicText, musicToggle) = AddRow(factory, "MUSIC", 420f, ChangeMusic, () => GameSettings.IsMusicMuted = !GameSettings.IsMusicMuted);
+        (sfxText, sfxToggle) = AddRow(factory, "SOUND", 215f, ChangeSfx, () => GameSettings.IsSfxMuted = !GameSettings.IsSfxMuted);
+        shakeToggle = AddToggleRow(factory, "SCREEN SHAKE", 10f, () => GameSettings.IsShakeReduced = !GameSettings.IsShakeReduced);
+        vibrationToggle = AddToggleRow(factory, "VIBRATION", -195f, ToggleVibration);
+        AboutPanel about = AboutPanel.Create(factory, transform);
+        factory.Button(transform, "ABOUT", new Vector2(0f, -390f), new Vector2(640f, 110f), about.Open);
+        factory.Button(transform, "BACK", new Vector2(0f, -540f), new Vector2(640f, 130f), () => gameObject.SetActive(false));
+        about.transform.SetAsLastSibling(); // Over everything else.
     }
 
     private (TextMeshProUGUI, Button) AddRow(MenuFactory factory, string title, float y, System.Action<float> change, UnityEngine.Events.UnityAction toggle)
@@ -84,6 +82,13 @@ public class SettingsPanel : MonoBehaviour
         if (step > 0f && GameSettings.IsSfxMuted) GameSettings.IsSfxMuted = false;
     }
 
+    // Turning it on answers with one, so the player knows it works.
+    private static void ToggleVibration()
+    {
+        GameSettings.IsVibrationOn = !GameSettings.IsVibrationOn;
+        HapticsManager.Play(HapticCue.GateClaimed);
+    }
+
     // Rounded, so ten steps down always end at exactly 0.
     private static float Step(float volume, float step) => Mathf.Round((volume + step) * 10f) / 10f;
 
@@ -92,6 +97,7 @@ public class SettingsPanel : MonoBehaviour
         ShowRow(musicText, musicToggle, GameSettings.MusicVolume, GameSettings.IsMusicMuted);
         ShowRow(sfxText, sfxToggle, GameSettings.SfxVolume, GameSettings.IsSfxMuted);
         shakeToggle.GetComponentInChildren<TextMeshProUGUI>(true).text = GameSettings.IsShakeReduced ? "REDUCED" : "FULL";
+        vibrationToggle.GetComponentInChildren<TextMeshProUGUI>(true).text = GameSettings.IsVibrationOn ? "ON" : "OFF";
     }
 
     private static void ShowRow(TextMeshProUGUI value, Button toggle, float volume, bool isMuted)

@@ -17,10 +17,13 @@ public class CombatFx : MonoBehaviour
     // More than are ever alive at once. The oldest makes room if that is ever wrong.
     private const int MAX_FLASHES = 8;
     private const int MAX_POPUPS = 12;
+    private const int MAX_RINGS = 6;
 
     private const float FLASH_DURATION = 0.06f;
     private const float REDUCED_SHAKE = 0.2f;
     private const float POPUP_SPREAD = 0.7f;
+    private const float POPUP_SECONDS = 0.7f;
+    private const float REWARD_SECONDS = 1.3f; // Long enough to read a few words while fighting.
 
     private const float HIT_SIZE = 1f;
     private const float BIG_HIT_SIZE = 1.4f;
@@ -34,6 +37,13 @@ public class CombatFx : MonoBehaviour
     // Beside the leader, clear of the riflemen behind.
     private static readonly Vector3 SQUAD_POPUP_OFFSET = new Vector3(0f, 2.5f, 1.5f);
 
+    private static readonly Vector3 REWARD_POPUP_OFFSET = new Vector3(0f, 3.4f, 2.5f);
+    private const float REWARD_SIZE = 0.8f; // The longest one still fits beside the edge of the screen.
+    private const float SQUAD_RING_RADIUS = 6f;
+    private const float GATE_RING_RADIUS = 4f;
+    private const float VAULT_RING_RADIUS = 8f;
+    private const float RING_GAP = 0.14f;
+
     // Direction and distance the camera is knocked, in meters.
     private static readonly Vector3 HURT_KICK = new Vector3(0f, 0f, -0.6f);
     private static readonly Vector3 BLOCKED_KICK = new Vector3(0f, 0f, -0.25f);
@@ -45,9 +55,13 @@ public class CombatFx : MonoBehaviour
     [SerializeField] private CameraFollow cameraFollow;
     [SerializeField] private GameObject muzzleFlashPrefab;
     [SerializeField] private FloatingText popupPrefab;
+    [SerializeField] private PulseRing ringPrefab;
+    [SerializeField] private UIManager uiManager;
 
     private readonly Flash[] flashes = new Flash[MAX_FLASHES];
     private readonly FloatingText[] popups = new FloatingText[MAX_POPUPS];
+    private readonly PulseRing[] rings = new PulseRing[MAX_RINGS];
+    private int nextRing;
     private int nextFlash;
     private int nextPopup;
     private float shakeScale;
@@ -72,6 +86,11 @@ public class CombatFx : MonoBehaviour
         {
             // Left on for one frame, because TextMeshPro's first setup is heavy.
             popups[i] = Instantiate(popupPrefab, transform);
+        }
+        for (int i = 0; i < MAX_RINGS; i++)
+        {
+            rings[i] = Instantiate(ringPrefab, transform);
+            rings[i].gameObject.SetActive(false);
         }
         ReadSettings();
         GameSettings.Changed += ReadSettings;
@@ -102,7 +121,7 @@ public class CombatFx : MonoBehaviour
     public static void HeavyHit(Component target, float damage, bool isBigHit)
     {
         if (instance == null) return;
-        instance.ShowHit(target, target.transform.position + Vector3.up * 2f, null, damage, isBigHit);
+        instance.ShowHit(target, target.transform.position + Vector3.up * 2.9f, null, damage, isBigHit);
     }
 
     /// <summary>Damage to a boss, after its armor. The number travels with it.</summary>
@@ -116,6 +135,41 @@ public class CombatFx : MonoBehaviour
     {
         if (instance == null) return;
         instance.ShowPopup(vault, vault.transform.position + Vector3.up * 4.4f, null, "+{0}", scrap, SCRAP_COLOR, HIT_SIZE);
+    }
+
+    /// <summary>A ring in the color of the gate, where it stood and around the squad, and what the squad got.</summary>
+    public static void GateClaimed(Gate gate, Color color)
+    {
+        if (instance == null) return;
+        Transform squad = PlayerManager.Instance.transform;
+        instance.ShowRing(null, gate.transform.position, color, GATE_RING_RADIUS, 0f);
+        instance.ShowRing(squad, Vector3.zero, color, SQUAD_RING_RADIUS, 0f);
+        color = Color.Lerp(color, Color.white, 0.5f); // The gate colors are too dark for text.
+        color.a = 1f;
+        instance.ShowPopup(gate, REWARD_POPUP_OFFSET, squad, RewardFormat(gate.type), gate.value, color, REWARD_SIZE, REWARD_SECONDS);
+    }
+
+    private static string RewardFormat(GateType type)
+    {
+        switch (type)
+        {
+            case GateType.Riflemen: return "+{0} RIFLE";
+            case GateType.BurstDamage: return "+{0} DAMAGE";
+            case GateType.Shield: return "SHIELD UP";
+            case GateType.Overdrive: return "OVERDRIVE";
+            default: return "SKILLS READY";
+        }
+    }
+
+    /// <summary>Two gold rings, everything the Vault paid, and a flash on the Scrap counter it went to.</summary>
+    public static void VaultBanked(Component vault, int scrap)
+    {
+        if (instance == null) return;
+        Transform squad = PlayerManager.Instance.transform;
+        instance.ShowRing(squad, Vector3.zero, SCRAP_COLOR, VAULT_RING_RADIUS, 0f);
+        instance.ShowRing(squad, Vector3.zero, SCRAP_COLOR, VAULT_RING_RADIUS, RING_GAP);
+        instance.ShowPopup(vault, REWARD_POPUP_OFFSET, squad, "VAULT +{0}", scrap, SCRAP_COLOR, REWARD_SIZE, REWARD_SECONDS);
+        instance.uiManager.FlashScrap();
     }
 
     public static void SquadHurt(Component squad, int health)
@@ -182,8 +236,14 @@ public class CombatFx : MonoBehaviour
         ShowPopup(target, position, anchor, "{0:0}", damage, isBigHit ? BIG_HIT_COLOR : HIT_COLOR, isBigHit ? BIG_HIT_SIZE : HIT_SIZE);
     }
 
+    private void ShowRing(Transform anchor, Vector3 position, Color color, float radius, float delay)
+    {
+        rings[nextRing].Show(anchor, position, color, radius, delay);
+        nextRing = (nextRing + 1) % MAX_RINGS;
+    }
+
     // With an anchor, the position is measured from it. Formats must be constants, or every hit would allocate.
-    private void ShowPopup(Component source, Vector3 position, Transform anchor, string format, float amount, Color color, float size)
+    private void ShowPopup(Component source, Vector3 position, Transform anchor, string format, float amount, Color color, float size, float seconds = POPUP_SECONDS)
     {
         foreach (FloatingText popup in popups)
         {
@@ -192,8 +252,9 @@ public class CombatFx : MonoBehaviour
 
         FloatingText oldest = popups[nextPopup];
         nextPopup = (nextPopup + 1) % MAX_POPUPS;
-        position.x += ((float)random.NextDouble() * 2f - 1f) * POPUP_SPREAD;
-        oldest.Show(source, format, amount, color, size, position, anchor, cameraFollow.transform.rotation);
+        // Words are too wide to be moved about.
+        if (seconds == POPUP_SECONDS) position.x += ((float)random.NextDouble() * 2f - 1f) * POPUP_SPREAD;
+        oldest.Show(source, format, amount, color, size, position, anchor, cameraFollow.transform.rotation, seconds);
     }
 
     private void Kick(Vector3 kick) => cameraFollow.Kick(kick * shakeScale);

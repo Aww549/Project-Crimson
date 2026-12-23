@@ -6,7 +6,8 @@ using UnityEngine.InputSystem.Controls;
 
 /// <summary>
 /// Moves the squad forward and snaps it between the two lanes.
-/// Lane input: A/D, the arrow keys, a horizontal swipe, or a tap on either half of the screen.
+/// Lane input: A/D, the arrow keys, a tap on either half of the screen, or a swipe. A finger that stays down keeps
+/// steering, so the squad can slide left and right and back without lifting it.
 /// </summary>
 public class PlayerMovement : MonoBehaviour
 {
@@ -18,7 +19,11 @@ public class PlayerMovement : MonoBehaviour
     private struct Press
     {
         public bool isTracking;
+        /// <summary>True once it has moved too far to be a tap.</summary>
+        public bool hasDragged;
         public Vector2 start;
+        /// <summary>Where the next swipe is measured from.</summary>
+        public Vector2 anchor;
     }
 
     [Header("Movement Stats")]
@@ -93,30 +98,41 @@ public class PlayerMovement : MonoBehaviour
     {
         if (button.wasPressedThisFrame)
         {
-            press.start = position;
+            press.start = press.anchor = position;
+            press.hasDragged = false;
             press.isTracking = !IsOverUI(position);
         }
 
         if (!press.isTracking) return;
 
-        // Swipes act as soon as they are long enough, without waiting for the finger to lift.
-        float dragX = position.x - press.start.x;
-        float dragY = position.y - press.start.y;
-        if (Mathf.Abs(dragX) >= Screen.width * swipeThreshold && Mathf.Abs(dragX) > Mathf.Abs(dragY))
-        {
-            SnapToLane(dragX < 0f ? LEFT_LANE : RIGHT_LANE);
-            press.isTracking = false;
-            return;
-        }
+        ReadDrag(ref press, position);
 
-        if (button.wasReleasedThisFrame)
+        if (!button.wasReleasedThisFrame) return;
+        if (!press.hasDragged) SnapToLane(press.start.x < Screen.width * 0.5f ? LEFT_LANE : RIGHT_LANE);
+        press.isTracking = false;
+    }
+
+    // Acts as soon as a drag is long enough, then measures the next one from there.
+    private void ReadDrag(ref Press press, Vector2 position)
+    {
+        Vector2 drag = position - press.anchor;
+        float reach = Screen.width * swipeThreshold;
+        if (Mathf.Abs(drag.x) >= reach && Mathf.Abs(drag.x) > Mathf.Abs(drag.y))
         {
-            // A long vertical drag is neither a swipe nor a tap.
-            if (Mathf.Abs(dragY) < Screen.width * swipeThreshold)
-            {
-                SnapToLane(press.start.x < Screen.width * 0.5f ? LEFT_LANE : RIGHT_LANE);
-            }
-            press.isTracking = false;
+            SnapToLane(drag.x < 0f ? LEFT_LANE : RIGHT_LANE);
+            press.hasDragged = true;
+            press.anchor = position;
+        }
+        else if (Mathf.Abs(drag.y) >= reach)
+        {
+            // A vertical drag is neither a swipe nor a tap, but the finger can still turn sideways from here.
+            press.hasDragged = true;
+            press.anchor = position;
+        }
+        else if (press.hasDragged && drag.x > 0f == (targetLane == RIGHT_LANE))
+        {
+            // Already in that lane, so follow the finger. Turning back then always takes the same short distance.
+            press.anchor.x = position.x;
         }
     }
 

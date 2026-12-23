@@ -4,17 +4,25 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Ends an Endless run on the player's terms. The whole object is inactive outside the
-/// extraction window, so it can neither catch a swipe nor react to its hotkey.
+/// Offers to end an Endless run on the player's terms. Takes the timer's place at the top of the screen while the
+/// extraction window is open, so it never covers the road. The whole object is inactive outside the window, so it can
+/// neither catch a swipe nor react to its hotkey.
 /// </summary>
 public class ExtractButton : MonoBehaviour, IPointerClickHandler
 {
     // As a fraction of screen width, matching the shortest lane swipe.
     private const float MAX_TAP_DRIFT = 0.06f;
+    private const float POP_SECONDS = 0.25f;
+    private const float POP_SCALE = 0.35f;
+    private const float BREATHS_PER_SECOND = 1.2f;
+    private const float BREATH_SCALE = 0.025f;
+    private static readonly Color BAR_COLOR = new Color32(120, 53, 15, 255);
 
+    [Tooltip("The question itself.")]
     [SerializeField] private TextMeshProUGUI label;
 
-    private int shownSeconds = -1;
+    private RectTransform timeFill;
+    private float openTime;
 
     // A swipe that happens to start and end on the button must not end the run.
     public void OnPointerClick(PointerEventData eventData)
@@ -26,19 +34,45 @@ public class ExtractButton : MonoBehaviour, IPointerClickHandler
     void Update()
     {
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) Extract();
+
+        float age = Time.time - openTime;
+        float pop = 1f - Mathf.Clamp01(age / POP_SECONDS);
+        float breath = Mathf.Sin(age * BREATHS_PER_SECOND * 2f * Mathf.PI);
+        float scale = 1f + POP_SCALE * pop * pop + BREATH_SCALE * breath;
+        transform.localScale = new Vector3(scale, scale, 1f);
     }
 
-    /// <summary>Shows the countdown, or hides the button at 0.</summary>
-    public void Show(float timeLeft)
+    /// <summary>Shows the offer with this many seconds left on it, or hides it at 0. Returns true while it is open.</summary>
+    public bool Show(float timeLeft)
     {
         bool isOpen = timeLeft > 0f;
-        if (gameObject.activeSelf != isOpen) gameObject.SetActive(isOpen);
-        if (!isOpen) return;
+        if (gameObject.activeSelf != isOpen)
+        {
+            gameObject.SetActive(isOpen);
+            if (isOpen) Open();
+        }
+        if (isOpen) MenuFactory.SetBar(timeFill, timeLeft / EndlessRules.EXTRACTION_WINDOW);
+        return isOpen;
+    }
 
-        int seconds = Mathf.CeilToInt(timeLeft);
-        if (seconds == shownSeconds) return;
-        shownSeconds = seconds;
-        label.SetText("EXTRACT {0}", seconds);
+    private void Open()
+    {
+        if (timeFill == null) Build();
+        openTime = Time.time;
+        AudioManager.Play(SoundId.SkillReady);
+        HapticsManager.Play(HapticCue.GateClaimed);
+    }
+
+    private void Build()
+    {
+        RunConfig config = GameDataManager.Instance != null ? GameDataManager.Instance.RunConfig : null;
+        string bonus = SquadText.Percent(RunConfig.OrDefault(config).ExtractionBonus);
+
+        TextMeshProUGUI hint = new MenuFactory(null, label.font).Label(transform, "Hint", new Vector2(0f, -24f), new Vector2(320f, 40f), 34f);
+        hint.font = label.font;
+        hint.color = label.color;
+        hint.text = $"TAP TO LEAVE: +{bonus} SCRAP";
+        timeFill = MenuFactory.Bar(transform, new Vector2(0f, -56f), new Vector2(310f, 14f), BAR_COLOR);
     }
 
     private static void Extract() => RunManager.Instance.EndRun(true);

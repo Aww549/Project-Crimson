@@ -116,6 +116,7 @@ public class PlayerManager : MonoBehaviour
         {
             SetShields(shieldCount - 1);
             AudioManager.Play(SoundId.ShieldBreak);
+            HapticsManager.Play(HapticCue.ShieldBreak);
             CombatFx.ShieldBlocked(this);
 #if SWARM_SIM
             SwarmTelemetry.ShieldBlocks++;
@@ -130,6 +131,7 @@ public class PlayerManager : MonoBehaviour
         CurrentHealth -= lost;
         hitFlash.Flash(HURT_COLOR, HURT_FLASH_DURATION);
         AudioManager.Play(SoundId.SquadHurt);
+        HapticsManager.Play(HapticCue.SquadHit);
         CombatFx.SquadHurt(this, lost);
         if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);
         if (CurrentHealth == 0) RunManager.Instance.OnSquadDown();
@@ -143,6 +145,7 @@ public class PlayerManager : MonoBehaviour
         RefreshShield();
         hitFlash.Flash(IMMUNE_COLOR, REVIVE_IMMUNITY); // Glows for exactly as long as it lasts.
         AudioManager.Play(SoundId.RescueChime);
+        HapticsManager.Play(HapticCue.SecondWind);
         if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);
     }
 

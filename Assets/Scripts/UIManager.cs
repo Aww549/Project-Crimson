@@ -62,13 +62,13 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI sanctuaryText;
 
     private const float BANNER_SECONDS = 2f;
-    private const string CONTINUE_LABEL = "CONTINUE";
     private const string SANCTUARY_LABEL = "SANCTUARY";
+    private const string MENU_LABEL = "MAIN MENU";
     private const float FULL_BUTTON_WIDTH = 700f;
     private const float HALF_BUTTON_WIDTH = 426f;
     private const float HALF_BUTTON_OFFSET = 222f;
 
-    // In the campaign, Overdrive leaves the space under the timer to the radio. Endless has its Extract button lower down.
+    // In the campaign, Overdrive leaves the space under the timer to the radio.
     private const float CAMPAIGN_OVERDRIVE_Y = -390f;
     private const float RUN_END_ZOOM = 1.06f;
     private const string SCRAP_FORMAT = "SCRAP {0}";
@@ -81,17 +81,23 @@ public class UIManager : MonoBehaviour
     private int shownMeters = -1;
     private RunResult shownResult;
     private Button armedButton;
+    private Button menuButton;
+    private TextMeshProUGUI menuText;
+    private PurchaseFlash scrapFlash;
 
     void Start()
     {
         Time.timeScale = 1f;
+        BuildMenuButton();
+        BuildScrapFlash();
         continueButton.onClick.AddListener(Continue);
+        menuButton.onClick.AddListener(GoToMainMenu);
         sanctuaryButton.onClick.AddListener(GoToSanctuary);
         medevacButton.onClick.AddListener(Medevac);
         adMedevacButton.onClick.AddListener(WatchForMedevac);
         doubleScrapButton.onClick.AddListener(WatchForDoubleScrap);
         // These are plain buttons, without the MenuButtonAnimator that clicks everywhere else.
-        foreach (Button button in new[] { continueButton, sanctuaryButton, medevacButton, adMedevacButton, doubleScrapButton })
+        foreach (Button button in new[] { continueButton, sanctuaryButton, menuButton, medevacButton, adMedevacButton, doubleScrapButton })
         {
             button.onClick.AddListener(PlayClick);
         }
@@ -102,7 +108,7 @@ public class UIManager : MonoBehaviour
         UpdateOverdrive(0);
         bossBar.SetActive(false);
         distanceText.gameObject.SetActive(RunManager.Instance.IsEndless);
-        extractButton.Show(0f);
+        ShowExtraction(0f);
         StartCoroutine(ShowStageBanner());
 
         if (RunManager.Instance.IsEndless) return;
@@ -115,7 +121,46 @@ public class UIManager : MonoBehaviour
         RewardedAds.Changed -= OnAdsChanged;
     }
 
-    private static void PlayClick() => AudioManager.Play(SoundId.UIClick);
+    private static void PlayClick()
+    {
+        AudioManager.Play(SoundId.UIClick);
+        HapticsManager.Play(HapticCue.Tap);
+    }
+
+    // Shares a row with Sanctuary. A copy, so the two always look alike.
+    private void BuildMenuButton()
+    {
+        menuButton = Instantiate(sanctuaryButton, sanctuaryButton.transform.parent);
+        menuButton.name = "MainMenu_Button";
+        menuText = menuButton.GetComponentInChildren<TextMeshProUGUI>(true);
+        foreach (TextMeshProUGUI label in new[] { sanctuaryText, menuText })
+        {
+            label.margin = new Vector4(16f, 0f, 16f, 0f);
+            label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = 24f;
+            label.enableAutoSizing = true;
+        }
+        PlaceButton(sanctuaryButton, -HALF_BUTTON_OFFSET, HALF_BUTTON_WIDTH);
+        PlaceButton(menuButton, HALF_BUTTON_OFFSET, HALF_BUTTON_WIDTH);
+    }
+
+    // Behind the Scrap counter and exactly as big.
+    private void BuildScrapFlash()
+    {
+        RectTransform source = scrapCountText.rectTransform;
+        var rect = new GameObject("ScrapFlash", typeof(RectTransform)).GetComponent<RectTransform>();
+        rect.SetParent(source.parent, false);
+        rect.SetSiblingIndex(source.GetSiblingIndex());
+        rect.anchorMin = source.anchorMin;
+        rect.anchorMax = source.anchorMax;
+        rect.pivot = source.pivot;
+        rect.anchoredPosition = source.anchoredPosition;
+        rect.sizeDelta = source.sizeDelta;
+        scrapFlash = PurchaseFlash.Create(rect, source.sizeDelta + new Vector2(20f, 20f));
+    }
+
+    /// <summary>Lights up the Scrap counter, to show where the Scrap from a Vault went.</summary>
+    public void FlashScrap() => scrapFlash.Play();
 
     private IEnumerator ShowStageBanner()
     {
@@ -133,7 +178,7 @@ public class UIManager : MonoBehaviour
     #region
     public void ShowRunEnd(RunResult result)
     {
-        extractButton.Show(0f);
+        ShowExtraction(0f);
         radio.Hide();
         stageBannerText.gameObject.SetActive(false);
         runEndTitle.text = !result.victory ? "SQUAD OVERRUN"
@@ -207,13 +252,31 @@ public class UIManager : MonoBehaviour
         doubleScrapText.text = $"2x SCRAP: +{shownResult.Total} (WATCH AD)";
 
         // Nobody leaves while an ad is open.
-        bool isBlocked = shownResult.nextStage > 0 && RosterRules.IsOverCap(GameDataManager.Instance.gameData);
+        bool isBlocked = NextRun().HasValue && RosterRules.IsOverCap(GameDataManager.Instance.gameData);
         continueButton.interactable = !RewardedAds.IsBusy && !isBlocked;
         sanctuaryButton.interactable = !RewardedAds.IsBusy;
+        menuButton.interactable = !RewardedAds.IsBusy;
 
         armedButton = null;
-        continueText.text = isBlocked ? "ROSTER FULL" : shownResult.nextStage > 0 ? "NEXT STAGE" : CONTINUE_LABEL;
+        continueText.text = isBlocked ? "ROSTER FULL" : ContinueLabel();
         sanctuaryText.text = SANCTUARY_LABEL;
+        menuText.text = MENU_LABEL;
+    }
+
+    // The run the first button starts, or null if it leads back to the campaign view instead.
+    private int? NextRun()
+    {
+        if (GameDataManager.Instance == null) return null;
+        if (shownResult.isEndless) return SceneTransitionManager.ENDLESS;
+        if (shownResult.nextStage > 0) return shownResult.nextStage;
+        return !shownResult.victory && shownResult.stageNumber > 0 ? shownResult.stageNumber : (int?)null;
+    }
+
+    private string ContinueLabel()
+    {
+        if (!NextRun().HasValue) return "CONTINUE";
+        if (shownResult.isEndless) return shownResult.victory ? "PLAY AGAIN" : "RETRY";
+        return shownResult.victory ? "NEXT STAGE" : $"RETRY STAGE {shownResult.stageNumber}";
     }
 
     private void ShowMedevacs(List<Survivor> atRisk)
@@ -221,8 +284,8 @@ public class UIManager : MonoBehaviour
         bool hasAd = atRisk.Count > 0 && RewardedAds.IsReady(AdPlacement.EmergencyMedevac);
         medevacButton.gameObject.SetActive(atRisk.Count > 0);
         adMedevacButton.gameObject.SetActive(hasAd);
-        PlaceMedevac(medevacButton, hasAd ? -HALF_BUTTON_OFFSET : 0f, hasAd ? HALF_BUTTON_WIDTH : FULL_BUTTON_WIDTH);
-        PlaceMedevac(adMedevacButton, HALF_BUTTON_OFFSET, HALF_BUTTON_WIDTH);
+        PlaceButton(medevacButton, hasAd ? -HALF_BUTTON_OFFSET : 0f, hasAd ? HALF_BUTTON_WIDTH : FULL_BUTTON_WIDTH);
+        PlaceButton(adMedevacButton, HALF_BUTTON_OFFSET, HALF_BUTTON_WIDTH);
         if (atRisk.Count == 0) return;
 
         GameData data = GameDataManager.Instance.gameData;
@@ -250,7 +313,7 @@ public class UIManager : MonoBehaviour
         return atRisk.Find(specialist => !RosterRules.CanMedevac(data, specialist)) ?? atRisk[0];
     }
 
-    private static void PlaceMedevac(Button button, float x, float width)
+    private static void PlaceButton(Button button, float x, float width)
     {
         var rect = (RectTransform)button.transform;
         rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
@@ -345,13 +408,21 @@ public class UIManager : MonoBehaviour
     private void Continue()
     {
         if (!ConfirmLeaving(continueButton, continueText)) return;
-        if (shownResult.nextStage > 0) SceneTransitionManager.Instance.LoadHighwayScene(shownResult.nextStage);
+        int? next = NextRun();
+        if (next.HasValue) SceneTransitionManager.Instance.LoadHighwayScene(next.Value);
         else SceneTransitionManager.Instance.LoadMainMenu();
     }
 
     private void GoToSanctuary()
     {
         if (ConfirmLeaving(sanctuaryButton, sanctuaryText)) SceneTransitionManager.Instance.LoadCampScene();
+    }
+
+    private void GoToMainMenu()
+    {
+        if (!ConfirmLeaving(menuButton, menuText)) return;
+        SceneTransitionManager.Instance.LastMenuView = MenuView.Home;
+        SceneTransitionManager.Instance.LoadMainMenu();
     }
 
     // Leaving gives up on anyone still bleeding out, so that takes a second tap on the same button.
@@ -391,8 +462,14 @@ public class UIManager : MonoBehaviour
         distanceText.SetText("{0} m", meters);
     }
 
-    /// <summary>Shows the Extract button with its countdown, or hides it at 0.</summary>
-    public void ShowExtraction(float timeLeft) => extractButton.Show(timeLeft);
+    /// <summary>Swaps the timer for the offer to extract while it lasts, and back again at 0.</summary>
+    public void ShowExtraction(float timeLeft)
+    {
+        bool isTimerShown = !extractButton.Show(timeLeft);
+        if (timerText.gameObject.activeSelf == isTimerShown) return;
+        timerText.gameObject.SetActive(isTimerShown);
+        stageProgressFill.parent.gameObject.SetActive(isTimerShown);
+    }
 
     public void UpdateHealth(int health, int maxHealth)
     {

@@ -10,7 +10,7 @@ using UnityEngine.UI;
 public class SurvivorCampUI : MonoBehaviour
 {
     private const float SLOT_BADGE_HEIGHT = 36f;
-    private const float SLOT_BADGE_SPACE = 48f;
+    private const float SLOT_BADGE_SPACE = 56f;
 
     [SerializeField] private Transform SurvivorRoster_Content;
     [SerializeField] private GameObject survivorListItemPrefab;
@@ -20,7 +20,10 @@ public class SurvivorCampUI : MonoBehaviour
 
     private readonly List<SurvivorListItemUI> cards = new List<SurvivorListItemUI>();
     private readonly Button[] slotButtons = new Button[RosterRules.MAX_SLOTS];
-    private readonly SurvivorBadges[] slotBadges = new SurvivorBadges[RosterRules.MAX_SLOTS];
+    private readonly StatusBadge[] slotBadges = new StatusBadge[RosterRules.MAX_SLOTS];
+    private readonly GameObject[] slotCrosses = new GameObject[RosterRules.MAX_SLOTS];
+    private Button dismissModeButton;
+    private bool isDismissing;
     private SanctuaryOverlayUI overlay;
     private TextMeshProUGUI modifiersText;
     private TextMeshProUGUI riskText;
@@ -35,13 +38,26 @@ public class SurvivorCampUI : MonoBehaviour
         {
             int slot = i;
             slotButtons[i] = factory.Button(slots, "Slot " + (i + 1), new Vector2((i - 1) * 305f, 0f), new Vector2(290f, 180f), () => OnSlotTapped(slot));
-            slotBadges[i] = SurvivorBadges.Create(slotButtons[i].transform, new Vector2(0.5f, 0f), new Vector2(0f, 32f), SLOT_BADGE_HEIGHT, 0.5f);
+            slotBadges[i] = StatusBadge.Create(slotButtons[i].transform, SLOT_BADGE_HEIGHT);
+            TextMeshProUGUI cross = factory.Label(slotButtons[i].transform, "Remove", new Vector2(120f, 64f), new Vector2(36f, 36f), 30f);
+            cross.text = "X";
+            cross.color = MenuFactory.MUTED_COLOR;
+            slotCrosses[i] = cross.gameObject;
         }
 
         RectTransform summary = MenuFactory.TopStrip(transform, "Summary", 205f, 120f);
         modifiersText = factory.Label(summary, "Modifiers", new Vector2(0f, 28f), new Vector2(900f, 54f), 38f);
         riskText = factory.Label(summary, "Risk", new Vector2(0f, -28f), new Vector2(900f, 54f), 38f);
 
+        RectTransform heading = MenuFactory.TopStrip(transform, "Roster Tools", 325f, 80f);
+        dismissModeButton = factory.Button(heading, "DISMISS", new Vector2(345f, 0f), new Vector2(210f, 70f), ToggleDismissing);
+    }
+
+    // Sending someone away is rare and final, so its buttons stay hidden until they are asked for.
+    private void ToggleDismissing()
+    {
+        isDismissing = !isDismissing;
+        Refresh();
     }
 
     // Someone can join while this is open: a late ad reward brings back a Specialist who was lost.
@@ -60,6 +76,7 @@ public class SurvivorCampUI : MonoBehaviour
     {
         if (overlay == null) return;
         GameDataManager.Instance.Saved += Refresh;
+        isDismissing = false;
         Refresh();
     }
 
@@ -120,9 +137,14 @@ public class SurvivorCampUI : MonoBehaviour
             : $"ROSTER {count}/{RosterRules.ROSTER_CAP}";
         emptyRosterMessage.SetActive(count == 0);
 
+        // A roster that is too full has to lose someone before the next run, so then the buttons show by themselves.
+        bool isOverCap = RosterRules.IsOverCap(data);
+        dismissModeButton.gameObject.SetActive(count > 0 && !isOverCap);
+        dismissModeButton.GetComponentInChildren<TextMeshProUGUI>(true).text = isDismissing ? "DONE" : "DISMISS";
+
         // Ready, then Recovering, then Downed, each in the order they joined.
         int position = 0;
-        foreach (SurvivorListItemUI card in cards) card.Refresh();
+        foreach (SurvivorListItemUI card in cards) card.Refresh(isDismissing || isOverCap);
         for (SurvivorStatus status = SurvivorStatus.Ready; status <= SurvivorStatus.Downed; status++)
         {
             foreach (SurvivorListItemUI card in cards)
@@ -138,9 +160,10 @@ public class SurvivorCampUI : MonoBehaviour
         int unlocked = RosterRules.SquadSlots(data);
         for (int i = 0; i < slotButtons.Length; i++)
         {
-            bool hasBadges = i < deployed.Count && slotBadges[i].Show(deployed[i], null);
-            if (!hasBadges) slotBadges[i].Hide();
-            slotButtons[i].GetComponentInChildren<TextMeshProUGUI>(true).margin = new Vector4(12f, 6f, 12f, hasBadges ? SLOT_BADGE_SPACE : 6f);
+            bool isScarred = i < deployed.Count && deployed[i].isScarred;
+            ShowScar(slotBadges[i], isScarred);
+            slotCrosses[i].SetActive(i < deployed.Count);
+            slotButtons[i].GetComponentInChildren<TextMeshProUGUI>(true).margin = new Vector4(12f, 14f, 12f, isScarred ? SLOT_BADGE_SPACE : 14f);
 
             if (i < deployed.Count) MenuFactory.SetButton(slotButtons[i], DescribeSlot(deployed[i]), true);
             else if (i < unlocked) MenuFactory.SetButton(slotButtons[i], "EMPTY SLOT", false);
@@ -148,8 +171,20 @@ public class SurvivorCampUI : MonoBehaviour
         }
     }
 
+    // The only state someone in a slot can be in that changes what a defeat means.
+    private static void ShowScar(StatusBadge badge, bool isScarred)
+    {
+        if (!isScarred)
+        {
+            badge.Hide();
+            return;
+        }
+        badge.Show(BadgeKind.Scarred);
+        ((RectTransform)badge.transform).anchoredPosition = new Vector2(-badge.Width * 0.5f, -58f);
+    }
+
     private static string DescribeSlot(Survivor specialist)
     {
-        return $"<b>{specialist.survivorName}</b>\nT{specialist.tier} {specialist.archetypeName}\n<size=75%>TAP TO REMOVE</size>";
+        return $"<b>{specialist.survivorName}</b>\n<size=85%>T{specialist.tier} {specialist.archetypeName}</size>";
     }
 }

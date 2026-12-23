@@ -5,7 +5,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>A roster card. Everything that matters to a deployment choice is on its face.</summary>
+/// <summary>
+/// A roster card. Everything that matters to a deployment choice is on its face, and never more than one button:
+/// the one thing that can be done with this Specialist right now.
+/// </summary>
 public class SurvivorListItemUI : MonoBehaviour
 {
     private static readonly Color DEPLOY_COLOR = new Color(0.16f, 0.5f, 0.25f);
@@ -28,11 +31,14 @@ public class SurvivorListItemUI : MonoBehaviour
     private const float DISMISS_CONFIRM_SECONDS = 3f;
     private const float BADGE_HEIGHT = 42f;
     private static readonly Vector2 BADGE_POSITION = new Vector2(-24f, -40f);
+    private const float HEIGHT = 250f;
+    private const float NOTICE_HEIGHT = 62f;
+    private const string GOLD = "#FACC15";
 
     private Survivor survivor;
     private Action<SurvivorListItemUI> dismissed;
     private Coroutine dismissConfirm;
-    private SurvivorBadges badges;
+    private StatusBadge deployedBadge;
 
     public Survivor Survivor => survivor;
 
@@ -47,39 +53,45 @@ public class SurvivorListItemUI : MonoBehaviour
         dismissButton.onClick.AddListener(PlayClick);
         actionButton.onClick.AddListener(PlayClick);
 
-        badges = SurvivorBadges.Create(transform, Vector2.one, BADGE_POSITION, BADGE_HEIGHT, 1f);
+        deployedBadge = StatusBadge.Create(transform, BADGE_HEIGHT);
+        var badge = (RectTransform)deployedBadge.transform;
+        badge.anchorMin = badge.anchorMax = Vector2.one;
+        badge.pivot = new Vector2(1f, 0.5f);
+        badge.anchoredPosition = BADGE_POSITION;
         SurvivorArchetype archetype = SanctuaryManager.Instance.GetArchetype(survivor.archetypeName);
         survivorNameText.text = survivor.survivorName;
         if (archetype != null)
         {
             classSwatch.color = archetype.cardColor;
-            classText.text = $"TIER {survivor.tier} {archetype.archetypeName.ToUpperInvariant()}\n<size=75%>{archetype.description}</size>";
+            string tier = survivor.tier >= SpecialistRules.TOP_TIER ? $"<color={GOLD}><b>TIER {survivor.tier}</b></color>" : $"TIER {survivor.tier}";
+            classText.text = $"{tier} {archetype.archetypeName.ToUpperInvariant()}\n<size=75%>{archetype.description}</size>";
         }
         traitsText.text = BuildTraitsText(survivor);
-        Refresh();
     }
 
-    /// <summary>Updates everything that can change while the roster is open.</summary>
-    public void Refresh()
+    /// <summary>Updates everything that can change while the roster is open. Dismissing puts Dismiss in the button's place on every card.</summary>
+    public void Refresh(bool isDismissing)
     {
         GameData data = GameDataManager.Instance.gameData;
         bool isDeployed = RosterRules.IsDeployed(data, survivor);
 
-        BadgeKind condition = StatusBadge.Condition(survivor);
-        badges.Show(survivor, isDeployed ? BadgeKind.Deployed : condition);
-        ShowNotice(condition);
+        if (isDeployed) deployedBadge.Show(BadgeKind.Deployed);
+        else deployedBadge.Hide();
+        ShowNotice(StatusBadge.Condition(survivor));
+        dismissButton.gameObject.SetActive(isDismissing);
+        // There is nothing to do for someone who is recovering but wait, and the strip says so.
+        actionButton.gameObject.SetActive(!isDismissing && survivor.status != SurvivorStatus.Recovering);
 
         switch (survivor.status)
         {
             case SurvivorStatus.Recovering:
-                ShowAction("READY IN\n1 RUN", REMOVE_COLOR, false);
                 break;
             case SurvivorStatus.Downed:
-                ShowAction("TREAT IN\nHOSPITAL", MEDEVAC_COLOR, true);
+                ShowAction("TREAT", MEDEVAC_COLOR);
                 break;
             default:
-                if (isDeployed) ShowAction("REMOVE", REMOVE_COLOR, true);
-                else ShowAction(DeployText(data), DEPLOY_COLOR, true);
+                if (isDeployed) ShowAction("REMOVE", REMOVE_COLOR);
+                else ShowAction(DeployText(data), DEPLOY_COLOR);
                 break;
         }
     }
@@ -90,6 +102,8 @@ public class SurvivorListItemUI : MonoBehaviour
         BadgeKind reason = condition == BadgeKind.Ready && survivor.isScarred ? BadgeKind.Scarred : condition;
         string text = NoticeText(reason);
         notice.gameObject.SetActive(text != null);
+        var card = (RectTransform)transform;
+        card.sizeDelta = new Vector2(card.sizeDelta.x, text != null ? HEIGHT + NOTICE_HEIGHT : HEIGHT);
         if (text == null) return;
         noticeText.text = text;
         notice.color = StatusBadge.Color(reason);
@@ -99,9 +113,10 @@ public class SurvivorListItemUI : MonoBehaviour
     {
         switch (reason)
         {
-            case BadgeKind.Scarred: return "THE NEXT DEFEAT IS PERMANENT";
-            case BadgeKind.Downed: return "1 RUN LEFT TO MEDEVAC";
-            case BadgeKind.FinalChance: return "LOST IF YOU START A RUN";
+            case BadgeKind.Scarred: return "SCARRED: NEXT DEFEAT IS PERMANENT";
+            case BadgeKind.Downed: return "DOWNED: 1 RUN LEFT TO MEDEVAC";
+            case BadgeKind.FinalChance: return "FINAL CHANCE: LOST NEXT RUN";
+            case BadgeKind.Recovering: return "RECOVERING: READY AFTER 1 RUN";
             default: return null;
         }
     }
@@ -110,10 +125,14 @@ public class SurvivorListItemUI : MonoBehaviour
     private string DeployText(GameData data)
     {
         Survivor replaced = RosterRules.WouldReplace(data, survivor);
-        return replaced == null ? "DEPLOY" : $"SWAP FOR\n{replaced.survivorName.ToUpperInvariant()}";
+        return replaced == null ? "DEPLOY" : $"SWAP\n<size=70%>FOR {replaced.survivorName.ToUpperInvariant()}</size>";
     }
 
-    private static void PlayClick() => AudioManager.Play(SoundId.UIClick);
+    private static void PlayClick()
+    {
+        AudioManager.Play(SoundId.UIClick);
+        HapticsManager.Play(HapticCue.Tap);
+    }
 
     private void OnDismissTapped()
     {
@@ -127,19 +146,17 @@ public class SurvivorListItemUI : MonoBehaviour
 
     private IEnumerator ConfirmDismiss()
     {
-        dismissButtonText.text = "Tap again to dismiss";
+        dismissButtonText.text = "TAP AGAIN";
         yield return new WaitForSecondsRealtime(DISMISS_CONFIRM_SECONDS);
         dismissButtonText.text = "DISMISS";
         dismissConfirm = null;
     }
 
-    private void ShowAction(string text, Color color, bool isAvailable)
+    private void ShowAction(string text, Color color)
     {
         actionButtonText.text = text;
         actionButtonImage.color = color;
-        actionButton.interactable = isAvailable;
     }
-
 
     private static string BuildTraitsText(Survivor survivor)
     {

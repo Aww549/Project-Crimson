@@ -36,10 +36,13 @@ public class ZombieLogic : EnemyTarget
     [SerializeField] private HitFlash hitFlash;
     [Tooltip("Heavies only.")]
     [SerializeField] private HitPunch hitPunch;
+    [Tooltip("Heavies only.")]
+    [SerializeField] private EnemyHealthBar healthBar;
 
     private Rigidbody rb;
     private State state;
     private float currentHealth;
+    private float fullHealth;
     private float squadSpeed;
     private HelplessSurvivorPickup guardedRescue;
 
@@ -55,7 +58,7 @@ public class ZombieLogic : EnemyTarget
     protected override void OnEnable()
     {
         base.OnEnable();
-        currentHealth = health;
+        SetHealthMultiplier(1f);
         state = State.Idle;
         guardedRescue = null;
         rb.linearVelocity = Vector3.zero;
@@ -63,7 +66,8 @@ public class ZombieLogic : EnemyTarget
 
     public void SetHealthMultiplier(float multiplier)
     {
-        currentHealth = health * multiplier;
+        currentHealth = fullHealth = health * multiplier;
+        if (healthBar != null) healthBar.Show(1f);
     }
 
     /// <summary>Killing this zombie helps unlock the rescue. Letting it through loses it.</summary>
@@ -130,6 +134,7 @@ public class ZombieLogic : EnemyTarget
         else
         {
             hitFlash.Flash();
+            if (healthBar != null) healthBar.Show(currentHealth / fullHealth);
             if (isHeavy) hitPunch.Punch();
             AudioManager.Play(isHeavy ? SoundId.HeavyThud : SoundId.ZombieHit);
         }

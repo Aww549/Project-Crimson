@@ -9,6 +9,7 @@ public static class GameSettings
     private const string SFX_MUTED = "TheLastMile.SfxMuted";
     private const string MUSIC_MUTED = "TheLastMile.MusicMuted";
     private const string SHAKE_REDUCED = "TheLastMile.ShakeReduced";
+    private const string VIBRATION_OFF = "TheLastMile.VibrationOff";
 
     private const float DEFAULT_SFX_VOLUME = 0.8f;
     private const float DEFAULT_MUSIC_VOLUME = 0.6f;
@@ -45,6 +46,12 @@ public static class GameSettings
     {
         get => PlayerPrefs.GetInt(SHAKE_REDUCED, 0) == 1;
         set => SetFlag(SHAKE_REDUCED, value);
+    }
+
+    public static bool IsVibrationOn
+    {
+        get => PlayerPrefs.GetInt(VIBRATION_OFF, 0) == 0;
+        set => SetFlag(VIBRATION_OFF, !value);
     }
 
     // Statics outlive Play Mode when the Editor skips its domain reload.

@@ -26,7 +26,8 @@ public enum SoundId
     SquadHurt,
     ScrapPickup,
     SkillReady,
-    RadioCall
+    RadioCall,
+    VaultBanked
 }
 
 /// <summary>Append only: SoundBank stores these as numbers.</summary>

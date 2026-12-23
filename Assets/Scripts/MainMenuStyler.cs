@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
@@ -10,6 +11,8 @@ public class MainMenuStyler : MonoBehaviour
 {
     // Everything is measured up from the bottom edge, so the buttons stay under the thumb on tall phones.
     private const float HOME_STRIP_HEIGHT = 700f;
+    private const float MARK_ALPHA = 0.55f;
+    private static readonly Color DIVIDER_COLOR = new Color(1f, 1f, 1f, 0.18f);
     private static readonly Vector2 VIEW_SLIDE = new Vector2(0f, -60f);
 
     [Header("--- Core References ---")]
@@ -67,18 +70,48 @@ public class MainMenuStyler : MonoBehaviour
     void CreateButtons(Transform parent, MenuFactory factory, SettingsPanel settings)
     {
         RectTransform strip = MenuFactory.BottomStrip(parent, "Buttons", HOME_STRIP_HEIGHT);
-        Button campaignButton = factory.Button(strip, "CAMPAIGN", new Vector2(0f, 220f), new Vector2(860f, 190f), mainMenuLogic.ShowCampaign);
-        MenuFactory.SetMainButton(campaignButton, $"CAMPAIGN\n<size=55%>{NextStageText()}</size>", true);
-        factory.Button(strip, "ENDLESS", new Vector2(-220f, 30f), new Vector2(420f, 150f), mainMenuLogic.ShowEndless);
-        Button sanctuaryButton = factory.Button(strip, "SANCTUARY", new Vector2(220f, 30f), new Vector2(420f, 150f), mainMenuLogic.GoToSanctuary);
+        AddMode(factory, strip, "CAMPAIGN", NextStageText(), ClearedText(), 235f, ButtonLook.Main, mainMenuLogic.ShowCampaign);
+        AddMode(factory, strip, "ENDLESS", BestRunText(), ">>>", 40f, ButtonLook.Endless, mainMenuLogic.ShowEndless);
+
+        // Smaller and past a line, because these are not ways to play.
+        MenuFactory.Card(strip, new Vector2(0f, -78f), new Vector2(860f, 3f)).color = DIVIDER_COLOR;
+        Button sanctuaryButton = factory.Button(strip, "SANCTUARY", new Vector2(-220f, -155f), new Vector2(420f, 105f), mainMenuLogic.GoToSanctuary);
         ShowAlert(sanctuaryButton.transform);
-        factory.Button(strip, "SETTINGS", new Vector2(0f, -122f), new Vector2(860f, 110f), settings.Open);
+        factory.Button(strip, "SETTINGS", new Vector2(220f, -155f), new Vector2(420f, 105f), settings.Open);
 
         // Phones close apps themselves.
         if (Application.isMobilePlatform) return;
         var exit = (RectTransform)factory.Button(parent, "EXIT", Vector2.zero, new Vector2(180f, 80f), mainMenuLogic.ExitGame).transform;
         exit.anchorMin = exit.anchorMax = exit.pivot = Vector2.zero;
         exit.anchoredPosition = new Vector2(40f, 40f);
+    }
+
+    // Both ways to play share one shape: the name and what is next on the left, and the mode's own mark on the right.
+    private static void AddMode(MenuFactory factory, Transform strip, string title, string note, string mark, float y, ButtonLook look, UnityAction onClick)
+    {
+        Button button = factory.Button(strip, title, new Vector2(0f, y), new Vector2(860f, 180f), onClick);
+        MenuFactory.SetMainButton(button, $"<size=135%>{title}</size>\n<size=62%>{note}</size>", true, look);
+        var label = button.GetComponentInChildren<TextMeshProUGUI>(true);
+        label.alignment = TextAlignmentOptions.Left;
+        label.margin = new Vector4(48f, 0f, 220f, 0f);
+
+        TextMeshProUGUI markText = factory.Label(button.transform, "Mark", new Vector2(310f, 0f), new Vector2(190f, 140f), 110f);
+        markText.font = label.font;
+        markText.color = new Color(label.color.r, label.color.g, label.color.b, MARK_ALPHA);
+        markText.text = mark;
+    }
+
+    private string ClearedText()
+    {
+        if (GameDataManager.Instance == null) return "";
+        int cleared = Mathf.Clamp(GameDataManager.Instance.gameData.currentStage - 1, 0, campaign.StageCount);
+        return $"{cleared}<size=60%>/{campaign.StageCount}</size>";
+    }
+
+    private static string BestRunText()
+    {
+        int best = GameDataManager.Instance != null ? GameDataManager.Instance.gameData.bestEndlessDistanceMeters : 0;
+        return best > 0 ? $"NO FINISH LINE \u2014 BEST {best} M" : "NO FINISH LINE. HOW FAR CAN YOU GO?";
     }
 
     private string NextStageText()
@@ -105,6 +138,6 @@ public class MainMenuStyler : MonoBehaviour
 
         StatusBadge badge = StatusBadge.Create(button, 44f);
         badge.Show(finalChance > 0 ? BadgeKind.FinalChance : BadgeKind.Downed, finalChance > 0 ? $"{finalChance} FINAL CHANCE" : $"{downed} DOWNED");
-        ((RectTransform)badge.transform).anchoredPosition = new Vector2(196f - badge.Width, 75f);
+        ((RectTransform)badge.transform).anchoredPosition = new Vector2(196f - badge.Width, 62f);
     }
 }

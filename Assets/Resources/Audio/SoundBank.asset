@@ -189,6 +189,14 @@ MonoBehaviour:
     minInterval: 0.5
     maxVoices: 1
     priority: 6
+  - id: 22
+    clips:
+    - {fileID: 8300000, guid: 456151d0296094941948248f6e29f683, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0.1
+    maxVoices: 1
+    priority: 8
   music:
   - track: 0
     clip: {fileID: 8300000, guid: 3129ef1484046664fa0b3cfdbe0a9f43, type: 3}

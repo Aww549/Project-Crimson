@@ -13,9 +13,11 @@ public class LaunchFooter : MonoBehaviour
     private TextMeshProUGUI squadText;
     private TextMeshProUGUI warningText;
     private Button startButton;
+    private ButtonLook startLook;
 
-    public void Build(MenuFactory factory, MainMenu menu, UnityAction onStart)
+    public void Build(MenuFactory factory, MainMenu menu, UnityAction onStart, ButtonLook look = ButtonLook.Main)
     {
+        startLook = look;
         MenuFactory.Card(transform, new Vector2(0f, -22f), new Vector2(860f, 200f));
         squadText = factory.Label(transform, "Squad", new Vector2(0f, 40f), new Vector2(810f, 70f), 46f);
         warningText = factory.Label(transform, "Warning", new Vector2(0f, -55f), new Vector2(810f, 110f), 38f);
@@ -32,7 +34,7 @@ public class LaunchFooter : MonoBehaviour
         warningText.text = isOverCap ? OverCapText(data) : AtRiskText(data);
 
         string label = isOverCap ? "ROSTER FULL" : isStageAvailable ? "START RUN" : "LOCKED";
-        MenuFactory.SetMainButton(startButton, label, isStageAvailable && !isOverCap);
+        MenuFactory.SetMainButton(startButton, label, isStageAvailable && !isOverCap, startLook);
     }
 
     private static string OverCapText(GameData data)

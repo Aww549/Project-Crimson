@@ -15,7 +15,7 @@ public class EndlessPanel : MonoBehaviour
         bestsText.alignment = TextAlignmentOptions.Left;
 
         footer = gameObject.AddComponent<LaunchFooter>();
-        footer.Build(factory, menu, StartRun);
+        footer.Build(factory, menu, StartRun, ButtonLook.Endless);
     }
 
     void OnEnable()
