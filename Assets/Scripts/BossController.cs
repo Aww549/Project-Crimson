@@ -86,6 +86,7 @@ public class BossController : EnemyTarget
     public int ShieldedLane { get; private set; } = NO_LANE;
     public bool IsVulnerable => state == State.Vulnerable;
     public override float Health => currentHealth;
+    public override bool IsBoss => true;
 
     public float LaneX(int index) => (index - 0.5f) * LaneWidth;
 

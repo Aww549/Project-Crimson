@@ -7,8 +7,11 @@ using UnityEngine.EventSystems;
 using TMPro;
 using System.Collections;
 
-/// <summary>Main is the one thing on a screen the player most likely wants. Endless marks that game mode everywhere it appears.</summary>
-public enum ButtonLook { Normal, Main, Endless }
+/// <summary>
+/// Main is the one thing on a screen the player most likely wants. Endless marks that game mode everywhere it appears.
+/// Prestige is for something finished. Alert is for something that costs or needs a Specialist.
+/// </summary>
+public enum ButtonLook { Normal, Main, Endless, Prestige, Alert }
 
 [RequireComponent(typeof(Image), typeof(Button))]
 public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
@@ -34,7 +37,12 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
     private static readonly Color ENDLESS_COLOR = new Color32(91, 33, 182, 255);
     private static readonly Color ENDLESS_HOVER_COLOR = new Color32(109, 40, 217, 255);
     private static readonly Color ENDLESS_BORDER_COLOR = new Color32(196, 181, 253, 255);
+    private static readonly Color PRESTIGE_COLOR = new Color32(20, 16, 8, 245);
+    private static readonly Color PRESTIGE_HOVER_COLOR = new Color32(45, 35, 14, 255);
+    private static readonly Color ALERT_BORDER_COLOR = new Color32(248, 60, 60, 255);
     private const float PRESSED_SCALE = 0.96f;
+    private const float BORDER = 2f;
+    private const float STRONG_BORDER = 4f;
 
     private ButtonLook look;
     private Image buttonImage;
@@ -54,7 +62,6 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
 
         border = GetComponent<Outline>();
         if (border == null) { border = gameObject.AddComponent<Outline>(); }
-        border.effectDistance = new Vector2(2, -2);
 
         ResetLook();
 
@@ -78,12 +85,36 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
         if (buttonImage != null && !isPointerOver) ResetLook();
     }
 
-    private Color FillColor => look == ButtonLook.Main ? ACCENT_COLOR : look == ButtonLook.Endless ? ENDLESS_COLOR : normalColor;
-    private Color HoverFillColor => look == ButtonLook.Main ? ACCENT_HOVER_COLOR : look == ButtonLook.Endless ? ENDLESS_HOVER_COLOR : hoverColor;
-    private Color PressedFillColor => look == ButtonLook.Main ? Color.white : look == ButtonLook.Endless ? ENDLESS_BORDER_COLOR : downColor;
-    private Color BorderColor => look == ButtonLook.Main ? ACCENT_BORDER_COLOR : look == ButtonLook.Endless ? ENDLESS_BORDER_COLOR : normalBorderColor;
+    private Color FillColor => look switch
+    {
+        ButtonLook.Main => ACCENT_COLOR,
+        ButtonLook.Endless => ENDLESS_COLOR,
+        ButtonLook.Prestige => PRESTIGE_COLOR,
+        _ => normalColor
+    };
+    private Color HoverFillColor => look switch
+    {
+        ButtonLook.Main => ACCENT_HOVER_COLOR,
+        ButtonLook.Endless => ENDLESS_HOVER_COLOR,
+        ButtonLook.Prestige => PRESTIGE_HOVER_COLOR,
+        _ => hoverColor
+    };
+    private Color PressedFillColor => look switch
+    {
+        ButtonLook.Main => Color.white,
+        ButtonLook.Endless => ENDLESS_BORDER_COLOR,
+        ButtonLook.Prestige => ACCENT_BORDER_COLOR,
+        _ => downColor
+    };
+    private Color BorderColor => look switch
+    {
+        ButtonLook.Main => ACCENT_BORDER_COLOR,
+        ButtonLook.Endless => ENDLESS_BORDER_COLOR,
+        ButtonLook.Prestige => ACCENT_COLOR,
+        ButtonLook.Alert => ALERT_BORDER_COLOR,
+        _ => normalBorderColor
+    };
     private Color HoverBorderColor => look == ButtonLook.Normal ? startRunHoverBorder : BorderColor;
-
     private void CreateGlitchText()
     {
         glitchTextObject = new GameObject("GlitchText");
@@ -149,6 +180,8 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
         isPointerOver = false;
         buttonImage.color = FillColor;
         border.effectColor = BorderColor;
+        float thickness = look == ButtonLook.Prestige || look == ButtonLook.Alert ? STRONG_BORDER : BORDER;
+        border.effectDistance = new Vector2(thickness, -thickness);
         transform.localScale = Vector3.one;
 
         if (glitchCoroutine != null)

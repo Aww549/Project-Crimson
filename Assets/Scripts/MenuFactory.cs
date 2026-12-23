@@ -10,6 +10,7 @@ public class MenuFactory
     public static readonly Color DISABLED_COLOR = new Color(0.45f, 0.47f, 0.52f);
     public static readonly Color MUTED_COLOR = new Color32(148, 163, 184, 255);
     public static readonly Color ACCENT_TEXT_COLOR = new Color32(28, 25, 23, 255);
+    public static readonly Color GOLD_COLOR = new Color32(250, 204, 21, 255);
     private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 250);
     private static readonly Color BACKDROP_COLOR = new Color32(10, 14, 26, 255);
     // Reaches past the safe area, so no menu shows around the edges of a phone with a notch.
@@ -101,6 +102,17 @@ public class MenuFactory
         return fill;
     }
 
+    /// <summary>A square button in the top right corner of a full-screen parent.</summary>
+    public Button CornerButton(Transform parent, string name, UnityAction onClick)
+    {
+        const float SIZE = 110f, MARGIN = 30f;
+        Button button = Button(parent, name, Vector2.zero, new Vector2(SIZE, SIZE), onClick);
+        var rect = (RectTransform)button.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+        rect.anchoredPosition = new Vector2(-MARGIN, -MARGIN);
+        return button;
+    }
+
     public static void SetBar(RectTransform fill, float amount)
     {
         fill.anchorMax = new Vector2(Mathf.Clamp01(amount), 1f);
@@ -150,7 +162,9 @@ public class MenuFactory
     {
         SetButton(button, text, isAvailable);
         button.GetComponent<MenuButtonAnimator>().SetLook(isAvailable ? look : ButtonLook.Normal);
-        if (isAvailable && look == ButtonLook.Main) button.GetComponentInChildren<TextMeshProUGUI>(true).color = ACCENT_TEXT_COLOR;
+        if (!isAvailable) return;
+        if (look == ButtonLook.Main) button.GetComponentInChildren<TextMeshProUGUI>(true).color = ACCENT_TEXT_COLOR;
+        if (look == ButtonLook.Prestige) button.GetComponentInChildren<TextMeshProUGUI>(true).color = GOLD_COLOR;
     }
 
     public Button Button(Transform parent, string text, Vector2 position, Vector2 size, UnityAction onClick)

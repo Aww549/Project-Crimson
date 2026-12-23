@@ -23,6 +23,8 @@ public class HitFlash : MonoBehaviour
     /// <summary>The material's own color, before any tint.</summary>
     public Color MaterialColor => targetRenderer.sharedMaterial.GetColor(BASE_COLOR);
 
+    public Material Material => targetRenderer.sharedMaterial;
+
     public void Flash() => Flash(Color.white, HIT_DURATION);
 
     public void Flash(Color color, float duration)

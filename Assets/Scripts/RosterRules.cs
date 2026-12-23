@@ -107,6 +107,24 @@ public static class RosterRules
         data.specialistRoster.Remove(specialist);
     }
 
+    /// <summary>
+    /// Who has to leave to get the roster back under its cap: the newest, so nobody loses a veteran by tapping on.
+    /// Leaves out anyone on their final chance, because the next run loses them first and that may already make room.
+    /// </summary>
+    public static List<Survivor> NewestOverCap(GameData data, Survivor justRescued)
+    {
+        var leaving = new List<Survivor>();
+        List<Survivor> staying = data.specialistRoster.FindAll(specialist => !specialist.isFinalChance);
+        while (staying.Count > ROSTER_CAP)
+        {
+            // Not always the last one: a late ad reward puts someone who was lost back at the end.
+            Survivor newest = staying.Contains(justRescued) ? justRescued : staying[staying.Count - 1];
+            staying.Remove(newest);
+            leaving.Add(newest);
+        }
+        return leaving;
+    }
+
     private static Survivor Find(GameData data, string id)
     {
         return data.specialistRoster.Find(specialist => specialist.survivorId == id);

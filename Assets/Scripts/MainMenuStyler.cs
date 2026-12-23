@@ -10,9 +10,14 @@ using UnityEngine.UI;
 public class MainMenuStyler : MonoBehaviour
 {
     // Everything is measured up from the bottom edge, so the buttons stay under the thumb on tall phones.
-    private const float HOME_STRIP_HEIGHT = 700f;
+    private const float HOME_STRIP_HEIGHT = 900f;
+    private const float WIDTH = 860f;
+    private const float HERO_HEIGHT = 190f;
+    private const float HEIGHT = 150f;
+    private const float HERO_Y = 193f;
+    private const float SECOND_Y = -1f;
+    private const float THIRD_Y = -175f;
     private const float MARK_ALPHA = 0.55f;
-    private static readonly Color DIVIDER_COLOR = new Color(1f, 1f, 1f, 0.18f);
     private static readonly Vector2 VIEW_SLIDE = new Vector2(0f, -60f);
 
     [Header("--- Core References ---")]
@@ -67,17 +72,22 @@ public class MainMenuStyler : MonoBehaviour
         mainMenuLogic.SetViews(home.gameObject, campaignView.gameObject, endlessView.gameObject);
     }
 
-    void CreateButtons(Transform parent, MenuFactory factory, SettingsPanel settings)
+    // One stack under the thumb, so nothing covers the backdrop. The way to play that has more to give goes on top.
+    void CreateButtons(RectTransform parent, MenuFactory factory, SettingsPanel settings)
     {
         RectTransform strip = MenuFactory.BottomStrip(parent, "Buttons", HOME_STRIP_HEIGHT);
-        AddMode(factory, strip, "CAMPAIGN", NextStageText(), ClearedText(), 235f, ButtonLook.Main, mainMenuLogic.ShowCampaign);
-        AddMode(factory, strip, "ENDLESS", BestRunText(), ">>>", 40f, ButtonLook.Endless, mainMenuLogic.ShowEndless);
-
-        // Smaller and past a line, because these are not ways to play.
-        MenuFactory.Card(strip, new Vector2(0f, -78f), new Vector2(860f, 3f)).color = DIVIDER_COLOR;
-        Button sanctuaryButton = factory.Button(strip, "SANCTUARY", new Vector2(-220f, -155f), new Vector2(420f, 105f), mainMenuLogic.GoToSanctuary);
-        ShowAlert(sanctuaryButton.transform);
-        factory.Button(strip, "SETTINGS", new Vector2(220f, -155f), new Vector2(420f, 105f), settings.Open);
+        if (IsCampaignCleared())
+        {
+            AddMode(factory, strip, "ENDLESS", BestRunText(), ">>>", HERO_Y, HERO_HEIGHT, ButtonLook.Endless, mainMenuLogic.ShowEndless);
+            AddMode(factory, strip, "CAMPAIGN COMPLETE", "REPLAY ANY STAGE. MORE SECTORS TO COME.", ClearedText(), SECOND_Y, HEIGHT, ButtonLook.Prestige, mainMenuLogic.ShowCampaign);
+        }
+        else
+        {
+            AddMode(factory, strip, "CAMPAIGN", NextStageText(), ClearedText(), HERO_Y, HERO_HEIGHT, ButtonLook.Main, mainMenuLogic.ShowCampaign);
+            AddMode(factory, strip, "ENDLESS", BestRunText(), ">>>", SECOND_Y, HEIGHT, ButtonLook.Endless, mainMenuLogic.ShowEndless);
+        }
+        SanctuaryButton.Create(factory, strip, new Vector2(0f, THIRD_Y), new Vector2(WIDTH, HEIGHT), mainMenuLogic.GoToSanctuary);
+        settings.AddGear(factory, parent);
 
         // Phones close apps themselves.
         if (Application.isMobilePlatform) return;
@@ -85,11 +95,10 @@ public class MainMenuStyler : MonoBehaviour
         exit.anchorMin = exit.anchorMax = exit.pivot = Vector2.zero;
         exit.anchoredPosition = new Vector2(40f, 40f);
     }
-
     // Both ways to play share one shape: the name and what is next on the left, and the mode's own mark on the right.
-    private static void AddMode(MenuFactory factory, Transform strip, string title, string note, string mark, float y, ButtonLook look, UnityAction onClick)
+    private static void AddMode(MenuFactory factory, Transform strip, string title, string note, string mark, float y, float height, ButtonLook look, UnityAction onClick)
     {
-        Button button = factory.Button(strip, title, new Vector2(0f, y), new Vector2(860f, 180f), onClick);
+        Button button = factory.Button(strip, title, new Vector2(0f, y), new Vector2(WIDTH, height), onClick);
         MenuFactory.SetMainButton(button, $"<size=135%>{title}</size>\n<size=62%>{note}</size>", true, look);
         var label = button.GetComponentInChildren<TextMeshProUGUI>(true);
         label.alignment = TextAlignmentOptions.Left;
@@ -97,8 +106,13 @@ public class MainMenuStyler : MonoBehaviour
 
         TextMeshProUGUI markText = factory.Label(button.transform, "Mark", new Vector2(310f, 0f), new Vector2(190f, 140f), 110f);
         markText.font = label.font;
-        markText.color = new Color(label.color.r, label.color.g, label.color.b, MARK_ALPHA);
+        markText.color = new Color(label.color.r, label.color.g, label.color.b, look == ButtonLook.Prestige ? 1f : MARK_ALPHA);
         markText.text = mark;
+    }
+
+    private bool IsCampaignCleared()
+    {
+        return GameDataManager.Instance != null && GameDataManager.Instance.gameData.currentStage > campaign.StageCount;
     }
 
     private string ClearedText()
@@ -121,23 +135,5 @@ public class MainMenuStyler : MonoBehaviour
         StageData stage = campaign.GetStage(number);
         if (stage == null) return "ALL STAGES CLEARED";
         return $"STAGE {number}" + (stage.biome != null ? $" \u2014 {stage.biome.locationName.ToUpperInvariant()}" : "");
-    }
-
-    // The most urgent patient, so nobody is lost for want of a look into the Hospital.
-    private static void ShowAlert(Transform button)
-    {
-        if (GameDataManager.Instance == null) return;
-        int downed = 0, finalChance = 0;
-        foreach (Survivor specialist in GameDataManager.Instance.gameData.specialistRoster)
-        {
-            if (specialist.status != SurvivorStatus.Downed) continue;
-            if (specialist.isFinalChance) finalChance++;
-            else downed++;
-        }
-        if (finalChance + downed == 0) return;
-
-        StatusBadge badge = StatusBadge.Create(button, 44f);
-        badge.Show(finalChance > 0 ? BadgeKind.FinalChance : BadgeKind.Downed, finalChance > 0 ? $"{finalChance} FINAL CHANCE" : $"{downed} DOWNED");
-        ((RectTransform)badge.transform).anchoredPosition = new Vector2(196f - badge.Width, 62f);
     }
 }

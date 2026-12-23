@@ -59,10 +59,11 @@ Waves escalate dynamically across each stage and include brief **Breather Waves*
 * **Spitter** *(Quarantine, from Stage 17)*: Keeps walking slowly and spits infected pools into the squad's lane, at least two seconds ahead. It never closes both lanes at once. Kill it early or keep weaving. Never appears in Endless.
 
 ### Shoot-to-Break Gates (Run Ceiling & Risk/Reward)
-Permanent Sanctuary upgrades set your **starting floor**; mid-run gates control your **temporary power ceiling** and reset after every stage. Gates must be shot to break and display live visual feedback (hit counters / color shifts) on every bullet impact:
+Permanent Sanctuary upgrades set your **starting floor**; mid-run gates control your **temporary power ceiling** and reset after every stage. Gates must be shot to break and show live visual feedback (hit flash, damage to the barricade, a growing Vault payout) on every bullet impact:
 * **Power Escalation Gates (Blue / Green):** Temporary run-only boosts (`+Squad Riflemen / Fire Rate` and `+Burst Damage`) that ramp the player from a lone defender at stage start into a dense wall of gunfire by the final wave.
 * **Scrap Vault Gates (Gold):** High-HP armored supply gates that spill out increasing amounts of Scrap the more bullets are poured into them before they pass. Creates a core greed-vs-survival dilemma: *invest bullets into the Vault for camp progression, or snap over to stop an incoming Runner/Heavy?*
-* **Tactical Utility Gates (Cyan / Orange):** Run-only situational spikes that cannot be permanently maxed at camp, such as an Emergency Shield Refresh, brief Overdrive/Piercing Ammo, or an Instant Specialist Cooldown Reset.
+* **Tactical Utility Gates (Cyan / Orange):** Run-only situational spikes that cannot be permanently maxed at camp, such as an Emergency Shield Refresh, brief Overdrive/Piercing Ammo, or an Instant Specialist Cooldown Reset. These are claimed by running through them, not by shooting.
+* **Readable by Shape, Not Text:** Gates to shoot are solid barricades that fall apart in three stages and then burst: a green checkpoint of sandbags and timber for Riflemen, a blue roadblock of riveted steel for damage. Gates to run through are open arches with chevrons on the road. Rewards are icons without numbers: a soldier or three bullets, each with a small plus, a shield, a lightning bolt for Overdrive, a circular arrow for the skill reset and a pile of parts for Scrap. A Vault also shows one glowing number that grows as it pays. A locked gate turns gray and a steel shutter with a padlock slams down over it.
 
 ### Mid-Run Survivor Rescues
 Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or tough waves. Clearing the threat extracts them to Sanctuary at the end of the raid, turning risky lane plays into high-value roster progression.
@@ -70,7 +71,8 @@ Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or toug
 ### Stage Flow
 * **Stage Banner:** Each campaign stage opens with its number and location (e.g. *STAGE 2 — OUTSKIRTS*) for about 2 seconds, without blocking input.
 * **No Dead Air:** On campaign stages, including the stretch before a boss, the clock drops to **3 seconds** once every wave has spawned, no enemy is left, and no open gate, Scrap pickup or rescue is still ahead. This never applies in Endless.
-* **Next Stage:** Clearing Stages 1–29 offers *Next Stage*, which launches the following stage directly. A roster over its cap blocks it until someone is dismissed in Sanctuary, and it asks for confirmation if leaving would lose a Specialist. A defeat offers *Retry* instead. Clearing the last authored stage returns to the Campaign view. *Sanctuary* and *Main Menu* are always offered too.
+* **Next Stage:** Clearing Stages 1–29 offers *Next Stage*, which launches the following stage directly. A defeat offers *Retry* instead. Clearing the last authored stage returns to the Campaign view. *Sanctuary* and *Main Menu* are always offered too.
+* **One Results Screen:** What the run paid, source by source, with the 2x offer right beside it, one slim row per casualty with its own Medevac, and the ways on, all on one screen. A win gets a gold title over turning light rays and a burst of sparks. In a defeat, blood soaks in from the edges. Nothing is locked. If going straight into the next run would cost a Specialist, the button turns red, says who, and takes a second tap: anyone untreated on a **FINAL CHANCE** is lost, and a roster still over its cap dismisses the newest recruit. *Sanctuary* and *Main Menu* cost nobody.
 
 ---
 
@@ -81,9 +83,9 @@ To deliver an immediate Session 1 hook without bloating 3D environment scope, **
 
 | Location (Biome) | Stage Range | Length | Target Stage Duration | Boss Stages | Milestone Reward on Clear |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Outskirts** *(Onboarding)* | Stages 1–5 | 5 stages | ~60 sec | Stage 5 | **Sanctuary Tier 2** + Unlock Tier 2 upgrade caps |
-| **2. Industrial Corridor** | Stages 6–15 | 10 stages | ~75 sec | Stages 10 & 15 | **Sanctuary Tier 3** + Unlock Tier 3 upgrade caps |
-| **3. Quarantine Zone** | Stages 16–30 | 15 stages | ~90 sec | Stages 20, 25 & 30 | **Sanctuary Tier 4 (Stronghold)** + Unlock Tier 4 caps + Hard Mode |
+| **1. Outskirts** *(Onboarding)* | Stages 1–5 | 5 stages | ~60 sec | Stage 5 | **Sanctuary Rank 2** + Unlock Rank 2 upgrade caps |
+| **2. Industrial Corridor** | Stages 6–15 | 10 stages | ~75 sec | Stages 10 & 15 | **Sanctuary Rank 3** + Unlock Rank 3 upgrade caps |
+| **3. Quarantine Zone** | Stages 16–30 | 15 stages | ~90 sec | Stages 20, 25 & 30 | **Sanctuary Rank 4 (Stronghold)** + Unlock Rank 4 caps + Hard Mode |
 | **4+. Deep Zone** *(Post-Launch)* | Stages 31–50 | 20 stages | ~90 sec | Every 5 stages | Future expansion content |
 
 ### Modular 2-Lane Boss Encounters
@@ -130,7 +132,7 @@ Each class solves a specific 2-lane spatial problem with zero role overlap:
 | Class | Control Type | Highway Role & Tactical Value |
 | :--- | :--- | :--- |
 | **Sniper** | Passive | Prioritizes the highest-HP enemy or fires piercing shots down-lane—eliminating Heavy Tanks and cutting through deep single-file zombie stacks. |
-| **Engineer** | Passive | Provides cross-lane cover by targeting threats in the *opposite* lane (or deploying brief cross-lane fire)—buying critical seconds while the player focuses on a boss, tank, or Scrap Vault. |
+| **Engineer** | Passive | Provides cross-lane cover by targeting threats in the *opposite* lane (or deploying brief cross-lane fire)—buying critical seconds while the player focuses on a boss, tank, or Scrap Vault. Hits a boss only when the squad is in its lane and the other lane is clear, so he never replaces committing to a lane. |
 | **Grenadier** | Manual Active Button | Triggered on demand via a single corner button (or PC hotkey) on a cooldown timer—wipes dense lane swarms, cracks stubborn gates before impact, or punishes exposed bosses. |
 
 ### Tiers (Tier 1 – Tier 3)
@@ -151,7 +153,7 @@ Legacy survivor traits are repurposed into live highway modifiers so every Speci
 ## 7. Sanctuary Hub, Building Tabs & Permadeath
 
 ### Single-Screen Evolving Hub
-Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. The hub is organized into **four themed building mini-tabs** (which later map 1:1 to tapping physical 3D structures in the camp diorama). The hub shows Scrap, the Sanctuary Tier and an alert on any building that needs attention. Raids launch from the Main Menu, not from the hub.
+Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. The hub is organized into **four themed building mini-tabs** (which later map 1:1 to tapping physical 3D structures in the camp diorama). The hub shows Scrap, the Sanctuary Rank and an alert on any building that needs attention. Raids launch from the Main Menu, not from the hub. The Main Menu stacks Campaign, Endless and Sanctuary under the thumb. The Sanctuary button shows Scrap, a small Rank badge and any Downed or FINAL CHANCE alert. Settings is a gear in the top corner of the Main Menu, and nowhere else. The hub has one X in that corner, which goes back to the menu view the player came from. Once Stage 30 is cleared, Endless takes the top spot and Campaign turns gold: *CAMPAIGN COMPLETE*, still replayable, with more sectors to come.
 
 ### The Four Sanctuary Buildings
 * **Armory (Firepower):**
@@ -167,30 +169,30 @@ Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. 
   * *Future Utility Perks:* Home for specialized late-game perks (e.g., Gate Hacking).
 * **Campfire (Squad Loadout & Roster):**
   * *Squad Slots:* Deploy, swap and rest Specialists, with the combined trait effects and what a failed run would cost.
-  * *Roster:* Holds up to **6** Specialists. A rescue can push it over the cap, and no raid can launch until someone is dismissed.
+  * *Roster:* Holds up to **6** Specialists. A rescue can push it over the cap. Then the results screen can dismiss the newest recruit, and no raid can launch from the menus until someone is dismissed.
 
 ### Upgrade Caps & Prices
-The Sanctuary Tier is always worked out from campaign progress and never saved. All values live in one asset, `SanctuaryConfig`.
+Sanctuary progress is called **Rank**, because Tier belongs to Specialists. (The code still says Tier.) The Rank is always worked out from campaign progress and never saved. All values live in one asset, `SanctuaryConfig`.
 
-| Tier | Unlocked by clearing | Fortify Ammo, Combat Training, Scrap Scavenging | First Aid Kit |
+| Rank | Unlocked by clearing | Fortify Ammo, Combat Training, Scrap Scavenging | First Aid Kit |
 | :--- | :--- | :--- | :--- |
 | **1** | Start | Level 5 | Level 2 |
 | **2** | Stage 5 | Level 10 | Level 3 |
 | **3** | Stage 15 | Level 15 | Level 4 |
 | **4** | Stage 30 | Level 20 | Level 5 |
 
-* **Upgrade Prices:** 50 Scrap, plus 25 for each level already bought. First Aid Kit costs 150 Scrap, plus 100 for each level already bought.
+* **Upgrade Prices:** 50 Scrap, plus 25 for each level already bought. First Aid Kit costs 150 Scrap, plus 100 for each level already bought. Every level above the Rank 2 cap costs 1.6 times as much, rounded to 5 Scrap, because income is much higher by then.
 * **Kill Scrap:** Each kill pays 1 Scrap, plus 0.1 for every 10 kills in the raid, up to 1.5 in the campaign and 2 in Endless.
-* **Squad Slots:** The second slot costs **300 Scrap** at Tier 1; the third costs **800 Scrap** at Tier 2.
+* **Squad Slots:** The second slot costs **300 Scrap** at Rank 1; the third costs **800 Scrap** at Rank 2.
 * **Grandfathering:** Levels above the current cap (from older saves) keep working. Buying is blocked until the cap catches up.
 
 ### Milestone-Driven Visual Evolution
-Sanctuary's visual aesthetic evolves across **4 cohesive visual tiers** tied directly to clearing campaign Locations (Starting Ruins → Tier 2 Outpost → Tier 3 Fortified Camp → Tier 4 Stronghold). Clearing a Location Boss simultaneously upgrades the camp's appearance and unlocks the next tier of Scrap upgrade caps in the Armory, Hospital and Workshop.
+Sanctuary's visual aesthetic evolves across **4 cohesive visual ranks** tied directly to clearing campaign Locations (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold). Clearing a Location Boss simultaneously upgrades the camp's appearance and unlocks the next rank of Scrap upgrade caps in the Armory, Hospital and Workshop.
 
 ### Recovery & Roguelite Permadeath: One-Time Medevac (`Scarred`)
 * **No Real-Time Recovery Clocks:** Newly rescued Specialists stabilize at the Hospital and automatically become `Ready` after **1 completed run**.
 * **Downed Specialists:** Failing a raid downs all equipped Specialists, placing them in Hospital Trauma Care.
-* **One-Run Bleed-Out:** A downed Specialist can wait through **1 more run**. After that run they are on their **FINAL CHANCE**: they must be saved before the next raid starts or the results screen is left, or they are lost. If nothing on offer can still save them (Scrap in hand, a ready Medevac ad, or doubled run Scrap), they are lost at once.
+* **One-Run Bleed-Out:** A downed Specialist can wait through **1 more run**. After that run they are on their **FINAL CHANCE**: they can be saved on the results screen or in the Hospital. Anyone still untreated when the next raid starts is lost. If nothing on offer can still save them (Scrap in hand, a ready Medevac ad, or doubled run Scrap), they are lost at once.
 * **One-Time Medevac:** Players can save a downed Specialist **once** by paying a Scrap fee (75 / 150 / 250 for Tier 1 / 2 / 3) or watching an optional Rewarded Ad.
 * **The `Scarred` Tag:** A saved Specialist returns to the roster permanently marked **`Scarred`**.
 * **Status Badges:** `Tier 3`, `Scarred`, `Recovering`, `Downed` and `Final Chance` always show as the same colored, labelled badge on roster cards, Squad Slots and in the Hospital.

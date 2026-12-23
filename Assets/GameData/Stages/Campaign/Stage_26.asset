@@ -23,7 +23,7 @@ MonoBehaviour:
   waves:
   - arrivalTime: 5
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 0
       count: 6
@@ -40,7 +40,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 10
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 4
       count: 1
@@ -57,7 +57,7 @@ MonoBehaviour:
       delay: 2
   - arrivalTime: 15
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 1
       count: 4
@@ -70,7 +70,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 20
     isBreather: 1
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 5
       count: 1
@@ -83,7 +83,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 25
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 2
       count: 2
@@ -96,7 +96,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 30
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 3
       count: 1
@@ -109,7 +109,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 35
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 11
       count: 1
@@ -126,7 +126,7 @@ MonoBehaviour:
       delay: 1
   - arrivalTime: 40
     isBreather: 1
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 8
       count: 4
@@ -139,7 +139,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 45
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 0
       count: 7
@@ -160,7 +160,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 50
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 4
       count: 1
@@ -173,7 +173,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 55
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 2
       count: 1
@@ -190,7 +190,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 60
     isBreather: 1
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 6
       count: 1
@@ -203,7 +203,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 65
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 3
       count: 1
@@ -216,7 +216,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 70
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 11
       count: 1
@@ -233,7 +233,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 75
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 2
       count: 1
@@ -250,7 +250,7 @@ MonoBehaviour:
       delay: 0
   - arrivalTime: 80
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 5
       count: 1
@@ -267,7 +267,7 @@ MonoBehaviour:
       delay: 1
   - arrivalTime: 85
     isBreather: 0
-    healthMultiplier: 3.1
+    healthMultiplier: 3.2
     leftLane:
     - kind: 2
       count: 1

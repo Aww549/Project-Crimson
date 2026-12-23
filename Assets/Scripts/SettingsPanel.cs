@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class SettingsPanel : MonoBehaviour
 {
     private const float VOLUME_STEP = 0.1f;
+    private const string GEAR_PATH = "UI/Gear";
 
     private TextMeshProUGUI musicText;
     private TextMeshProUGUI sfxText;
@@ -26,6 +27,20 @@ public class SettingsPanel : MonoBehaviour
     }
 
     public void Open() => gameObject.SetActive(true);
+
+    /// <summary>The gear in the top right corner that opens this.</summary>
+    public void AddGear(MenuFactory factory, Transform parent)
+    {
+        Button button = factory.CornerButton(parent, "SETTINGS", Open);
+        button.GetComponentInChildren<TextMeshProUGUI>(true).text = "";
+
+        var icon = MenuFactory.FullScreen(button.transform, "Icon").gameObject.AddComponent<Image>();
+        icon.rectTransform.offsetMin = new Vector2(18f, 18f);
+        icon.rectTransform.offsetMax = new Vector2(-18f, -18f);
+        icon.sprite = Resources.Load<Sprite>(GEAR_PATH);
+        icon.color = MenuFactory.TEXT_COLOR;
+        icon.raycastTarget = false;
+    }
 
     private void Build(MenuFactory factory)
     {

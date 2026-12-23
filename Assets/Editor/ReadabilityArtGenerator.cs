@@ -1,0 +1,344 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Makes the greybox icons, textures and meshes that explain the game at a glance: the Settings gear, the blood and
+/// light rays on the results, and the icons, models and chevrons of the gates. Always gives the same result. Replaces them in place, so
+/// everything that uses them keeps working.
+/// </summary>
+public static class ReadabilityArtGenerator
+{
+    private const string UI_FOLDER = "Assets/Resources/UI/";
+    private const string MESH_FOLDER = "Assets/Prefabs/GreyboxMeshes/";
+    private const string GATE_FOLDER = "Assets/Prefabs/GateIcons/";
+    private const int ICON_PIXELS = 256;
+    private const float OUTLINE = 0.09f;
+    private static readonly Color OUTLINE_COLOR = new Color(0.05f, 0.06f, 0.09f);
+
+    [MenuItem("The Last Mile/Art/Generate Readability Art")]
+    public static void Generate()
+    {
+        SaveSprite(UI_FOLDER + "Gear", 128, 128, GearPixel);
+        SaveSprite(UI_FOLDER + "RunEndBlood", 512, 1024, BloodPixels());
+        SaveSprite(UI_FOLDER + "VictoryRays", 512, 512, RaysPixel);
+
+        Directory.CreateDirectory(GATE_FOLDER);
+        SaveIcon("Soldier", Soldier);
+        SaveIcon("Bullets", Bullets);
+        SaveIcon("Shield", point => Polygon(point, SHIELD));
+        SaveIcon("Bolt", point => Polygon(point, BOLT));
+        SaveIcon("Reset", ResetArrow);
+        SaveIcon("Padlock", Padlock);
+        SaveIcon("Plus", point => Mathf.Min(Box(point, Vector2.zero, new Vector2(0.78f, 0.24f), 0.04f), Box(point, Vector2.zero, new Vector2(0.24f, 0.78f), 0.04f)));
+        SaveIcon("Scrap", SCRAP_PILE);
+        SaveSprite(GATE_FOLDER + "Glow", 128, 128, GlowPixel, ICON_PIXELS / 2);
+        SaveMesh("Chevrons", ChevronMesh());
+        GateMeshes.Generate();
+        AssetDatabase.SaveAssets();
+    }
+
+    // Textures
+    #region
+    private static void SaveSprite(string file, int width, int height, System.Func<float, float, Color> pixel, int pixelsPerMeter = 0)
+    {
+        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++) texture.SetPixel(x, y, pixel((x + 0.5f) / width, (y + 0.5f) / height));
+        }
+        string path = file + ".png";
+        File.WriteAllBytes(path, texture.EncodeToPNG());
+        Object.DestroyImmediate(texture);
+        AssetDatabase.ImportAsset(path);
+
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.mipmapEnabled = pixelsPerMeter > 0; // Things on the road are seen from far away.
+        if (pixelsPerMeter > 0) importer.spritePixelsPerUnit = pixelsPerMeter;
+        importer.alphaIsTransparency = true;
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.SaveAndReimport();
+    }
+
+    private static Color GearPixel(float x, float y)
+    {
+        const float SOFT = 0.012f;
+        Vector2 point = new Vector2(x - 0.5f, y - 0.5f);
+        float radius = point.magnitude;
+        float wave = Mathf.Cos(Mathf.Atan2(point.y, point.x) * 8f);
+        float edge = Mathf.Lerp(0.34f, 0.46f, Mathf.InverseLerp(-0.2f, 0.25f, wave));
+        float alpha = Mathf.Clamp01((edge - radius) / SOFT) * Mathf.Clamp01((radius - 0.15f) / SOFT);
+        return new Color(1f, 1f, 1f, alpha);
+    }
+
+    // Twelve soft beams that fade out before the edge.
+    private static Color RaysPixel(float x, float y)
+    {
+        var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+        float angle = Mathf.Atan2(point.y, point.x);
+        float beam = Edge(-0.15f, 0.75f, Mathf.Cos(angle * 12f)) * (0.75f + 0.25f * Mathf.Cos(angle * 5f));
+        float left = Mathf.Clamp01(1f - point.magnitude);
+        return new Color(1f, 1f, 1f, beam * left * left + 0.35f * left * left * left);
+    }
+
+    // Blood that has soaked in from every edge: uneven, almost black at the rim, with runs from the top and fine
+    // spatter. Nothing in the middle, where the text is. Distances are in screen widths.
+    private static System.Func<float, float, Color> BloodPixels()
+    {
+        const float TALL = 16f / 9f;
+        var random = new System.Random(11);
+        float Next(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
+
+        var runs = new List<Vector3>(); // Where, how wide and how long.
+        for (int i = 0; i < 17; i++) runs.Add(new Vector3((i + Next(0.1f, 0.9f)) / 17f, Next(0.004f, 0.011f), Next(0.12f, 0.2f) + (i % 4 == 0 ? Next(0.05f, 0.2f) : 0f)));
+        var drops = new List<Vector3>(); // Where, and how big.
+        while (drops.Count < 150)
+        {
+            var drop = new Vector3(Next(0f, 1f), Next(0f, TALL), Next(0.0015f, 0.007f));
+            float inside = Mathf.Min(Mathf.Min(drop.x, 1f - drop.x), Mathf.Min(drop.y, TALL - drop.y));
+            if (inside < Next(0.05f, 0.26f)) drops.Add(drop);
+        }
+
+        return (x, y) =>
+        {
+            var point = new Vector2(x, y * TALL);
+            float side = Mathf.Min(x, 1f - x), end = Mathf.Min(point.y, TALL - point.y);
+            float edge = Mathf.Min(side, end) - 0.05f * Mathf.Exp(-(side + end) * 7f); // Gathers in the corners.
+            float broad = Noise(x * 3f, point.y * 3f, 5.1f), fine = Noise(x * 17f, point.y * 17f, 23.7f);
+            float reach = -0.03f + 0.36f * broad * broad + 0.05f * fine;
+
+            // A wet body with a definite edge, and a stain that fades out beyond it.
+            float body = Edge(reach + 0.012f, reach - 0.012f, edge);
+            float stain = Mathf.Pow(Mathf.Clamp01(1f - edge / (0.06f + 0.42f * broad)), 2f) * (0.3f + 0.4f * fine);
+
+            foreach (Vector3 run in runs)
+            {
+                float down = TALL - point.y, wobble = 0.003f * Mathf.Sin(down * 38f + run.x * 50f);
+                float width = run.y * (1f + 0.7f * Edge(run.z - 0.05f, run.z, down));
+                float distance = new Vector2(x - run.x - wobble, Mathf.Max(0f, down - run.z)).magnitude;
+                body = Mathf.Max(body, Mathf.Clamp01((width - distance) / 0.0025f));
+            }
+            foreach (Vector3 drop in drops) body = Mathf.Max(body, Mathf.Clamp01((drop.z - Vector2.Distance(point, drop)) / 0.002f));
+
+            float rim = Edge(0.02f + 0.13f * broad, -0.03f, edge); // Dries dark toward the outside.
+            Color fresh = Color.Lerp(new Color(0.34f, 0.012f, 0.02f), new Color(0.52f, 0.03f, 0.035f), fine);
+            Color color = Color.Lerp(fresh, new Color(0.07f, 0.002f, 0.006f), rim * 0.9f);
+            color.a = Mathf.Max(body * 0.92f, stain);
+            return color;
+        };
+    }
+
+    private static Color GlowPixel(float x, float y)
+    {
+        float left = Mathf.Clamp01(1f - new Vector2(x - 0.5f, y - 0.5f).magnitude * 2f);
+        return new Color(1f, 1f, 1f, left * left);
+    }
+    // 0 below the first value, 1 above the second, and smooth between.
+    private static float Edge(float from, float to, float value) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, value));
+
+    private static float Noise(float x, float y, float offset)
+    {
+        float sum = Mathf.PerlinNoise(x + offset, y + offset) * 0.6f + Mathf.PerlinNoise(x * 2.1f + offset, y * 2.1f + offset) * 0.28f
+            + Mathf.PerlinNoise(x * 4.3f + offset, y * 4.3f + offset) * 0.12f;
+        return Mathf.Clamp01(sum);
+    }
+    #endregion
+
+    // Icons. Each shape says how far a point is from its edge, and is negative inside. Points run from -1 to 1.
+    #region
+    private static readonly Vector2[] SHIELD =
+    {
+        new Vector2(0f, 0.82f), new Vector2(0.62f, 0.62f), new Vector2(0.62f, 0f), new Vector2(0.52f, -0.35f), new Vector2(0.3f, -0.62f),
+        new Vector2(0f, -0.84f), new Vector2(-0.3f, -0.62f), new Vector2(-0.52f, -0.35f), new Vector2(-0.62f, 0f), new Vector2(-0.62f, 0.62f)
+    };
+    private static readonly Vector2[] BOLT =
+    {
+        new Vector2(0.22f, 0.86f), new Vector2(-0.5f, -0.12f), new Vector2(-0.04f, -0.12f),
+        new Vector2(-0.24f, -0.86f), new Vector2(0.5f, 0.2f), new Vector2(0.04f, 0.2f)
+    };
+    private static readonly Vector2[] NUT =
+    {
+        new Vector2(0.8f, 0f), new Vector2(0.4f, 0.69f), new Vector2(-0.4f, 0.69f),
+        new Vector2(-0.8f, 0f), new Vector2(-0.4f, -0.69f), new Vector2(0.4f, -0.69f)
+    };
+    private static readonly Vector2[] ARROW_HEAD = { new Vector2(0.2f, 0.92f), new Vector2(0.2f, 0.16f), new Vector2(0.72f, 0.54f) };
+
+    // White with a dark edge, so it reads on every gate and against the road.
+    // Several shapes lie on top of each other, each with its own edge.
+    private static void SaveIcon(string name, params System.Func<Vector2, float>[] shapes)
+    {
+        const float SOFT = 0.012f;
+        SaveSprite(GATE_FOLDER + name, ICON_PIXELS, ICON_PIXELS, (x, y) =>
+        {
+            var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+            Color color = OUTLINE_COLOR;
+            color.a = 0f;
+            foreach (var shape in shapes)
+            {
+                float distance = shape(point);
+                float cover = Mathf.Clamp01(0.5f - (distance - OUTLINE) / SOFT);
+                Color own = Color.Lerp(OUTLINE_COLOR, Color.white, 0.5f - distance / SOFT);
+                own.a = 1f;
+                float alpha = Mathf.Max(color.a, cover);
+                color = Color.Lerp(color, own, cover);
+                color.a = alpha;
+            }
+            return color;
+        }, ICON_PIXELS);
+    }
+
+    // Loose parts thrown on a heap, the furthest first.
+    private static readonly System.Func<Vector2, float>[] SCRAP_PILE =
+    {
+        point => Cog(Local(point, -0.12f, 0.36f, 10f)),
+        point => Bolt(Local(point, 0.5f, 0.2f, -38f)),
+        point => Nut(Local(point, -0.55f, -0.3f, 12f), 0.36f),
+        point => Bolt(Local(point, 0.02f, -0.3f, 62f)),
+        point => Nut(Local(point, 0.56f, -0.5f, 25f), 0.3f)
+    };
+
+    private static Vector2 Local(Vector2 point, float x, float y, float degrees)
+    {
+        return Quaternion.Euler(0f, 0f, -degrees) * (point - new Vector2(x, y));
+    }
+
+    private static float Cog(Vector2 point)
+    {
+        float wave = Mathf.Cos(Mathf.Atan2(point.y, point.x) * 8f);
+        float edge = Mathf.Lerp(0.36f, 0.48f, Mathf.InverseLerp(-0.25f, 0.25f, wave));
+        return Mathf.Max(point.magnitude - edge, 0.16f - point.magnitude);
+    }
+
+    private static float Nut(Vector2 point, float radius) => Mathf.Max(Polygon(point / radius, NUT) * radius, radius * 0.38f - point.magnitude);
+
+    // Upright, with the head on top and a notched thread.
+    private static float Bolt(Vector2 point)
+    {
+        float head = Box(point, new Vector2(0f, 0.36f), new Vector2(0.23f, 0.12f), 0.03f);
+        float thread = 0.02f * Mathf.Cos(point.y * 40f) * (point.y < 0.1f ? 1f : 0f);
+        float shank = Box(point, new Vector2(0f, -0.08f), new Vector2(0.115f + thread, 0.4f), 0.03f);
+        return Mathf.Min(head, shank);
+    }
+
+    // Head and shoulders, with a helmet.
+    private static float Soldier(Vector2 point)
+    {
+        float head = (point - new Vector2(0f, 0.3f)).magnitude - 0.25f;
+        float helmet = Mathf.Max((point - new Vector2(0f, 0.42f)).magnitude - 0.38f, 0.42f - point.y);
+        float brim = Box(point, new Vector2(0f, 0.42f), new Vector2(0.47f, 0.05f), 0.04f);
+        float body = Mathf.Max(Box(point, new Vector2(0f, -0.62f), new Vector2(0.62f, 0.56f), 0.4f), -0.82f - point.y);
+        return Mathf.Min(Mathf.Min(head, helmet), Mathf.Min(brim, body));
+    }
+
+    private static float Bullets(Vector2 point)
+    {
+        float nearest = 1f;
+        for (int i = -1; i <= 1; i++)
+        {
+            Vector2 local = point - new Vector2(i * 0.58f, 0f);
+            float casing = Box(local, new Vector2(0f, -0.42f), new Vector2(0.19f, 0.34f), 0.03f);
+            // The tip is as wide as the casing, and comes to a rounded point.
+            float tip = Mathf.Max(new Vector2(local.x * 2.6f, local.y - 0.1f).magnitude / 1.6f - 0.31f, 0.06f - local.y);
+            nearest = Mathf.Min(nearest, Mathf.Min(casing, tip));
+        }
+        return nearest;
+    }
+
+    private static float ResetArrow(Vector2 point)
+    {
+        float ring = Mathf.Abs(point.magnitude - 0.54f) - 0.13f;
+        float gap = Mathf.Max(-point.x, 0.12f - point.y); // Open at the upper right, where the arrow is.
+        return Mathf.Min(Mathf.Max(ring, -gap), Polygon(point, ARROW_HEAD));
+    }
+
+    private static float Padlock(Vector2 point)
+    {
+        float body = Box(point, new Vector2(0f, -0.32f), new Vector2(0.56f, 0.46f), 0.1f);
+        float keyhole = Mathf.Min((point - new Vector2(0f, -0.24f)).magnitude - 0.13f, Box(point, new Vector2(0f, -0.42f), new Vector2(0.055f, 0.16f), 0f));
+        Vector2 bend = point - new Vector2(0f, 0.38f);
+        bend.y = Mathf.Max(bend.y, 0f); // Straight legs below the bend.
+        float shackle = Mathf.Max(Mathf.Abs(bend.magnitude - 0.34f) - 0.1f, -point.y);
+        return Mathf.Min(Mathf.Max(body, -keyhole), shackle);
+    }
+
+    private static float Box(Vector2 point, Vector2 center, Vector2 halfSize, float round)
+    {
+        Vector2 outside = new Vector2(Mathf.Abs(point.x - center.x), Mathf.Abs(point.y - center.y)) - halfSize + round * Vector2.one;
+        return Vector2.Max(outside, Vector2.zero).magnitude + Mathf.Min(Mathf.Max(outside.x, outside.y), 0f) - round;
+    }
+
+    private static float Polygon(Vector2 point, Vector2[] corners)
+    {
+        float nearest = float.MaxValue;
+        bool isInside = false;
+        for (int i = 0, last = corners.Length - 1; i < corners.Length; last = i++)
+        {
+            Vector2 a = corners[i], b = corners[last];
+            nearest = Mathf.Min(nearest, ToLine(point, a, b));
+            if (a.y > point.y != b.y > point.y && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) isInside = !isInside;
+        }
+        return isInside ? -nearest : nearest;
+    }
+
+    private static float ToLine(Vector2 point, Vector2 a, Vector2 b)
+    {
+        float along = Mathf.Clamp01(Vector2.Dot(point - a, b - a) / (b - a).sqrMagnitude);
+        return (point - a - along * (b - a)).magnitude;
+    }
+
+    #endregion
+
+    // Meshes
+    #region
+    public static void SaveMesh(string name, Mesh mesh)
+    {
+        mesh.name = name;
+        mesh.RecalculateBounds();
+        string path = MESH_FOLDER + name + ".asset";
+        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (existing == null)
+        {
+            AssetDatabase.CreateAsset(mesh, path);
+            return;
+        }
+        EditorUtility.CopySerialized(mesh, existing);
+        Object.DestroyImmediate(mesh);
+    }
+
+    // Three arrows flat on the road, pointing the way the squad runs.
+    private static Mesh ChevronMesh()
+    {
+        const float WIDTH = 1.25f, RISE = 0.85f, THICKNESS = 0.6f;
+        var points = new List<Vector3>();
+        var triangles = new List<int>();
+        for (int i = 0; i < 3; i++)
+        {
+            float z = -5.6f + i * 1.7f;
+            AddQuad(points, triangles, new Vector3(-WIDTH, 0f, z), new Vector3(-WIDTH, 0f, z + THICKNESS), new Vector3(0f, 0f, z + RISE + THICKNESS), new Vector3(0f, 0f, z + RISE));
+            AddQuad(points, triangles, new Vector3(0f, 0f, z + RISE), new Vector3(0f, 0f, z + RISE + THICKNESS), new Vector3(WIDTH, 0f, z + THICKNESS), new Vector3(WIDTH, 0f, z));
+        }
+        return Build(points, Vector3.up, triangles);
+    }
+
+    private static void AddQuad(List<Vector3> points, List<int> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        int first = points.Count;
+        points.AddRange(new[] { a, b, c, d });
+        triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+    }
+
+    private static Mesh Build(List<Vector3> points, Vector3 normal, params List<int>[] parts)
+    {
+        var mesh = new Mesh();
+        mesh.SetVertices(points);
+        mesh.SetNormals(points.ConvertAll(_ => normal));
+        mesh.SetUVs(0, points.ConvertAll(_ => Vector2.zero));
+        mesh.subMeshCount = parts.Length;
+        for (int i = 0; i < parts.Length; i++) mesh.SetTriangles(parts[i], i);
+        return mesh;
+    }
+    #endregion
+}

@@ -45,6 +45,8 @@ public class CombatFx : MonoBehaviour
     private const float GATE_RING_RADIUS = 4f;
     private const float VAULT_RING_RADIUS = 8f;
     private const float RING_GAP = 0.14f;
+    private const int DAMAGED_CHUNKS = 5;
+    private const int BROKEN_CHUNKS = 14;
     private const float SCREAM_PULSE_RADIUS = 9f;
     private const float SCREAM_BLAST_RADIUS = 26f;
 
@@ -65,6 +67,7 @@ public class CombatFx : MonoBehaviour
     private readonly Flash[] flashes = new Flash[MAX_FLASHES];
     private readonly FloatingText[] popups = new FloatingText[MAX_POPUPS];
     private readonly PulseRing[] rings = new PulseRing[MAX_RINGS];
+    private GateDebris debris;
     private int nextRing;
     private int nextFlash;
     private int nextPopup;
@@ -97,6 +100,7 @@ public class CombatFx : MonoBehaviour
             rings[i] = Instantiate(ringPrefab, transform);
             rings[i].gameObject.SetActive(false);
         }
+        debris = GateDebris.Create(transform);
         ReadSettings();
         GameSettings.Changed += ReadSettings;
 #endif
@@ -158,12 +162,6 @@ public class CombatFx : MonoBehaviour
         instance.Kick(HURT_KICK);
     }
 
-    public static void VaultPayout(Component vault, int scrap)
-    {
-        if (instance == null) return;
-        instance.ShowPopup(vault, vault.transform.position + Vector3.up * 4.4f, null, "+{0}", scrap, SCRAP_COLOR, HIT_SIZE);
-    }
-
     /// <summary>A ring in the color of the gate, where it stood and around the squad, and what the squad got.</summary>
     public static void GateClaimed(Gate gate, Color color)
     {
@@ -174,6 +172,18 @@ public class CombatFx : MonoBehaviour
         color = Color.Lerp(color, Color.white, 0.5f); // The gate colors are too dark for text.
         color.a = 1f;
         instance.ShowPopup(gate, REWARD_POPUP_OFFSET, squad, RewardFormat(gate.type), gate.value, color, REWARD_SIZE, REWARD_SECONDS);
+    }
+
+    /// <summary>A barricade lost a part of itself.</summary>
+    public static void GateDamaged(Gate gate, Material material)
+    {
+        if (instance != null) instance.debris.Throw(gate.transform.position, material, DAMAGED_CHUNKS, 0.75f);
+    }
+
+    /// <summary>A barricade came down.</summary>
+    public static void GateBroken(Gate gate, Material material)
+    {
+        if (instance != null) instance.debris.Throw(gate.transform.position, material, BROKEN_CHUNKS, 1.2f);
     }
 
     private static string RewardFormat(GateType type)

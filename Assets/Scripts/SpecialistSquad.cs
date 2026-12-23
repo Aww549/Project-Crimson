@@ -194,15 +194,24 @@ public class SpecialistSquad : MonoBehaviour
         return true;
     }
 
-    // The nearest enemy in the other lane.
+    // The nearest zombie in the other lane. With none there, the boss in this one: hurting a boss always takes
+    // the squad to its lane.
     private bool FireEngineer(Unit engineer)
     {
         EnemyTarget target = null;
+        EnemyTarget boss = null;
         foreach (EnemyTarget enemy in EnemyTarget.Active)
         {
-            if (!IsInRange(enemy, engineer.archetype.range) || !IsInLane(enemy, -movement.LaneX)) continue;
+            if (!IsInRange(enemy, engineer.archetype.range)) continue;
+            if (enemy.IsBoss)
+            {
+                if (IsInLane(enemy, movement.LaneX)) boss = enemy;
+                continue;
+            }
+            if (!IsInLane(enemy, -movement.LaneX)) continue;
             if (target == null || enemy.transform.position.z < target.transform.position.z) target = enemy;
         }
+        if (target == null) target = boss;
         if (target == null) return false;
 
         ShowShot(engineer, target.transform.position);

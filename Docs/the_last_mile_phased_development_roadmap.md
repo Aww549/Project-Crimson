@@ -20,7 +20,7 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 | **Phase 2** | Specialists & Bosses | Sniper/Engineer/Grenadier + Traits, rescues, modular Boss (Stages 1–15) | Locations 1 & 2 playable with staggered boss & biome transition |
 | **Phase 3** | Sanctuary & Permadeath | 4-building Sanctuary tabs, Squad Loadout, Hospital Recovery & `Scarred` rule | Complete closed loop: Raid → Scrap/Rescue → Upgrade → Raid |
 | **Phase 4** | Juice, Audio & Balance | Existing SFX/music integrated, combat feedback, 30-stage curve & economy tuning | Playtesters want to hit "Next Stage" without 3D art |
-| **Phase 5** | Art, Endgame & Release | Grounded Stylized 3D assets (3 biomes, 4 camp tiers), Hard Mode, live Ad SDK | Release-candidate mobile (and optional PC) build |
+| **Phase 5** | Art, Endgame & Release | Grounded Stylized 3D assets (3 biomes, 4 camp ranks), Hard Mode, live Ad SDK | Release-candidate mobile (and optional PC) build |
 
 ---
 
@@ -30,7 +30,7 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 
 * **Full Repository Scan:** Audit all scenes, prefabs, data models, and initialization scripts; remove any duplicate/unused initializer leftovers.
 * **Retire Legacy Meta-Systems:** Strip out off-screen mission timers, mission-completion RNG rolls, mission-board UI flows, and the secondary "Materials" currency.
-* **Unify Persistence:** Refactor the persistent save/data schema around **Scrap**, **Campaign Stage/Location progress**, **Sanctuary Tier & Building Upgrade Levels** (Armory, Hospital, Workshop), and the **Specialist Roster** (including `Ready`, `Recovering`, `Downed`, and `Scarred` states).
+* **Unify Persistence:** Refactor the persistent save/data schema around **Scrap**, **Campaign Stage/Location progress**, **Sanctuary Rank & Building Upgrade Levels** (Armory, Hospital, Workshop), and the **Specialist Roster** (including `Ready`, `Recovering`, `Downed`, and `Scarred` states).
 * **Viewport & Input Baseline:** Establish Portrait (9:16) camera framing so the 2 lanes fill the horizontal play space cleanly without excessive empty road shoulder, ensuring responsive swipe/tap and keyboard lane-snapping.
 
 **Exit Gate:** The game boots cleanly from initialization to Main Menu → Sanctuary → Highway → Sanctuary with zero broken references or legacy mission warnings.
@@ -78,13 +78,13 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 
 **Objective:** Close the full Sanctuary ↔ Highway loop using the existing additive UI architecture.
 
-* **Sanctuary Hub:** Show Scrap, Sanctuary Tier and building alerts, and open each building in the repurposed additive overlay. Raids launch from the Main Menu (Campaign or Endless).
+* **Sanctuary Hub:** Show Scrap, Sanctuary Rank and building alerts, and open each building in the repurposed additive overlay. Raids launch from the Main Menu (Campaign or Endless).
 * **Four Themed Building Mini-Tabs (Scrap Only):**
   * **Armory:** Permanent **Fortify Ammo** (damage floor) and **Combat Training** (starting riflemen).
   * **Hospital:** Permanent **First Aid Kit** (starting HP/shield capacity), **Rescue Stabilization**, and **Trauma Care**.
-  * **Workshop:** Permanent **Scrap Scavenging** (payout multiplier) and **Squad Slot Unlocks** (`1 → 2 → 3` active slots; 300 Scrap at Tier 1, 800 Scrap at Tier 2).
+  * **Workshop:** Permanent **Scrap Scavenging** (payout multiplier) and **Squad Slot Unlocks** (`1 → 2 → 3` active slots; 300 Scrap at Rank 1, 800 Scrap at Rank 2).
   * **Campfire:** **Squad Loadout** slots and the Specialist roster (cap of 6; over the cap, no raid can launch).
-* **Milestone-Driven Upgrade Caps:** Tie Sanctuary Tier unlocks (and upgrade-cap raises) to clearing Location Bosses (Stage 5 → Tier 2, Stage 15 → Tier 3, Stage 30 → Tier 4). Caps are 5 / 10 / 15 / 20, and 2 / 3 / 4 / 5 for First Aid Kit. Levels already above a cap keep working. Numbers live in the `SanctuaryConfig` asset.
+* **Milestone-Driven Upgrade Caps:** Tie Sanctuary Rank unlocks (and upgrade-cap raises) to clearing Location Bosses (Stage 5 → Rank 2, Stage 15 → Rank 3, Stage 30 → Rank 4). Caps are 5 / 10 / 15 / 20, and 2 / 3 / 4 / 5 for First Aid Kit. Levels already above a cap keep working. Numbers live in the `SanctuaryConfig` asset.
 * **Run-Based Rescue Stabilization:** Newly extracted Specialists enter Hospital recovery and automatically become `Ready` after **1 completed run** (zero real-time timers).
 * **One-Time Medevac (`Scarred`) Loop:**
   * Failing a raid downs equipped Specialists and moves them to Hospital Trauma Care.
@@ -94,7 +94,7 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 * **Monetization Interface Stubs:** Implement clean, toggleable mock hooks for two opt-in Rewarded Ad placements (**2x Post-Run Scrap** and **Emergency Medevac**, in the Hospital and on the results screen) so the UX flow is fully testable without an ad SDK. **Second Wind** moves to Phase 4.
 * **Seamless Campaign Flow:** Clearing Stages 1–14 offers **Next Stage**, each stage opens with a brief title banner, and the stage clock drops to 3 seconds once the road ahead is empty (campaign only).
 
-**Exit Gate:** Full end-to-end persistence works across restarts; clearing Stage 5 unlocks Sanctuary Tier 2 and raises upgrade caps; upgrading Sanctuary visibly shifts your combat floor against bosses; losing a run triggers the `Scarred` Medevac decision cleanly.
+**Exit Gate:** Full end-to-end persistence works across restarts; clearing Stage 5 unlocks Sanctuary Rank 2 and raises upgrade caps; upgrading Sanctuary visibly shifts your combat floor against bosses; losing a run triggers the `Scarred` Medevac decision cleanly.
 
 ---
 
@@ -110,14 +110,16 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 
 **Checkpoints:**
 * **4A Audio:** done.
-* **4B Combat juice, Second Wind and the fire-rate fix:** done. `SwarmOutput\B4_cooldown` is the golden swarm batch.
+* **4B Combat juice, Second Wind and the fire-rate fix:** done. `SwarmOutput\B4_cooldown` was the golden swarm batch until D3.
 * **4C UI polish, radio and Main Menu:** done. The menu backdrop and title are greybox stand-ins in `Assets/MenuBackdrop`, to be swapped for final art in Phase 5.
 * **4C.5 Mobile playtest polish:** built, awaiting playtest. Hold-and-drag steering, Android haptics, the Extract offer in the timer slot, clearer ways out of a run, one button per roster card, the About page, gate and Vault pulses, a new greybox Heavy, and 60 fps on phones.
 * **4D Gameplay freeze:** in progress. The world and the models wait for 4E, so one golden check can prove that art never touched combat.
     * **D0 Foundations:** done. Hitboxes split from visuals, prebuilt riflemen and shield, no 15-stage limits in the tools.
     * **D1 Economy:** done. The 2x ad doubles only collected and kill Scrap, a lower kill cap in the campaign, one of each class deployed, unique names, and rescues that favour missing classes.
-    * **D2 Quarantine:** built, awaiting playtest. Stages 16 to 30 in three biomes (colors only), the Spitter from Stage 17, the Siren, the Wardens and Patient Zero, and the radio story for all 30 stages. Balance numbers are a first pass: D3 tunes them.
-    * Then **D3 Baseline** (new golden batch `D3_30stage`), **D4 Menu and results** and **D5 Tutorial**.
+    * **D2 Quarantine:** done. Stages 16 to 30 in three biomes (colors only), the Spitter from Stage 17, the Siren, the Wardens and Patient Zero, and the radio story for all 30 stages. Balance numbers were a first pass.
+    * **D3 Baseline:** done. The Engineer hits bosses only in the squad's own lane, late upgrades cost more, and Stages 8, 9, 11, 17 to 19 and 21 to 29 are retuned. The Sniper does 20% less and the Engineer 15% more damage at Tiers 2 and 3. `SwarmOutput\D3_30stage` is the golden batch. Balance stops here on purpose, because power-ups and new Specialists may change it later: squads with a Sniper still win more than others, and ads-on players rarely lose.
+    * **D4 Menu and results:** built, awaiting playtest. Revised twice after playtests. One button stack with a gold finished Campaign, one results screen with a slim row per casualty and tap again to confirm, a Medevac from the first Downed, barricades that visibly fall apart, steel shutters on locked gates, a celebration for wins, blood for defeats, and icons instead of text. Sanctuary progress is now called Rank.
+    * Then **D5 Tutorial**.
 * **4E Living world, greybox-plus:** after 4D. **E0** character contract, **E1** roadside, **E2** characters, **E3** bosses and convoy, **E4** asset-pack swap test. No checkpoint may change the `D3_30stage` CSVs.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
@@ -129,6 +131,6 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 **Objective:** Replace placeholders with cohesive visuals, wire zero-art replayability, and ship.
 
 * **Grounded Stylized 3D Asset Pass:** Swap primitive cylinders and blocks for cohesive low-poly/tactical models (lead survivor, riflemen, distinct Specialist silhouettes, zombie variants, armored gates, bosses, and **3 distinct highway biome environments**) plus brief supply-vehicle intro/outro framing.
-* **Evolving Sanctuary Diorama (4 Visual Tiers):** Build the single-screen 3D Sanctuary backdrop with **4 cohesive visual states** (Starting Ruins → Tier 2 Outpost → Tier 3 Fortified Camp → Tier 4 Stronghold) that evolve as you clear Locations, with tapping the 3D Armory, Hospital, Workshop, and Campfire opening their respective mini-tabs.
+* **Evolving Sanctuary Diorama (4 Visual Ranks):** Build the single-screen 3D Sanctuary backdrop with **4 cohesive visual states** (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold) that evolve as you clear Locations, with tapping the 3D Armory, Hospital, Workshop, and Campfire opening their respective mini-tabs.
 * **Zero-Art Replayability:** Unlock **Hard / Nightmare Mode** across Locations 1–3 upon clearing Stage 30 (higher scaling + boosted Tier 3 Specialist drop rates) alongside Endless Scavenge Mode.
 * **Live SDK & Store Readiness:** Replace Rewarded Ad stubs with a live mobile ad SDK, profile frame rate and battery/memory usage on target mobile devices, verify Portrait safe areas across aspect ratios, and package builds for mobile testing (plus optional PC build).

@@ -579,7 +579,7 @@ MonoBehaviour:
   attack: {fileID: 6603710509904667047}
   support:
   - kind: 0
-    count: 2
+    count: 3
     spacing: 2.5
     delay: 0
   hitFlash: {fileID: 5615704198054669144}

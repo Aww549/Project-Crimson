@@ -26,6 +26,8 @@ param(
     [ValidateRange(0, 100000)][int]$EndlessRuns = 0,
     # Runs of each benchmark stage (3, 5, 10, 15, 20, 22, 25 and 30) at fixed gear. Also only for the first ads setting.
     [ValidateRange(0, 100000)][int]$StageRuns = 0,
+    # Replaces the Specialists in -StageRuns and -EndlessRuns, such as Sniper or Engineer+Grenadier. Empty keeps the usual ones.
+    [ValidatePattern('^((Sniper|Engineer|Grenadier)(\+(Sniper|Engineer|Grenadier))*)?$')][string]$Squad = '',
     # Processes at once. Each needs one CPU thread and about 180 MB of memory.
     [ValidateRange(1, 128)][int]$Workers = [Math]::Max(1, [Math]::Min(12, [Environment]::ProcessorCount - 4)),
     # Splits the work into more, shorter processes. 0 makes each as long as it safely can be. Changing it changes which games a seed plays.
@@ -100,6 +102,7 @@ function Start-Worker($job) {
         '-batchmode', '-nographics', '-logFile', "`"$OutDir\worker_$($job.worker).log`"",
         '--workerId', $job.worker, '--seed', $job.seed, '--profile', $job.profile, '--ads', $job.ads, "--$($job.mode)", $job.count, '--lastStage', $LastStage,
         '--step', $Step.ToString('R', $invariant), '--timeScale', $TimeScale.ToString('R', $invariant), '--outDir', "`"$OutDir`"")
+    if ($Squad -and $job.mode -ne 'campaigns') { $arguments += '--squad', $Squad }
     $job.process = Start-Process $player -ArgumentList $arguments -PassThru
     $null = $job.process.Handle # Without this, PowerShell loses the exit code.
     $job.started = Get-Date

@@ -15,6 +15,7 @@ public class BossPartner : EnemyTarget
     public HitFlash HitFlash => hitFlash;
     public GameObject ShieldVisual => shieldVisual;
     public override float Health => boss.Health;
+    public override bool IsBoss => true;
 
     public override void TakeDamage(float amount, bool isBigHit = false) => boss.TakePartnerHit(hitFlash, hitPunch, amount, isBigHit, false);
 

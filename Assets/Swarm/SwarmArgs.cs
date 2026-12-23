@@ -17,6 +17,8 @@ public class SwarmArgs
     public int endlessRuns;
     /// <summary>Runs of each benchmark stage at fixed gear.</summary>
     public int stageRuns;
+    /// <summary>Replaces the Specialists of every gear snapshot, such as Sniper or Engineer+Grenadier. Null keeps them.</summary>
+    public string[] squad;
     /// <summary>Game seconds per frame, whatever the real time. 0 follows the wall clock instead, at timeScale.</summary>
     public float step = 1f / 60f;
     /// <summary>
@@ -58,6 +60,7 @@ public class SwarmArgs
             case "--lastStage": lastStage = Count(name, value); break;
             case "--endlessRuns": endlessRuns = Count(name, value); break;
             case "--stageRuns": stageRuns = Count(name, value); break;
+            case "--squad": squad = value.Split('+'); break;
             case "--step": step = Number(name, value, 0f, 0.1f); break;
             case "--jitter": jitter = Number(name, value, 0f, 0.5f); break;
             case "--timeScale": timeScale = Number(name, value, 0.1f, 100f); break;

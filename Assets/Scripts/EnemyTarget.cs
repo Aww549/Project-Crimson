@@ -9,6 +9,8 @@ public abstract class EnemyTarget : MonoBehaviour
 
     public abstract float Health { get; }
     public virtual bool IsLunging => false;
+    /// <summary>True for every body of a boss.</summary>
+    public virtual bool IsBoss => false;
 
     /// <summary>isBigHit only changes how the hit looks.</summary>
     public abstract void TakeDamage(float amount, bool isBigHit = false);

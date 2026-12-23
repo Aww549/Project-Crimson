@@ -17,7 +17,7 @@ public class CampUI : MonoBehaviour
     private static int? seenScrap;
 
     private CountUpText scrapCounter;
-    private TextMeshProUGUI tierText;
+    private TextMeshProUGUI rankText;
     private TextMeshProUGUI squadText;
     private Button armoryButton;
     private Button hospitalButton;
@@ -48,7 +48,7 @@ public class CampUI : MonoBehaviour
         factory.Title(safeArea, "SANCTUARY", 620f);
         scrapCounter = CountUpText.On(factory.Label(safeArea, "Scrap", new Vector2(0f, 500f), new Vector2(860f, 80f), 60f));
         MenuFactory.Card(safeArea, new Vector2(0f, 350f), new Vector2(900f, 190f));
-        tierText = factory.Label(safeArea, "Tier", new Vector2(0f, 390f), new Vector2(860f, 70f), 44f);
+        rankText = factory.Label(safeArea, "Rank", new Vector2(0f, 390f), new Vector2(860f, 70f), 44f);
         squadText = factory.Label(safeArea, "Squad", new Vector2(0f, 310f), new Vector2(860f, 80f), 42f);
 
         armoryButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Armory, new Vector2(-228f, 90f));
@@ -56,34 +56,8 @@ public class CampUI : MonoBehaviour
         workshopButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Workshop, new Vector2(-228f, -190f));
         campfireButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Campfire, new Vector2(228f, -190f));
 
-        SettingsPanel settings = SettingsPanel.Create(factory, safeArea);
-        BuildExits(factory, safeArea, settings);
-        settings.transform.SetAsLastSibling(); // Over everything else.
-    }
-
-    // Someone who came from a run or a launch view goes back to that view, and the button says so. The front of the
-    // main menu is one tap away too, but never in the main button's place.
-    private static void BuildExits(MenuFactory factory, Transform parent, SettingsPanel settings)
-    {
-        MenuView origin = SceneTransitionManager.Instance.LastMenuView;
-        if (origin == MenuView.Home)
-        {
-            factory.Button(parent, "MAIN MENU", new Vector2(0f, -470f), new Vector2(892f, 140f), GoToMainMenu);
-            factory.Button(parent, "SETTINGS", new Vector2(0f, -620f), new Vector2(892f, 110f), settings.Open);
-            return;
-        }
-
-        bool isEndless = origin == MenuView.Endless;
-        Button back = factory.Button(parent, "Back", new Vector2(0f, -470f), new Vector2(892f, 140f), SceneTransitionManager.Instance.LoadMainMenu);
-        MenuFactory.SetMainButton(back, isEndless ? "BACK TO ENDLESS" : "BACK TO CAMPAIGN", true, isEndless ? ButtonLook.Endless : ButtonLook.Main);
-        factory.Button(parent, "MAIN MENU", new Vector2(-228f, -620f), new Vector2(436f, 110f), GoToMainMenu);
-        factory.Button(parent, "SETTINGS", new Vector2(228f, -620f), new Vector2(436f, 110f), settings.Open);
-    }
-
-    private static void GoToMainMenu()
-    {
-        SceneTransitionManager.Instance.LastMenuView = MenuView.Home;
-        SceneTransitionManager.Instance.LoadMainMenu();
+        // Back to wherever the player came from: the front of the main menu, or the view that starts the next run.
+        factory.CornerButton(safeArea, "X", SceneTransitionManager.Instance.LoadMainMenu);
     }
 
     private static Button AddBuilding(MenuFactory factory, Transform parent, SanctuaryBuilding building, Vector2 position)
@@ -100,7 +74,7 @@ public class CampUI : MonoBehaviour
 
         seenScrap = data.totalScrap;
         scrapCounter.Roll(SCRAP_FORMAT, SCRAP_SECONDS, data.totalScrap);
-        tierText.text = $"<b>TIER {SanctuaryRules.Tier(data, config)}</b>" + (nextStage > 0 ? $"   Clear Stage {nextStage} for the next tier" : "");
+        rankText.text = $"<b>RANK {SanctuaryRules.Tier(data, config)}</b>" + (nextStage > 0 ? $"   Clear Stage {nextStage} for the next rank" : "");
         squadText.text = SquadText.Describe(data);
 
         ShowBuilding(armoryButton, "ARMORY", "Firepower");

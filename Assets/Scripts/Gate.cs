@@ -5,7 +5,7 @@ using UnityEngine;
 public enum GateType { Riflemen, BurstDamage, ScrapVault, Shield, Overdrive, CooldownReset }
 
 /// <summary>
-/// A gate on the road. Power gates break after a number of hits and then give their reward.
+/// A gate on the road. Power gates fall apart over a number of hits and then give their reward.
 /// A Scrap Vault pays out as damage goes in, until it is empty.
 /// Run-through gates ignore bullets and are claimed when the squad passes through them.
 /// </summary>
@@ -13,7 +13,16 @@ public class Gate : MonoBehaviour
 {
     private const float PUNCH_DURATION = 0.1f;
     private const float PUNCH_SCALE = 0.12f;
+    private const float SHUTTER_SECONDS = 0.24f;
+    private const float SHUTTER_LANDS = 0.65f; // The share of that time it takes to come down. The rest is the bounce.
+    private const float SHUTTER_BOUNCE = 0.07f;
     private const float ABOUT_TO_BREAK_TINT = 0.35f;
+    private const string LONGEST_VAULT = "+000";
+    private const float FULL_VAULT_SCALE = 1.6f;
+    private const float PAYOUT_KICK = 0.25f;
+    private const float FULL_GLOW = 0.75f;
+    private static readonly Color VAULT_COLOR = new Color(1f, 0.82f, 0.35f);
+    private static readonly Color FULL_VAULT_COLOR = new Color(1f, 0.97f, 0.7f);
     private static readonly Color LOCKED_COLOR = new Color(0.25f, 0.25f, 0.27f, 0.85f);
 
     [Header("Gate Settings")]
@@ -35,16 +44,28 @@ public class Gate : MonoBehaviour
     [SerializeField] private HitFlash hitFlash;
     [SerializeField] private Collider hitCollider;
     [SerializeField] private GameObject labels;
-    [SerializeField] private TextMeshPro counterText;
     [Tooltip("Labels ignore fog, so they stay hidden until the squad is this close.")]
     [SerializeField] private float labelDistance = 80f;
-
+    [Tooltip("What it gives, as an icon. Covered by the shutter once it is locked.")]
+    [SerializeField] private GameObject reward;
+    [Tooltip("Closes a locked gate. Hangs from its top edge, so it unrolls downward as it grows.")]
+    [SerializeField] private Transform shutter;
+    [Tooltip("Only on run-through gates: the arrows on the road.")]
+    [SerializeField] private GameObject chevrons;
+    [Tooltip("Only on power gates: the whole barricade, then each worse version of it. One is shown at a time.")]
+    [SerializeField] private GameObject[] damageStages;
+    [Tooltip("Only on the Vault: what it has paid. Grows as it fills.")]
+    [SerializeField] private TextMeshPro vaultText;
+    [SerializeField] private SpriteRenderer vaultGlow;
     public bool BlocksBullets => !isRunThrough;
     /// <summary>False once it is claimed or locked, when it has nothing left to give.</summary>
     public bool IsOpen => !isClosed;
     public bool IsShootable => !isRunThrough && !isClosed;
 
     private Vector3 visualScale;
+    private Vector3 shutterScale;
+    private float? shutterStartTime;
+    private int damageStage;
     private Color materialColor;
     private float punchEndTime;
     private Gate partner;
@@ -53,10 +74,13 @@ public class Gate : MonoBehaviour
     private float vaultDamage;
     private int vaultPaid;
     private bool isBankShown;
+    private bool isLabelReady;
+    private float payoutEndTime;
 
     void Awake()
     {
         visualScale = visual.localScale;
+        shutterScale = shutter.localScale;
         // Now, because the first read of each material allocates, and would otherwise land on the first claim.
         materialColor = hitFlash.MaterialColor;
     }
@@ -73,8 +97,22 @@ public class Gate : MonoBehaviour
         hitCollider.enabled = true;
         visual.localScale = visualScale;
         hitFlash.SetRestColor(null);
-        labels.SetActive(false);
-        UpdateCounter();
+        if (isLabelReady) labels.SetActive(false);
+        reward.SetActive(true);
+        shutter.gameObject.SetActive(false);
+        shutterStartTime = null;
+        if (chevrons != null) chevrons.SetActive(true);
+        ShowDamage(0);
+        ShowVault();
+    }
+
+    // The pool switches every gate on and off once before the run. That is when the text gets its memory, not on the road.
+    void OnDisable()
+    {
+        if (isLabelReady) return;
+        isLabelReady = true;
+        if (vaultText != null) vaultText.SetText(LONGEST_VAULT);
+        foreach (TextMeshPro text in labels.GetComponentsInChildren<TextMeshPro>(true)) text.ForceMeshUpdate(true);
     }
 
     /// <summary>Makes two side-by-side gates a choice: claiming one locks the other.</summary>
@@ -86,10 +124,10 @@ public class Gate : MonoBehaviour
 
     void Update()
     {
-        if (!labels.activeSelf && PlayerManager.Instance != null)
+        if (PlayerManager.Instance != null)
         {
-            float distance = transform.position.z - PlayerManager.Instance.transform.position.z;
-            if (distance < labelDistance) labels.SetActive(true);
+            bool isNear = transform.position.z - PlayerManager.Instance.transform.position.z < labelDistance;
+            if (labels.activeSelf != isNear) labels.SetActive(isNear);
         }
 
         // A Vault that was not emptied still says what it paid, as the squad goes by.
@@ -98,6 +136,8 @@ public class Gate : MonoBehaviour
 
         float punch = Mathf.Clamp01((punchEndTime - Time.time) / PUNCH_DURATION);
         visual.localScale = visualScale * (1f + PUNCH_SCALE * punch);
+        if (vaultPaid > 0) ScaleVaultText();
+        if (shutterStartTime.HasValue) MoveShutter();
     }
 
     void OnTriggerEnter(Collider other)
@@ -118,9 +158,8 @@ public class Gate : MonoBehaviour
 
         float progress = type == GateType.ScrapVault ? FillVault(damage) : (float)hits / hitsToBreak;
         hitFlash.SetRestColor(Color.Lerp(materialColor, Color.white, progress * ABOUT_TO_BREAK_TINT));
-        UpdateCounter();
-
         if (progress >= 1f) Claim();
+        else if (damageStages.Length > 0) WearDown();
     }
 
     // Pays immediately, so Scrap already earned survives a defeat. Returns how empty the Vault is, 0 to 1.
@@ -129,11 +168,9 @@ public class Gate : MonoBehaviour
         float maxDamage = vaultCapacity * damagePerScrap;
         vaultDamage = Mathf.Min(vaultDamage + damage, maxDamage);
 
-        float multiplier = ScavengingMultiplier() * SpecialistSquad.Instance.ScrapMultiplier;
-        int earned = Mathf.FloorToInt(vaultDamage / damagePerScrap * multiplier);
+        int earned = VaultScrap(vaultDamage);
         if (earned > vaultPaid)
         {
-            int payoutBefore = vaultPaid;
             PlayerManager.Instance.AddScrap(earned - vaultPaid);
 #if SWARM_SIM
             SwarmTelemetry.VaultScrap += earned - vaultPaid;
@@ -141,10 +178,18 @@ public class Gate : MonoBehaviour
             vaultPaid = earned;
             AudioManager.Play(SoundId.VaultPayout);
             HapticsManager.Play(HapticCue.VaultPayout);
-            CombatFx.VaultPayout(this, earned - payoutBefore);
+            payoutEndTime = Time.time + PUNCH_DURATION;
+            ShowVault();
             LockPartner(); // The first payout claims it.
         }
         return vaultDamage / maxDamage;
+    }
+
+    private int VaultScrap(float damage)
+    {
+        float squadMultiplier = SpecialistSquad.Instance != null ? SpecialistSquad.Instance.ScrapMultiplier : 1f;
+        float multiplier = ScavengingMultiplier() * squadMultiplier;
+        return Mathf.FloorToInt(damage / damagePerScrap * multiplier);
     }
 
     private static float ScavengingMultiplier()
@@ -175,6 +220,7 @@ public class Gate : MonoBehaviour
 
     private void ShowClaimed()
     {
+        if (damageStages.Length > 0) CombatFx.GateBroken(this, hitFlash.Material);
         AudioManager.Play(SoundId.GateBreak);
         HapticsManager.Play(HapticCue.GateClaimed);
         CombatFx.GateClaimed(this, materialColor);
@@ -202,13 +248,56 @@ public class Gate : MonoBehaviour
         partner = null;
         hitCollider.enabled = false;
         hitFlash.SetRestColor(LOCKED_COLOR);
-        counterText.SetText("LOCKED");
+        reward.SetActive(false);
+        if (chevrons != null) chevrons.SetActive(false);
+        shutterStartTime = Time.time;
+        MoveShutter();
+        shutter.gameObject.SetActive(true);
     }
 
-    private void UpdateCounter()
+    // Slams down, lifts a little, and stays.
+    private void MoveShutter()
     {
-        if (isRunThrough) counterText.SetText("");
-        else if (type == GateType.ScrapVault) counterText.SetText("+{0}", vaultPaid);
-        else counterText.SetText("{0}", hitsToBreak - hits);
+        float progress = Mathf.Clamp01((Time.time - shutterStartTime.Value) / SHUTTER_SECONDS);
+        float falling = Mathf.Clamp01(progress / SHUTTER_LANDS);
+        float bounce = Mathf.Sin(Mathf.Clamp01((progress - SHUTTER_LANDS) / (1f - SHUTTER_LANDS)) * Mathf.PI);
+        shutter.localScale = new Vector3(shutterScale.x, shutterScale.y * Mathf.Max(0.05f, falling * falling - SHUTTER_BOUNCE * bounce), shutterScale.z);
+        if (progress >= 1f) shutterStartTime = null;
+    }
+
+    // Every stage lasts for an equal share of its hits. The end of the last one breaks it.
+    private void WearDown()
+    {
+        int stage = hits * damageStages.Length / hitsToBreak;
+        if (stage == damageStage) return;
+        ShowDamage(stage);
+        CombatFx.GateDamaged(this, hitFlash.Material);
+    }
+
+    private void ShowDamage(int stage)
+    {
+        damageStage = stage;
+        for (int i = 0; i < damageStages.Length; i++) damageStages[i].SetActive(i == stage);
+    }
+
+    // One number that grows and brightens. Empty until the first payout.
+    private void ShowVault()
+    {
+        if (vaultText == null) return;
+        float filled = vaultDamage / (vaultCapacity * damagePerScrap);
+        vaultText.gameObject.SetActive(vaultPaid > 0);
+        vaultGlow.gameObject.SetActive(vaultPaid > 0);
+        if (vaultPaid == 0) return;
+        vaultText.SetText("+{0}", vaultPaid);
+        vaultText.color = Color.Lerp(VAULT_COLOR, FULL_VAULT_COLOR, filled);
+        vaultGlow.color = new Color(VAULT_COLOR.r, VAULT_COLOR.g, VAULT_COLOR.b, filled * FULL_GLOW);
+        ScaleVaultText();
+    }
+
+    private void ScaleVaultText()
+    {
+        float filled = vaultDamage / (vaultCapacity * damagePerScrap);
+        float kick = Mathf.Clamp01((payoutEndTime - Time.time) / PUNCH_DURATION);
+        vaultText.transform.localScale = Vector3.one * (Mathf.Lerp(1f, FULL_VAULT_SCALE, filled) * (1f + PAYOUT_KICK * kick));
     }
 }

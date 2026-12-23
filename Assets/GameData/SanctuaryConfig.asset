@@ -30,6 +30,7 @@ MonoBehaviour:
     costPerLevel: 25
     levelCaps: 050000000a0000000f00000014000000
   killScrapPerScavengingLevel: 0.05
+  lateCostScale: 1.6
   squadSlots:
   - cost: 300
     requiredTier: 1

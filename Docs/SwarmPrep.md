@@ -21,6 +21,7 @@ You can keep working in the Editor meanwhile. The swarm never reads or writes `g
 | `-LastStage` | The stage a campaign has to clear. It decides the columns of `campaigns_*.csv` and how many campaigns share a worker: 5 to Stage 15, 2 to Stage 30 | The last one |
 | `-EndlessRuns` | Endless runs for each profile and each gear snapshot | 0 |
 | `-StageRuns` | Runs of Stages 3, 5, 10, 15, 20, 22, 25 and 30 at fixed gear, for each profile | 0 |
+| `-Squad` | Replaces the Specialists in `-StageRuns` and `-EndlessRuns`, for example `-Squad Sniper` or `-Squad Engineer+Grenadier` | The usual ones |
 | `-Profiles`, `-Ads` | Which players, for example `-Profiles Balanced -Ads off` | All, both |
 | `-Workers` | Processes at once. Each uses one CPU thread and about 180 MB | 12, fewer on small PCs |
 | `-Seed` | The same seed plays exactly the same games | 1 |
@@ -66,18 +67,21 @@ The 5% variation matters. With perfectly even frames, timers that last a whole n
 
 Run `Tools\TestSwarmFidelity.ps1` again after changing movement, firing or physics. It takes about 30 minutes, because the reference runs in real time.
 
-### The golden check
-The same seed plays exactly the same games, so work that should not change gameplay (UI, effects, sound, text) must leave the run CSVs byte for byte the same. This is a much sharper test than comparing win rates, and takes about 100 seconds.
+The 30-stage repeat on 2026-12-23 (256 stage and 48 Endless runs) matched on 29 of 30 comparisons. The other was 0.7% more stage kills in lockstep, which chance explains. Two real-time workers were marked failed only because Windows switched its audio device; workers now ignore that one message.
 
-`SwarmOutput\B4_cooldown` is the golden batch for everything up to D0. D1 changed the economy on purpose, so it no longer matches; `D3_30stage` will replace it. To check a change, rebuild the player, then from inside PowerShell:
+### The golden check
+The same seed plays exactly the same games, so work that should not change gameplay (UI, effects, sound, text) must leave the run CSVs byte for byte the same. This is a much sharper test than comparing win rates, and takes about 2 minutes.
+
+`SwarmOutput\D3_30stage` (2026-12-24) is the golden batch from D3 on. It holds one 30-stage campaign for every profile and ads setting, plus every benchmark stage and Endless gear snapshot once per profile. It is a fingerprint, too small to judge balance. The older `B4_cooldown` no longer matches anything after D0. To check a change, rebuild the player, then from inside PowerShell:
 
 ```
-& Tools\RunSwarm.ps1 -Profiles Balanced,Sloppy -Campaigns 5 -LastStage 15 -StageRuns 10 -EndlessRuns 4 -Seed 7 -OutDir SwarmOutput\Check
-Get-ChildItem SwarmOutput\B4_cooldown -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
+& Tools\RunSwarm.ps1 -Campaigns 1 -StageRuns 1 -EndlessRuns 1 -RunsPerWorker 1 -Workers 16 -Seed 7 -OutDir SwarmOutput\Check
+Get-ChildItem SwarmOutput\D3_30stage -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
     (Get-FileHash $_.FullName).Hash -ne (Get-FileHash "SwarmOutput\Check\$($_.Name)").Hash } | Select-Object Name
 ```
 
-* **No output** means all 16 files match and gameplay is untouched. Also check that every worker in `workers.csv` ended `ok`.
+* **No output** means all 32 files match and gameplay is untouched. Also check that every worker in `workers.csv` ended `ok`.
+* `-OutDir` must be a new folder each time. `-Workers` changes only the speed, but `-RunsPerWorker` and `-Seed` change which games are played, so keep them.
 * **Any file listed** means gameplay changed. If that was not intended, look first for a new call to `UnityEngine.Random`, which shifts every later spawn. Cosmetic code must use its own generator.
 * **After an intended change** to balance, stages or physics, run a full batch, agree on the result, and make a new golden batch. Git ignores `SwarmOutput`, so keep a copy of the folder. The batch can also be made again from the matching commit.
 * Do not rebuild the player while a batch is running.

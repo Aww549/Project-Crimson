@@ -9,13 +9,18 @@ using UnityEngine.UI;
 public class RadioBanner : MonoBehaviour
 {
     private const float MOVE_SECONDS = 0.2f;
-    private const float SLIDE = 40f;
+    private const float SLIDE = 6f; // Any more would cover the timer on the way in.
     private const float LETTERS_PER_SECOND = 55f;
     // Everyone gets a moment to look down, and longer lines stay longer.
     private const float MIN_SECONDS = 3.2f;
     private const float SECONDS_PER_LETTER = 0.055f;
     private const float BLINKS_PER_SECOND = 2f;
-    private static readonly Vector2 SIZE = new Vector2(900f, 132f);
+    private const float WIDTH = 900f;
+    private const float TEXT_WIDTH = 846f;
+    private const float TEXT_TOP = 52f;
+    private const float TEXT_HEIGHT = 80f; // Two lines. Longer ones shrink, so the box never reaches the boss bar.
+    private const float BOTTOM_PADDING = 14f;
+    private const float RAISE = 6f; // As close to the timer as it gets.
     private static readonly Color BACKGROUND_COLOR = new Color(0.03f, 0.05f, 0.1f, 0.82f);
     private static readonly Color ACCENT_COLOR = new Color32(251, 191, 36, 255);
 
@@ -35,6 +40,9 @@ public class RadioBanner : MonoBehaviour
         if (string.IsNullOrEmpty(line)) return;
         if (panel == null) Build();
         lineText.text = line;
+        // Grows downward, and is only as tall as the message.
+        float textHeight = Mathf.Min(lineText.GetPreferredValues(line, TEXT_WIDTH, 0f).y, TEXT_HEIGHT);
+        panel.sizeDelta = new Vector2(WIDTH, TEXT_TOP + textHeight + BOTTOM_PADDING);
         lineText.maxVisibleCharacters = 0;
         elapsed = 0f;
         duration = Mathf.Max(MIN_SECONDS, 1f + line.Length * SECONDS_PER_LETTER);
@@ -75,22 +83,35 @@ public class RadioBanner : MonoBehaviour
         panel = new GameObject("Panel", typeof(RectTransform)).GetComponent<RectTransform>();
         panel.SetParent(transform, false);
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 1f);
-        panel.sizeDelta = SIZE;
-        restY = panel.anchoredPosition.y;
+        restY = RAISE;
         group = panel.gameObject.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         group.interactable = false;
 
-        MenuFactory.Card(panel, Vector2.zero, SIZE).color = BACKGROUND_COLOR;
-        light = MenuFactory.Card(panel, new Vector2(-418f, 38f), new Vector2(18f, 18f));
+        RectTransform background = MenuFactory.FullScreen(panel, "Background");
+        Image card = MenuFactory.Card(background, Vector2.zero, Vector2.zero);
+        card.color = BACKGROUND_COLOR;
+        card.rectTransform.anchorMin = Vector2.zero;
+        card.rectTransform.anchorMax = Vector2.one;
+        light = PinToTop(MenuFactory.Card(panel, new Vector2(-414f, 0f), new Vector2(18f, 18f)), 21f);
         light.color = ACCENT_COLOR;
 
         var factory = new MenuFactory(null, titleFont);
-        TextMeshProUGUI heading = factory.LeftLabel(panel, "Heading", new Vector2(-95f, 38f), new Vector2(600f, 40f), 34f);
+        TextMeshProUGUI heading = PinToTop(factory.LeftLabel(panel, "Heading", new Vector2(-95f, 0f), new Vector2(600f, 40f), 34f), 10f);
         heading.font = titleFont;
         heading.color = ACCENT_COLOR;
         heading.characterSpacing = 6f;
         heading.text = "SANCTUARY RADIO";
-        lineText = factory.LeftLabel(panel, "Line", new Vector2(0f, -20f), new Vector2(846f, 78f), 34f);
+        lineText = PinToTop(factory.LeftLabel(panel, "Line", Vector2.zero, new Vector2(TEXT_WIDTH, TEXT_HEIGHT), 34f), TEXT_TOP);
+        lineText.alignment = TextAlignmentOptions.TopLeft;
+        lineText.fontSize = 34f;
+    }
+
+    private static T PinToTop<T>(T graphic, float distance) where T : Graphic
+    {
+        RectTransform rect = graphic.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -distance);
+        return graphic;
     }
 }

@@ -20,6 +20,8 @@ public class SwarmDriver : MonoBehaviour
     private const float MAX_STAGE_SECONDS = 600f;
     private const float MAX_ENDLESS_SECONDS = 1200f;
     private const float MAX_WALL_CLOCK_DELTA = 1f / 30f;
+    // Logged when Windows switches its audio device while a worker plays. It changes nothing in the game.
+    private const string AUDIO_DEVICE_ERROR = "FMOD failed to initialize the output device";
 
     /// <summary>Fixed gear for benchmarks.</summary>
     private struct Snapshot
@@ -131,7 +133,7 @@ public class SwarmDriver : MonoBehaviour
 
     private void CountErrors(string message, string stackTrace, LogType type)
     {
-        if (type == LogType.Warning || type == LogType.Log) return;
+        if (type == LogType.Warning || type == LogType.Log || message.StartsWith(AUDIO_DEVICE_ERROR, StringComparison.Ordinal)) return;
         errors++;
         // An exception can stop the run loop, which would leave this worker waiting forever.
         if (type == LogType.Exception) Quit();
@@ -168,7 +170,7 @@ public class SwarmDriver : MonoBehaviour
 
     private IEnumerator PlayBenchmark(string mode, int stage, Snapshot gear, int index)
     {
-        GameDataManager.Instance.gameData = CreateData(gear, stage);
+        GameDataManager.Instance.gameData = CreateData(args.squad == null ? gear : WithSquad(gear, args.squad), stage);
         yield return PlayRun(new RunInfo { mode = mode, gear = gear.name, stage = stage, campaign = index, run = 1 });
     }
 
@@ -232,6 +234,25 @@ public class SwarmDriver : MonoBehaviour
             tally.untreatedLost, tally.overCapEvents, tally.dismissed, data.totalScrap
         });
         campaigns.Write(row.ToArray());
+    }
+
+    // Everyone gets the best tier the snapshot has, and there is always a slot for each.
+    private static Snapshot WithSquad(Snapshot gear, string[] squad)
+    {
+        int tier = Mathf.Max(gear.grenadierTier, gear.sniperTier, gear.engineerTier);
+        gear.grenadierTier = gear.sniperTier = gear.engineerTier = 0;
+        gear.slots = Mathf.Max(gear.slots, squad.Length);
+        foreach (string specialist in squad)
+        {
+            switch (specialist)
+            {
+                case "Grenadier": gear.grenadierTier = tier; break;
+                case "Sniper": gear.sniperTier = tier; break;
+                case "Engineer": gear.engineerTier = tier; break;
+                default: throw new ArgumentException($"Unknown Specialist {specialist}.");
+            }
+        }
+        return gear;
     }
 
     private static GameData CreateData(Snapshot gear, int stage)

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Engineer
   m_EditorClassIdentifier: Assembly-CSharp::SurvivorArchetype
   archetypeName: Engineer
-  description: 'Auto: covers the lane you are not in.'
+  description: 'Auto: covers the other lane. Hits bosses only in yours.'
   specialistClass: 1
   visualPrefab: {fileID: 5449995823810627983, guid: a338521bab89f194095ba12de4a871d9, type: 3}
   cardColor: {r: 0.92, g: 0.94, b: 0.96, a: 1}
@@ -21,8 +21,8 @@ MonoBehaviour:
   range: 30
   damageByTier:
   - 0.6
-  - 0.8
-  - 1
+  - 0.92
+  - 1.15
   tracerMaterial: {fileID: 2100000, guid: 54d7cfe0809094a4682ee7b3e06002a6, type: 2}
   tracerWidth: 0.12
   shotSound: 2

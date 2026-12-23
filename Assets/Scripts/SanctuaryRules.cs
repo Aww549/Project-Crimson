@@ -12,6 +12,9 @@ public enum PurchaseStatus { Available, TooExpensive, TierCapped, Maxed }
 /// </summary>
 public static class SanctuaryRules
 {
+    // Levels above this tier's cap cost more.
+    private const int LAST_BASE_PRICE_TIER = 2;
+    private const int LATE_PRICE_STEP = 5;
     private const float DAMAGE_PER_FORTIFY_LEVEL = 2f;
     private const int HEALTH_PER_FIRST_AID_LEVEL = 20;
     private const float VAULT_BONUS_PER_SCAVENGING_LEVEL = 0.1f;
@@ -60,7 +63,11 @@ public static class SanctuaryRules
     {
         // First Aid starts unbought at 0. The others start at 1.
         int startLevel = upgrade == SanctuaryUpgrade.FirstAidKit ? 0 : 1;
-        return OrDefault(config).Upgrade(upgrade).Cost(Level(data, upgrade) - startLevel);
+        int level = Level(data, upgrade);
+        UpgradeTuning tuning = OrDefault(config).Upgrade(upgrade);
+        int cost = tuning.Cost(level - startLevel);
+        if (level < tuning.LevelCap(LAST_BASE_PRICE_TIER)) return cost;
+        return Mathf.RoundToInt(cost * OrDefault(config).LateCostScale / LATE_PRICE_STEP) * LATE_PRICE_STEP;
     }
 
     public static PurchaseStatus Status(GameData data, SanctuaryUpgrade upgrade, SanctuaryConfig config)

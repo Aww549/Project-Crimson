@@ -62,6 +62,9 @@ public class SanctuaryConfig : ScriptableObject
     [Tooltip("Extra Scrap from kills for every Scrap Scavenging level bought. 0.05 is 5%.")]
     [SerializeField, Min(0f)] private float killScrapPerScavengingLevel = 0.05f;
 
+    [Tooltip("Multiplies the price of every level above the Tier 2 cap, where income is much higher.")]
+    [SerializeField, Min(1f)] private float lateCostScale = 1.6f;
+
     [Header("Squad Slots")]
     [Tooltip("Slot 2, then Slot 3. The first slot is free.")]
     [SerializeField] private List<SlotTuning> squadSlots = new List<SlotTuning> { new SlotTuning(300, 1), new SlotTuning(800, 2) };
@@ -69,6 +72,7 @@ public class SanctuaryConfig : ScriptableObject
     public IReadOnlyList<int> TierUnlockStages => tierUnlockStages;
     public IReadOnlyList<SlotTuning> SquadSlots => squadSlots;
     public float KillScrapPerScavengingLevel => killScrapPerScavengingLevel;
+    public float LateCostScale => lateCostScale;
 
     public UpgradeTuning Upgrade(SanctuaryUpgrade upgrade)
     {
