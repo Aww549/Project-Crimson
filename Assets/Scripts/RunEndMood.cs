@@ -3,13 +3,12 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The feeling of the results screen. A win slams its title in with a burst of embers and kicks the total. A defeat lets
-/// blood soak in from the edges. After both, a warm light breathes behind the button that starts the next run.
+/// blood soak in from the edges.
 /// Purely visual, and on real time. The embers have their own canvas, so the text is never rebuilt for them.
 /// </summary>
 public class RunEndMood : MonoBehaviour
 {
     private const string BLOOD_PATH = "UI/RunEndBlood";
-    private const string GLOW_PATH = "UI/ButtonGlow";
     private const float MAX_STEP = 1f / 30f;
 
     private const float SLAM_SECONDS = 0.2f;
@@ -18,13 +17,6 @@ public class RunEndMood : MonoBehaviour
     private const float SHAKE_DISTANCE = 16f;
     private const float KICK_SECONDS = 0.25f;
     private const float KICK_SCALE = 0.12f;
-
-    private const float PULSE_START = 1.2f;
-    private const float PULSES_PER_SECOND = 0.55f;
-    private const float PULSE_SCALE = 0.018f;
-    private const float GLOW_ALPHA = 0.5f;
-    private static readonly Vector2 GLOW_MARGIN = new Vector2(90f, 90f);
-    private static readonly Color GLOW_COLOR = new Color(1f, 0.6f, 0.16f);
 
     private const int EMBERS_PER_BURST = 30;
     private const float SECOND_BURST = 0.55f;
@@ -47,16 +39,11 @@ public class RunEndMood : MonoBehaviour
 
     private RectTransform title;
     private RectTransform total;
-    private RectTransform nextButton;
     private RectTransform emberArea;
-    private CanvasRenderer glow;
     private Image blood;
     private Ember[] embers;
     private float totalKickTime;
     private float elapsed;
-
-    /// <summary>Off while the button is warning about something.</summary>
-    public bool IsPulsing { get; set; } = true;
 
     // Building
     #region
@@ -64,7 +51,9 @@ public class RunEndMood : MonoBehaviour
     public void Bleed(Transform root)
     {
         blood = AddImage(root, "Blood", Resources.Load<Sprite>(BLOOD_PATH), Color.clear);
-        Stretch(blood.rectTransform, Vector2.zero);
+        blood.rectTransform.anchorMin = Vector2.zero;
+        blood.rectTransform.anchorMax = Vector2.one;
+        blood.rectTransform.offsetMin = blood.rectTransform.offsetMax = Vector2.zero;
         Soak();
     }
 
@@ -77,17 +66,6 @@ public class RunEndMood : MonoBehaviour
         BuildEmbers(root, isFinale ? 2 * EMBERS_PER_BURST : EMBERS_PER_BURST);
         MoveTitle();
         MoveEmbers();
-    }
-
-    /// <summary>Draws the eye to the button that starts the next run. It needs a parent of its own to grow in.</summary>
-    public void Invite(RectTransform button)
-    {
-        nextButton = button;
-        Image light = AddImage(button, "Glow", Resources.Load<Sprite>(GLOW_PATH), GLOW_COLOR);
-        light.transform.SetAsFirstSibling();
-        Stretch(light.rectTransform, GLOW_MARGIN);
-        glow = light.canvasRenderer;
-        glow.SetAlpha(0f);
     }
 
     private void BuildEmbers(Transform root, int count)
@@ -121,14 +99,6 @@ public class RunEndMood : MonoBehaviour
         image.raycastTarget = false;
         return image;
     }
-
-    private static void Stretch(RectTransform rect, Vector2 margin)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = -margin;
-        rect.offsetMax = margin;
-    }
     #endregion
 
     // Moving
@@ -142,15 +112,6 @@ public class RunEndMood : MonoBehaviour
             MoveTitle();
             if (emberArea.gameObject.activeSelf) MoveEmbers();
         }
-        Pulse();
-    }
-
-    private void Pulse()
-    {
-        float beat = Mathf.Max(0f, elapsed - PULSE_START) * PULSES_PER_SECOND * 2f * Mathf.PI;
-        float strength = IsPulsing ? 0.5f - 0.5f * Mathf.Cos(beat) : 0f;
-        nextButton.localScale = Vector3.one * (1f + PULSE_SCALE * strength);
-        glow.SetAlpha(GLOW_ALPHA * strength);
     }
 
     private void Soak()

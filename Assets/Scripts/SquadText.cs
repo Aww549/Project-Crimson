@@ -33,6 +33,8 @@ public static class SquadText
     /// <summary>What a defeat would do to everyone deployed.</summary>
     public static string DescribeRisk(GameData data)
     {
+        if (RosterRules.IsSquadSpared(data)) return "Nobody is at risk until Stage 1 is cleared.";
+
         var lost = new List<string>();
         var downed = new List<string>();
         foreach (Survivor specialist in RosterRules.GetDeployed(data))

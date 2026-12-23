@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -16,6 +17,9 @@ public class HelplessSurvivorPickup : MonoBehaviour
     [SerializeField] private TextMeshPro label;
     [Tooltip("The label ignores fog, so it stays hidden until the squad is this close.")]
     [SerializeField] private float labelDistance = 80f;
+
+    /// <summary>Raised once for each rescue, when its label appears.</summary>
+    public static event Action CameIntoView;
 
     /// <summary>False once a guard got through, when nobody can be rescued here.</summary>
     public bool CanBeRescued => state != State.Lost;
@@ -55,7 +59,9 @@ public class HelplessSurvivorPickup : MonoBehaviour
         if (label.gameObject.activeSelf || PlayerManager.Instance == null) return;
 
         float distance = transform.position.z - PlayerManager.Instance.transform.position.z;
-        if (distance < labelDistance) label.gameObject.SetActive(true);
+        if (distance >= labelDistance) return;
+        label.gameObject.SetActive(true);
+        CameIntoView?.Invoke();
     }
 
     void OnTriggerEnter(Collider other)

@@ -46,6 +46,9 @@ public class AboutPanel : MonoBehaviour
         factory.Button(transform, "SEND EMAIL", new Vector2(-150f, -280f), new Vector2(540f, 110f), () => Application.OpenURL("mailto:" + EMAIL));
         copyLabel = factory.Button(transform, "COPY", new Vector2(280f, -280f), new Vector2(280f, 110f), CopyEmail).GetComponentInChildren<TextMeshProUGUI>(true);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        AddTestButtons(factory);
+#endif
         factory.Button(transform, "BACK", new Vector2(0f, -540f), new Vector2(640f, 130f), () => gameObject.SetActive(false));
     }
 
@@ -63,6 +66,32 @@ public class AboutPanel : MonoBehaviour
         factory.Label(transform, title, new Vector2(0f, cardTop + 58f), new Vector2(840f, 56f), 40f).text =
             $"<color=#94A3B8><size=80%>{title}</size></color>  {address}";
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // For testing the first minutes on a phone. Release builds do not have them.
+    private void AddTestButtons(MenuFactory factory)
+    {
+        Button reset = null, newGame = null;
+        reset = factory.Button(transform, "RESET TUTORIAL", new Vector2(-215f, -407f), new Vector2(410f, 96f), () =>
+        {
+            GameDataManager.Instance.ReplayTutorial();
+            MenuFactory.SetButton(reset, "TUTORIAL RESET", true);
+        });
+        bool isArmed = false;
+        newGame = factory.Button(transform, "NEW GAME", new Vector2(215f, -407f), new Vector2(410f, 96f), () =>
+        {
+            if (!isArmed)
+            {
+                isArmed = true;
+                MenuFactory.SetButton(newGame, "<color=#F87171>TAP AGAIN: NEW SAVE</color>", true);
+                return;
+            }
+            GameDataManager.Instance.StartNewGame();
+            SceneTransitionManager.Instance.LastMenuView = MenuView.Home;
+            SceneTransitionManager.Instance.LoadMainMenu();
+        });
+    }
+#endif
 
     private void CopyEmail()
     {

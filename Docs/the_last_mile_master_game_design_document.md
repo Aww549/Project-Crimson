@@ -193,11 +193,29 @@ Sanctuary's visual aesthetic evolves across **4 cohesive visual ranks** tied dir
 ### Recovery & Roguelite Permadeath: One-Time Medevac (`Scarred`)
 * **No Real-Time Recovery Clocks:** Newly rescued Specialists stabilize at the Hospital and automatically become `Ready` after **1 completed run**.
 * **Downed Specialists:** Failing a raid downs all equipped Specialists, placing them in Hospital Trauma Care.
+* **Stage 1 Exception:** Until Stage 1 is cleared, a defeat in any mode, Endless included, downs nobody and the squad stays deployed. A Specialist being rescued in that raid is still lost.
 * **One-Run Bleed-Out:** A downed Specialist can wait through **1 more run**. After that run they are on their **FINAL CHANCE**: they can be saved on the results screen or in the Hospital. Anyone still untreated when the next raid starts is lost. If nothing on offer can still save them (Scrap in hand, a ready Medevac ad, or doubled run Scrap), they are lost at once.
 * **One-Time Medevac:** Players can save a downed Specialist **once** by paying a Scrap fee (75 / 150 / 250 for Tier 1 / 2 / 3) or watching an optional Rewarded Ad.
 * **The `Scarred` Tag:** A saved Specialist returns to the roster permanently marked **`Scarred`**.
 * **Status Badges:** `Tier 3`, `Scarred`, `Recovering`, `Downed` and `Final Chance` always show as the same colored, labelled badge on roster cards, Squad Slots and in the Hospital.
 * **Permanent Loss:** If a **`Scarred`** Specialist goes down a second time, they are **permanently lost**. This protects players from harsh one-mistake frustration while preserving high-stakes roguelike tension whenever a rare Tier 3 Specialist is taken back onto the highway.
+
+### First Minutes: Just-in-Time Tutorial
+A new player learns on the highway. There are no pop-ups, no dark overlays and no pause. Each beat appears when it first matters, ends once it is learned, and is remembered in the save. At most one button is lit on a screen.
+
+| Beat | When | Shown as | Until |
+| :--- | :--- | :--- | :--- |
+| `SwitchLanes` | First run | A ghost hand dragging across the squad | First lane change |
+| `OtherLane` | First hit by a zombie that crossed over from the other lane | Radio line | Shown once |
+| `Blast` | Skill ready and 3 enemies in range in the squad's lane | Light behind the skill button | First use |
+| `FirstRescue` | A rescue comes into view | Radio line | Shown once |
+| `FirstExtract` | First Endless extraction window | Light behind the Extract button and a radio line | Shown once |
+| `FirstSpend` | Stage 2 or later won, with Scrap for an upgrade and none bought | Light behind Sanctuary, then Armory, then Fortify Ammo | Any Sanctuary purchase, or two results screens |
+| `FirstDowned` | First casualty on the results screen | One sentence above the Medevac buttons | Shown once |
+
+* **Tuning:** words, delays, repeats, stage limits and on/off are all in `Assets/Resources/TutorialConfig.asset`.
+* **Older saves:** beats about the basics stop at Stage 1, 3 or 5. Rescue, Medevac and extraction can still show once.
+* **Radio:** tips wait for the stage's own line and never play during a boss fight.
 
 ---
 

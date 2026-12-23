@@ -32,7 +32,10 @@ public class SanctuaryManager : MonoBehaviour
     }
 
     // Start, because the save is loaded in GameDataManager.Awake.
-    void Start()
+    void Start() => PrepareRoster();
+
+    /// <summary>Repairs the loaded roster, and gives a new save its starter.</summary>
+    public void PrepareRoster()
     {
         GameDataManager manager = GameDataManager.Instance;
         if (manager == null) return;

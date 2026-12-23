@@ -20,6 +20,7 @@ public class CampUI : MonoBehaviour
     private TextMeshProUGUI rankText;
     private TextMeshProUGUI squadText;
     private Button armoryButton;
+    private ButtonGlow armoryGlow;
     private Button hospitalButton;
     private Button workshopButton;
     private Button campfireButton;
@@ -56,6 +57,8 @@ public class CampUI : MonoBehaviour
         workshopButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Workshop, new Vector2(-228f, -190f));
         campfireButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Campfire, new Vector2(228f, -190f));
 
+        armoryGlow = ButtonGlow.Behind((RectTransform)armoryButton.transform);
+
         // Back to wherever the player came from: the front of the main menu, or the view that starts the next run.
         factory.CornerButton(safeArea, "X", SceneTransitionManager.Instance.LoadMainMenu);
     }
@@ -78,6 +81,7 @@ public class CampUI : MonoBehaviour
         squadText.text = SquadText.Describe(data);
 
         ShowBuilding(armoryButton, "ARMORY", "Firepower");
+        armoryGlow.IsOn = TutorialRules.PointsAt(data, SanctuaryUpgrade.FortifyAmmo, config);
         ShowBuilding(hospitalButton, "HOSPITAL", HospitalNote(data));
         ShowBuilding(workshopButton, "WORKSHOP", "Scrap and Squad Slots");
         ShowBuilding(campfireButton, "CAMPFIRE", RosterRules.IsOverCap(data)

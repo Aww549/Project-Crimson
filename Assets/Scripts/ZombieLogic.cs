@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>Append only: prefabs store these as numbers.</summary>
@@ -46,6 +47,10 @@ public class ZombieLogic : EnemyTarget
     private float fullHealth;
     private float squadSpeed;
     private HelplessSurvivorPickup guardedRescue;
+    private bool isCrossing; // Its lunge began in the lane the squad was not in.
+
+    /// <summary>Raised when a zombie from the other lane reaches the squad.</summary>
+    public static event Action CrossedOver;
 
     public override float Health => currentHealth;
     public override bool IsLunging => state == State.Lunging;
@@ -64,6 +69,7 @@ public class ZombieLogic : EnemyTarget
         SetHealthMultiplier(1f);
         state = State.Idle;
         guardedRescue = null;
+        isCrossing = false;
         rb.linearVelocity = Vector3.zero;
     }
 
@@ -95,7 +101,9 @@ public class ZombieLogic : EnemyTarget
         if (state == State.Advancing && distanceAhead < lungeDistance)
         {
             state = State.Lunging;
-            squadSpeed = PlayerManager.Instance.GetComponent<PlayerMovement>().moveSpeed;
+            var squad = PlayerManager.Instance.GetComponent<PlayerMovement>();
+            squadSpeed = squad.moveSpeed;
+            isCrossing = Mathf.Abs(rb.position.x - squad.LaneX) > squad.laneDistance * 0.5f;
             hitFlash.Flash(LUNGE_COLOR, LUNGE_CUE_DURATION);
         }
 
@@ -118,6 +126,7 @@ public class ZombieLogic : EnemyTarget
         SwarmTelemetry.NextHit = SwarmTelemetry.SourceOf(archetype);
 #endif
         player.TakeHit(contactDamage);
+        if (isCrossing) CrossedOver?.Invoke();
     }
 
     public override void TakeDamage(float amount, bool isBigHit = false)

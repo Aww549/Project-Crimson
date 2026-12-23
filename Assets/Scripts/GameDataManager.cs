@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System;
 
 /// <summary>
@@ -47,11 +48,16 @@ public class GameData
     public List<string> deployedIds = new List<string>();
     public bool starterGranted;
     public float survivorPityChance = 0f;
+
+    [Tooltip("What the player has been shown and has learned. Missing from older saves, which then start empty.")]
+    public List<TutorialProgress> tutorial = new List<TutorialProgress>();
 }
 
 public class GameDataManager : MonoBehaviour
 {
     public const int SAVE_VERSION = 1;
+    private const int SAVE_TRIES = 5;
+    private const int SAVE_RETRY_MILLISECONDS = 20;
 
     public static GameDataManager Instance { get; private set; }
     public GameData gameData;
@@ -117,14 +123,55 @@ public class GameDataManager : MonoBehaviour
     {
         string json = JsonUtility.ToJson(gameData, true);
 
-        // Written beside the save and then swapped in, so a crash mid-write cannot corrupt it.
-        string tempPath = saveFilePath + ".tmp";
-        File.WriteAllText(tempPath, json);
-        if (File.Exists(saveFilePath)) File.Replace(tempPath, saveFilePath, null);
-        else File.Move(tempPath, saveFilePath);
+        // A virus scanner can hold the file for a moment. The game must go on, and the next save writes everything again.
+        for (int tries = 1; !TryWrite(json); tries++)
+        {
+            if (tries == SAVE_TRIES)
+            {
+                Debug.LogWarning("The save file is in use. Trying again at the next save.");
+                break;
+            }
+            Thread.Sleep(SAVE_RETRY_MILLISECONDS);
+        }
 
         Saved?.Invoke();
     }
+
+    private bool TryWrite(string json)
+    {
+        try
+        {
+            // Written beside the save and then swapped in, so a crash mid-write cannot corrupt it.
+            string tempPath = saveFilePath + ".tmp";
+            File.WriteAllText(tempPath, json);
+            if (File.Exists(saveFilePath)) File.Replace(tempPath, saveFilePath, null);
+            else File.Move(tempPath, saveFilePath);
+            return true;
+        }
+        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>For testing. Shows the whole tutorial again on this save.</summary>
+    public void ReplayTutorial()
+    {
+        TutorialRules.Replay(gameData);
+        SaveGame();
+    }
+
+    /// <summary>For testing the first minutes on a phone. The old save is kept beside the new one, under its own name.</summary>
+    public void StartNewGame()
+    {
+        string folder = Path.GetDirectoryName(saveFilePath);
+        if (File.Exists(saveFilePath)) File.Copy(saveFilePath, Path.Combine(folder, $"gameData.{DateTime.Now:yyyyMMdd-HHmmss}.json"));
+        gameData = new GameData { saveVersion = SAVE_VERSION };
+        SanctuaryManager.Instance.PrepareRoster();
+        SaveGame();
+    }
+#endif
 #endif
     #endregion
 
@@ -160,6 +207,7 @@ public class GameDataManager : MonoBehaviour
     public bool TryBuyUpgrade(SanctuaryUpgrade upgrade)
     {
         if (!SanctuaryRules.TryBuy(gameData, upgrade, sanctuaryConfig)) return false;
+        TutorialRules.MarkDone(gameData, TutorialBeat.FirstSpend);
         SaveGame();
         return true;
     }
@@ -167,6 +215,7 @@ public class GameDataManager : MonoBehaviour
     public bool TryBuySlot()
     {
         if (!SanctuaryRules.TryBuySlot(gameData, sanctuaryConfig)) return false;
+        TutorialRules.MarkDone(gameData, TutorialBeat.FirstSpend);
         SaveGame();
         return true;
     }

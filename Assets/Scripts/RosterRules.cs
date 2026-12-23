@@ -133,6 +133,9 @@ public static class RosterRules
 
     // Injury and loss
     #region
+    /// <summary>Until Stage 1 is cleared, a defeat in any mode hurts nobody: a new player is still learning to steer.</summary>
+    public static bool IsSquadSpared(GameData data) => !CampaignRules.IsCleared(data, 1);
+
     /// <summary>Applies one finished run. A defeat counts as a run for anyone recovering or Downed.</summary>
     public static RosterOutcome ResolveRun(GameData data, bool victory, Survivor pendingRescue)
     {
@@ -164,6 +167,7 @@ public static class RosterRules
         }
 
         outcome.rescueLost = pendingRescue;
+        if (IsSquadSpared(data)) return outcome;
         foreach (Survivor specialist in deployed)
         {
             if (specialist.isScarred)

@@ -13,6 +13,7 @@ public static class ReadabilityArtGenerator
     private const string UI_FOLDER = "Assets/Resources/UI/";
     private const string MESH_FOLDER = "Assets/Prefabs/GreyboxMeshes/";
     private const string GATE_FOLDER = "Assets/Prefabs/GateIcons/";
+    private const int GLOW_PIXELS = 200;
     private const int ICON_PIXELS = 256;
     private const float OUTLINE = 0.09f;
     private const float STENCIL_OUTLINE = 0.03f; // Painted on, so only a faint edge.
@@ -23,7 +24,9 @@ public static class ReadabilityArtGenerator
     {
         SaveSprite(UI_FOLDER + "Gear", 128, 128, GearPixel);
         SaveSprite(UI_FOLDER + "RunEndBlood", 512, 1024, BloodPixels());
-        SaveSprite(UI_FOLDER + "ButtonGlow", 540, 100, ButtonGlowPixel);
+        SaveSprite(UI_FOLDER + "ButtonGlow", GLOW_PIXELS, GLOW_PIXELS, ButtonGlowPixel, 0, GLOW_PIXELS / 2 - 1);
+        SaveSprite(UI_FOLDER + "ButtonGlowRound", 256, 256, RoundGlowPixel);
+        SaveSprite(UI_FOLDER + "GhostHand", 256, 256, GhostHandPixel);
 
         Directory.CreateDirectory(GATE_FOLDER);
         SaveStencil("Soldier", Soldier);
@@ -42,7 +45,7 @@ public static class ReadabilityArtGenerator
 
     // Textures
     #region
-    public static void SaveSprite(string file, int width, int height, System.Func<float, float, Color> pixel, int pixelsPerMeter = 0)
+    public static void SaveSprite(string file, int width, int height, System.Func<float, float, Color> pixel, int pixelsPerMeter = 0, int border = 0)
     {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
         for (int y = 0; y < height; y++)
@@ -59,6 +62,7 @@ public static class ReadabilityArtGenerator
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.mipmapEnabled = pixelsPerMeter > 0; // Things on the road are seen from far away.
         if (pixelsPerMeter > 0) importer.spritePixelsPerUnit = pixelsPerMeter;
+        importer.spriteBorder = border * Vector4.one;
         importer.alphaIsTransparency = true;
         importer.wrapMode = TextureWrapMode.Clamp;
         importer.SaveAndReimport();
@@ -75,14 +79,44 @@ public static class ReadabilityArtGenerator
         return new Color(1f, 1f, 1f, alpha);
     }
 
-    // A warm light that spills out from behind a wide button.
+    // A warm light that spills out from behind a button. Sliced, so it fits any size: the outer 90 pixels are the light.
     private static Color ButtonGlowPixel(float x, float y)
     {
-        const float HALF_WIDTH = 5.4f, REACH = 0.42f; // In heights of the picture.
-        var point = new Vector2((x - 0.5f) * HALF_WIDTH, y - 0.5f);
-        float distance = Box(point, Vector2.zero, new Vector2(HALF_WIDTH * 0.5f - REACH, 0.5f - REACH), 0.06f);
-        float left = Mathf.Clamp01(1f - distance / REACH);
+        const float REACH = 90f, HALF = GLOW_PIXELS * 0.5f;
+        var point = new Vector2(x * GLOW_PIXELS - HALF, y * GLOW_PIXELS - HALF);
+        float left = Mathf.Clamp01(1f - Box(point, Vector2.zero, (HALF - REACH) * Vector2.one, HALF - REACH) / REACH);
         return new Color(1f, 1f, 1f, left * left);
+    }
+
+    // The same light behind a round button, which hides the middle.
+    private static Color RoundGlowPixel(float x, float y)
+    {
+        const float BUTTON = 0.55f;
+        float distance = new Vector2(x - 0.5f, y - 0.5f).magnitude * 2f;
+        float left = Mathf.Clamp01(1f - Mathf.InverseLerp(BUTTON, 1f, distance));
+        return new Color(1f, 1f, 1f, left * left);
+    }
+
+    // A hand with one finger out, pressing down. White inside a dark edge, with a ring where it touches.
+    private static Color GhostHandPixel(float x, float y)
+    {
+        const float SOFT = 0.02f, EDGE = 0.05f;
+        var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+        var tip = new Vector2(-0.28f, 0.62f);
+        float finger = ToLine(point, tip, new Vector2(-0.2f, -0.3f)) - 0.15f;
+        float knuckles = Mathf.Min(ToLine(point, new Vector2(0.06f, 0.02f), new Vector2(0.1f, -0.4f)) - 0.14f,
+            Mathf.Min(ToLine(point, new Vector2(0.33f, -0.06f), new Vector2(0.34f, -0.4f)) - 0.13f, ToLine(point, new Vector2(0.57f, -0.18f), new Vector2(0.54f, -0.45f)) - 0.11f));
+        float palm = Box(point, new Vector2(0.17f, -0.52f), new Vector2(0.48f, 0.34f), 0.24f);
+        float thumb = ToLine(point, new Vector2(-0.62f, -0.12f), new Vector2(-0.2f, -0.52f)) - 0.13f;
+        float hand = Mathf.Min(Mathf.Min(finger, knuckles), Mathf.Min(palm, thumb));
+        float creases = Mathf.Max(0f, 1f - Mathf.Abs(knuckles) / 0.025f) * (point.y > -0.34f && point.y < 0.1f && finger > 0f ? 0.45f : 0f);
+
+        float cover = Mathf.Clamp01(0.5f - (hand - EDGE) / SOFT);
+        Color color = Color.Lerp(OUTLINE_COLOR, Color.white, Mathf.Clamp01(0.5f - hand / SOFT) * (1f - creases));
+        float ring = Mathf.Clamp01(1f - Mathf.Abs((point - tip).magnitude - 0.31f) / 0.035f) * 0.9f;
+        color = Color.Lerp(Color.white, color, cover);
+        color.a = Mathf.Max(cover, ring);
+        return color;
     }
 
     // Blood that has soaked in from every edge: uneven, almost black at the rim, with runs from the top and fine

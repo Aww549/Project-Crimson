@@ -29,6 +29,8 @@ public class RunEndPanel : MonoBehaviour
     private const float PAYOUT_TOTAL = 74f;
     private const float PAYOUT_PADDING = 18f;
     private const float PAYOUT_MARGIN = 32f;
+    private const float GLOW_DELAY = 1.2f;
+    private const float WARNING_HEIGHT = 58f;
     private const float DOUBLE_WIDTH = 236f;
     private const float DOUBLE_TAP_SECONDS = 0.35f; // A second tap this soon was not a decision.
 
@@ -44,6 +46,7 @@ public class RunEndPanel : MonoBehaviour
     private TextMeshProUGUI namesText;
     private RectTransform payoutCard;
     private RunEndMood mood;
+    private ButtonGlow glow;
     private TextMeshProUGUI newsText;
     private LayoutElement newsLayout;
     private Button doubleButton;
@@ -100,8 +103,28 @@ public class RunEndPanel : MonoBehaviour
         BuildButtons();
         AddSpace(OUTER_SPACE);
         if (result.victory) mood.Celebrate(root, title.rectTransform, (RectTransform)totalCounter.transform, COUNT_SECONDS, IsCampaignFinished);
-        mood.Invite((RectTransform)continueButton.transform.parent);
+        BuildGlow();
         PanelTransition.Add(root.gameObject, Vector2.zero, ZOOM);
+    }
+
+    // Behind the button that starts the next run. A player who can afford an upgrade and never bought one is shown
+    // the way to Sanctuary instead, a few times at most.
+    private void BuildGlow()
+    {
+        if (result.victory && Data != null && TutorialRules.MayShow(Data, TutorialBeat.FirstSpend)
+            && SanctuaryRules.CanBuyAnything(Data, GameDataManager.Instance.SanctuaryConfig))
+        {
+            glow = ButtonGlow.Behind((RectTransform)sanctuaryButton.transform, ButtonGlow.WIDE, TutorialConfig.Loaded.Step(TutorialBeat.FirstSpend).delay);
+            NoteShown(TutorialBeat.FirstSpend);
+            return;
+        }
+        glow = ButtonGlow.Behind((RectTransform)continueButton.transform, ButtonGlow.WIDE, GLOW_DELAY, (RectTransform)continueButton.transform.parent);
+    }
+
+    private static void NoteShown(TutorialBeat beat)
+    {
+        TutorialRules.MarkShown(Data, beat);
+        GameDataManager.Instance.SaveGame();
     }
 
     private static VertexGradient Gradient(Color top, Color bottom) => new VertexGradient(top, top, bottom, bottom);
@@ -232,13 +255,17 @@ public class RunEndPanel : MonoBehaviour
         if (count == 0) return;
 
         const float HEADING = 46f, BOTTOM = 8f;
-        RectTransform list = AddPart("Casualties", HEADING + count * CasualtyRow.HEIGHT + BOTTOM);
+        bool canTreat = outcome.finalChance.Count + outcome.downed.Count > 0;
+        bool isWarning = canTreat && Data != null && TutorialRules.MayShow(Data, TutorialBeat.FirstDowned);
+        RectTransform list = AddPart("Casualties", (isWarning ? WARNING_HEIGHT : 0f) + HEADING + count * CasualtyRow.HEIGHT + BOTTOM);
         var card = list.gameObject.AddComponent<Image>();
         card.sprite = MenuFactory.Rounded;
         card.type = Image.Type.Sliced;
         card.color = CARD_COLOR;
         card.raycastTarget = false;
         Stack(list, 0f, TextAnchor.UpperCenter);
+
+        if (isWarning) AddMedevacWarning(list);
 
         // Says once what every button below it is for.
         RectTransform heading = MenuFactory.FullScreen(list, "Heading");
@@ -247,12 +274,24 @@ public class RunEndPanel : MonoBehaviour
         TextMeshProUGUI medevac = factory.Label(heading, "Medevac", new Vector2((WIDTH - BUTTONS) * 0.5f - CasualtyRow.MARGIN, -4f), new Vector2(BUTTONS, HEADING), 28f);
         medevac.color = MenuFactory.MUTED_COLOR;
         medevac.fontStyle = FontStyles.Bold;
-        medevac.text = outcome.finalChance.Count + outcome.downed.Count > 0 ? "MEDEVAC" : "";
+        medevac.text = canTreat ? "MEDEVAC" : "";
 
         // What can still be decided comes first.
         foreach (Survivor specialist in outcome.finalChance) AddRow(list, specialist);
         foreach (Survivor specialist in outcome.downed) AddRow(list, specialist);
         foreach (Survivor specialist in outcome.lostForever) AddRow(list, specialist);
+    }
+
+    // Right above the buttons it is about, before the first one can be tapped.
+    private void AddMedevacWarning(Transform list)
+    {
+        RectTransform strip = MenuFactory.FullScreen(list, "Warning");
+        strip.gameObject.AddComponent<LayoutElement>().preferredHeight = WARNING_HEIGHT;
+        TextMeshProUGUI warning = factory.Label(strip, "Warning", new Vector2(0f, -4f), new Vector2(WIDTH - 2f * PAYOUT_MARGIN, WARNING_HEIGHT), 34f);
+        warning.color = MenuFactory.GOLD_COLOR;
+        warning.fontStyle = FontStyles.Bold;
+        warning.text = TutorialConfig.Loaded.Step(TutorialBeat.FirstDowned).line;
+        NoteShown(TutorialBeat.FirstDowned);
     }
 
     private void AddRow(Transform list, Survivor specialist)
@@ -308,7 +347,7 @@ public class RunEndPanel : MonoBehaviour
         MenuFactory.SetButton(doubleButton, canDouble ? offer : result.isDoubled ? "2x\nCLAIMED" : "NO AD", canDouble && isIdle);
 
         MenuFactory.SetMainButton(continueButton, ContinueLabel(), isIdle);
-        mood.IsPulsing = isIdle;
+        glow.IsOn = isIdle;
         MenuFactory.SetButton(sanctuaryButton, "SANCTUARY" + SanctuaryNote(), isIdle);
         MenuFactory.SetButton(menuButton, "MAIN MENU", isIdle);
     }
@@ -379,7 +418,8 @@ public class RunEndPanel : MonoBehaviour
         if (result.unlockedNextStage && result.nextStage > 0) Add($"<color=#FACC15><b>STAGE {result.nextStage} UNLOCKED</b></color>");
         if (IsCampaignFinished) Add("<color=#FACC15>The road is clear. More sectors to come.</color>");
         if (result.unlockedTier > 0) Add($"<color=#67E8F9><b>SANCTUARY RANK {result.unlockedTier} UNLOCKED</b></color>");
-        if (outcome.rescued != null) Add($"<color=#4ADE80>Rescued {Describe(outcome.rescued)}</color>");
+        if (outcome.rescued != null) Add($"<color=#4ADE80>Rescued {Describe(outcome.rescued)}. Ready after 1 run</color>");
+        if (!result.victory && Data != null && RosterRules.IsSquadSpared(Data)) Add("<color=#4ADE80>Your squad made it back.</color>");
         if (outcome.rescueLost != null) Add($"<color=#A1A1AA>{outcome.rescueLost.survivorName} did not make it out</color>");
         newsText.text = news.ToString().TrimEnd();
         newsLayout.gameObject.SetActive(lines > 0);
@@ -448,7 +488,7 @@ public class RunEndPanel : MonoBehaviour
             if (!armedTime.HasValue)
             {
                 armedTime = Time.unscaledTime;
-                mood.IsPulsing = false;
+                glow.IsOn = false;
                 MenuFactory.SetMainButton(continueButton, "<color=#F87171>TAP AGAIN: " + Cost(untreated, dismissed) + "</color>", true, ButtonLook.Alert);
                 return;
             }

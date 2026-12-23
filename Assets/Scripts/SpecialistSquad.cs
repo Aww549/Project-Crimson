@@ -49,6 +49,11 @@ public class SpecialistSquad : MonoBehaviour
 
     public bool HasGrenadier => grenadier != null;
 
+    public bool IsSkillReady => grenadier != null && grenadier.cooldownLeft <= 0f;
+
+    /// <summary>How far ahead a grenade finds a target.</summary>
+    public float SkillRange => grenadier != null ? grenadier.archetype.range : 0f;
+
     /// <summary>How far back the riflemen must start to leave room for the Specialists.</summary>
     public float FormationDepth => units.Count > 0 ? ROW_DEPTH : 0f;
 

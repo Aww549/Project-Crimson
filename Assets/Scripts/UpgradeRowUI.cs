@@ -16,6 +16,7 @@ public class UpgradeRowUI : MonoBehaviour
     private Button buyButton;
     private RectTransform levelFill;
     private PurchaseFlash flash;
+    private ButtonGlow buyGlow;
 
     /// <summary>Adds a row to an inactive panel. Pass null to sell Squad Slots.</summary>
     public static void Create(MenuFactory factory, Transform panel, SanctuaryUpgrade? upgrade, float offset)
@@ -37,6 +38,7 @@ public class UpgradeRowUI : MonoBehaviour
         nowText = factory.LeftLabel(transform, "Now", new Vector2(-140f, -28f), new Vector2(580f, 44f), 34f);
         nextText = factory.LeftLabel(transform, "Next", new Vector2(-140f, -72f), new Vector2(580f, 44f), 34f);
         buyButton = factory.Button(transform, "Buy " + title, new Vector2(310f, 0f), new Vector2(240f, 170f), Buy);
+        buyGlow = ButtonGlow.Behind((RectTransform)buyButton.transform);
     }
 
     void OnEnable()
@@ -79,6 +81,7 @@ public class UpgradeRowUI : MonoBehaviour
         MenuFactory.SetBar(levelFill, (float)level / cap);
         nowText.text = "Now: " + Effect(shown, level, config);
         nextText.text = status == PurchaseStatus.Maxed ? "" : $"<color=#86EFAC>Next: {Effect(shown, level + 1, config)}</color>";
+        buyGlow.IsOn = TutorialRules.PointsAt(data, shown, config);
         ShowPrice(data, status, SanctuaryRules.Cost(data, shown, config), SanctuaryRules.UnlockStage(data, shown, config));
     }
 

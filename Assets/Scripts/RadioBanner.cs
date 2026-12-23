@@ -20,6 +20,7 @@ public class RadioBanner : MonoBehaviour
     private const float TEXT_TOP = 52f;
     private const float TEXT_HEIGHT = 80f; // Two lines. Longer ones shrink, so the box never reaches the boss bar.
     private const float BOTTOM_PADDING = 14f;
+    private const float ENDLESS_Y = -212f;
     private const float RAISE = 6f; // As close to the timer as it gets.
     private static readonly Color BACKGROUND_COLOR = new Color(0.03f, 0.05f, 0.1f, 0.82f);
     private static readonly Color ACCENT_COLOR = new Color32(251, 191, 36, 255);
@@ -51,6 +52,17 @@ public class RadioBanner : MonoBehaviour
         AudioManager.Play(SoundId.RadioCall);
 #endif
     }
+
+    /// <summary>For a line that can wait. Returns false, and does nothing, while another one is up.</summary>
+    public bool TryShow(string line)
+    {
+        if (panel != null && panel.gameObject.activeSelf) return false;
+        Show(line);
+        return true;
+    }
+
+    /// <summary>Endless has more under its timer: the distance, and the offer to extract.</summary>
+    public void MoveBelowExtraction() => ((RectTransform)transform).anchoredPosition = new Vector2(0f, ENDLESS_Y);
 
     public void Hide()
     {

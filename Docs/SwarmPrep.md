@@ -34,6 +34,7 @@ With `-File`, PowerShell cannot pass lists. For several profiles, run `& Tools\R
 
 * **Ads on**, the same for every profile: 2x collected and kill Scrap after every victory or extraction, never after a defeat, and a free Medevac for everyone Downed. This is the most any player could get from ads.
 * **Squad, the same for every profile:** Slot 2 is the first thing bought once two Ready Specialists of different classes could fill it and there is enough Scrap. A Medevac is always bought if nobody else is Ready.
+* **Stage 1 rule:** the swarm plays by it too. Until Stage 1 is cleared, a defeat downs nobody.
 * **Farming:** after enough losses in a row, Careful and Balanced replay the last boss stage they cleared. Greedy and Sloppy play Endless. Everyone plays Endless until a boss has been cleared.
 * **Fixed gear** for the benchmarks is in `SwarmDriver`: Fresh, Stage 8, Stage 15, Stage 22 and Stage 30. All but the first are estimates until a large batch shows what players really own by then. Endless uses only the first three.
 * **Bosses 4 to 6:** bots treat a scream like a Vulnerable Window, stay in front of the Warden without the shield, leave a lane that Patient Zero has taken, and save the grenade for a scream, a shield or an open boss.

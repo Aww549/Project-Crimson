@@ -46,8 +46,8 @@ public class UIManager : MonoBehaviour
 
     private const float BANNER_SECONDS = 2f;
 
-    // In the campaign, Overdrive leaves the space under the timer to the radio.
-    private const float CAMPAIGN_OVERDRIVE_Y = -390f;
+    // Leaves the space under the timer to the radio.
+    private const float OVERDRIVE_Y = -390f;
     private const string SCRAP_FORMAT = "SCRAP {0}";
     private const float SCRAP_SECONDS = 0.25f;
 
@@ -67,9 +67,12 @@ public class UIManager : MonoBehaviour
         ShowExtraction(0f);
         StartCoroutine(ShowStageBanner());
 
-        if (RunManager.Instance.IsEndless) return;
-        overdriveText.rectTransform.anchoredPosition = new Vector2(0f, CAMPAIGN_OVERDRIVE_Y);
-        radio.Show(RunManager.Instance.stage.radioLine);
+        overdriveText.rectTransform.anchoredPosition = new Vector2(0f, OVERDRIVE_Y);
+        if (RunManager.Instance.IsEndless) radio.MoveBelowExtraction();
+        else radio.Show(RunManager.Instance.stage.radioLine);
+#if !SWARM_SIM
+        TutorialDirector.Attach(scrapCountText.transform.parent, radio);
+#endif
     }
 
     // Behind the Scrap counter and exactly as big.
