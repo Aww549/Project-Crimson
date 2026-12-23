@@ -25,30 +25,86 @@ public static class SpecialistRules
     private static readonly string[] TIER_3_PERKS = { "Packrat III", "Optimist II" }; // Always both.
     private static readonly string[] FLAWS = { "Clumsy", "Loud" };
 
-    private static readonly string[] NAMES =
+    // No name may be in both lists: the name alone decides which body a Specialist has.
+    private static readonly string[] MALE_NAMES =
     {
-        "Alvarez", "Boone", "Carver", "Dasha", "Ellis", "Finch", "Grady", "Hollis", "Imani", "Jonah",
-        "Kessler", "Lena", "Mercer", "Nadia", "Okafor", "Price", "Quinn", "Reyes", "Sato", "Tamsin",
-        "Ulrich", "Vance", "Wren", "Yusuf", "Zoya"
+        "Amos", "Boone", "Carver", "Diego", "Elias", "Finch", "Grady", "Hollis", "Idris", "Jonah", "Kessler",
+        "Leon", "Mercer", "Niko", "Omar", "Price", "Reyes", "Silas", "Tomas", "Ulrich", "Vance", "Yusuf"
+    };
+    private static readonly string[] FEMALE_NAMES =
+    {
+        "Alma", "Briar", "Carmen", "Dasha", "Esme", "Freya", "Greta", "Hana", "Imani", "June", "Keiko",
+        "Lena", "Maeve", "Nadia", "Odessa", "Petra", "Quinn", "Rosa", "Sadie", "Tamsin", "Wren", "Zoya"
     };
 
-    /// <summary>Creates a stranded Specialist: any class, with a rolled tier.</summary>
-    public static Survivor CreateRescue(IReadOnlyList<string> archetypeIds, Func<float> roll)
+    /// <summary>Creates a stranded Specialist with a rolled tier. Classes the roster has nobody of are likelier.</summary>
+    public static Survivor CreateRescue(GameData data, IReadOnlyList<string> archetypeIds, RunConfig config, Func<float> roll)
     {
-        string archetypeId = Pick(archetypeIds, roll());
-        return Create(archetypeId, RollTier(roll()), roll);
+        string archetypeId = PickRescueClass(data, archetypeIds, RunConfig.OrDefault(config).MissingClassWeight, roll());
+        return Create(data, archetypeId, RollTier(roll()), roll);
     }
 
-    /// <summary>Creates a Specialist with a random name and traits rolled for their tier.</summary>
-    public static Survivor Create(string archetypeId, int tier, Func<float> roll)
+    private static string PickRescueClass(GameData data, IReadOnlyList<string> archetypeIds, float missingWeight, float roll)
+    {
+        float total = 0f;
+        foreach (string id in archetypeIds) total += Weight(id);
+
+        float left = roll * total;
+        foreach (string id in archetypeIds)
+        {
+            left -= Weight(id);
+            if (left < 0f) return id;
+        }
+        return archetypeIds[archetypeIds.Count - 1]; // A roll can be exactly 1.
+
+        float Weight(string id) => data.specialistRoster.Exists(owned => owned.archetypeName == id) ? 1f : missingWeight;
+    }
+
+    /// <summary>Creates a Specialist with traits rolled for their tier, and a name nobody in the roster has.</summary>
+    public static Survivor Create(GameData data, string archetypeId, int tier, Func<float> roll)
     {
         return new Survivor
         {
-            survivorName = Pick(NAMES, roll()),
+            survivorName = PickName(data, roll(), MALE_NAMES, FEMALE_NAMES),
             archetypeName = archetypeId,
             tier = tier,
             traitIds = RollTraits(tier, roll)
         };
+    }
+
+    /// <summary>
+    /// Renames anyone who shares a name with an earlier Specialist, which only saves from before that rule can hold.
+    /// The new name is from the same list, so they keep their body. Returns true if anything changed.
+    /// </summary>
+    public static bool MakeNamesUnique(GameData data, Func<float> roll)
+    {
+        bool changed = false;
+        List<Survivor> roster = data.specialistRoster;
+        for (int i = 1; i < roster.Count; i++)
+        {
+            string name = roster[i].survivorName;
+            if (roster.FindIndex(other => other.survivorName == name) == i) continue;
+
+            if (Array.IndexOf(MALE_NAMES, name) >= 0) roster[i].survivorName = PickName(data, roll(), MALE_NAMES);
+            else if (Array.IndexOf(FEMALE_NAMES, name) >= 0) roster[i].survivorName = PickName(data, roll(), FEMALE_NAMES);
+            else roster[i].survivorName = PickName(data, roll(), MALE_NAMES, FEMALE_NAMES);
+            changed = true;
+        }
+        return changed;
+    }
+
+    // Each list is over three times as long as a full roster, so there is always a free name outside the debug menu.
+    private static string PickName(GameData data, float roll, params string[][] lists)
+    {
+        var free = new List<string>();
+        foreach (string[] list in lists)
+        {
+            foreach (string name in list)
+            {
+                if (!data.specialistRoster.Exists(other => other.survivorName == name)) free.Add(name);
+            }
+        }
+        return Pick(free.Count > 0 ? free : (IReadOnlyList<string>)lists[0], roll);
     }
 
     public static int RollTier(float roll)
@@ -65,7 +121,7 @@ public static class SpecialistRules
         data.starterGranted = true;
         if (data.specialistRoster.Count == 0)
         {
-            Survivor starter = Create(STARTER_ARCHETYPE, 1, roll);
+            Survivor starter = Create(data, STARTER_ARCHETYPE, 1, roll);
             starter.traitIds = new List<string> { STARTER_TRAIT }; // Everyone starts with the same one.
             data.specialistRoster.Add(starter);
             RosterRules.Deploy(data, starter);

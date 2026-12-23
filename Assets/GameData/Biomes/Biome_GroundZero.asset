@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6744962ed82aa3e4fa8ee4e91d396d37, type: 3}
+  m_Name: Biome_GroundZero
+  m_EditorClassIdentifier: Assembly-CSharp::BiomeData
+  locationName: 'Quarantine: Ground Zero'
+  locationNumber: 3
+  roadMaterial: {fileID: 2100000, guid: 68f7ab2f84028354b8bfb6ad4728285d, type: 2}
+  dashMaterial: {fileID: 2100000, guid: b435057da53b1654280ec8c2a7d13448, type: 2}
+  fogColor: {r: 0.2, g: 0.1, b: 0.08, a: 1}
+  fogStart: 75
+  fogEnd: 125
+  lightColor: {r: 1, g: 0.85, b: 0.75, a: 1}
+  lightIntensity: 1.7
+  ambientColor: {r: 0.52, g: 0.42, b: 0.4, a: 1}

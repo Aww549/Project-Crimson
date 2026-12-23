@@ -131,6 +131,10 @@ public static class PlaceholderAudioGenerator
             case SoundId.SkillReady: return Entry(id, 0.6f, 0f, 0.2f, 1, 7);
             case SoundId.RadioCall: return Entry(id, 0.45f, 0.03f, 0.5f, 1, 6);
             case SoundId.VaultBanked: return Entry(id, 0.8f, 0f, 0.1f, 1, 8);
+            case SoundId.ScreamCharge: return Entry(id, 0.8f, 0f, 0.1f, 1, 9);
+            case SoundId.Scream: return Entry(id, 1f, 0f, 0.3f, 1, 9);
+            case SoundId.ShieldSwap: return Entry(id, 0.8f, 0f, 0.1f, 1, 9);
+            case SoundId.Spit: return Entry(id, 0.55f, 0.08f, 0.08f, 2, 6);
             default: return new SoundEntry { id = id };
         }
     }
@@ -194,6 +198,14 @@ public static class PlaceholderAudioGenerator
                 return new Synth(0.42f, seed).Noise(0f, 0.05f, 0.8f, 50f, 3200f).Noise(0.05f, 0.3f, 0.22f, 5f, 2400f).Tone(0.05f, 0.08f, 1180f, 1180f, 0.35f, 12f, Wave.Triangle).Tone(0.16f, 0.1f, 1480f, 1480f, 0.35f, 14f, Wave.Triangle).Noise(0.34f, 0.07f, 0.6f, 40f, 3200f);
             case SoundId.VaultBanked: // Coins pouring in, then the lid.
                 return new Synth(0.85f, seed).Arpeggio(new[] { 1046.5f, 1318.5f, 1568f, 2093f }, 0.055f, 0.5f, 8f).Metal(0.26f, 0.5f, 880f, 0.45f, 9f).Tone(0.26f, 0.2f, 170f, 70f, 0.6f, 16f);
+            case SoundId.ScreamCharge: // A rising wail. Two voices slightly apart, so it sounds wrong.
+                return new Synth(0.9f, seed).Tone(0f, 0.88f, 420f, 1250f, 0.6f, 0.4f, Wave.Triangle).Tone(0f, 0.88f, 447f, 1330f, 0.5f, 0.4f, Wave.Saw).Noise(0.2f, 0.65f, 0.15f, 1f, 5000f);
+            case SoundId.Scream:
+                return new Synth(1.3f, seed).Tone(0f, 1.25f, 1500f, 480f, 0.7f, 1.8f, Wave.Saw).Tone(0f, 1.25f, 1610f, 455f, 0.6f, 1.8f, Wave.Saw).Noise(0f, 1.2f, 0.7f, 2.5f, 6500f).Tone(0f, 0.7f, 95f, 34f, 0.9f, 5f);
+            case SoundId.ShieldSwap: // Two clangs: one shield down, the other up.
+                return new Synth(0.6f, seed).Metal(0f, 0.25f, 430f, 0.8f, 14f).Metal(0.2f, 0.38f, 760f, 0.9f, 9f).Noise(0.2f, 0.04f, 0.5f, 90f, 7000f);
+            case SoundId.Spit:
+                return new Synth(0.28f, seed).Noise(0f, 0.09f, 0.9f, 30f, 2600f).Tone(0.02f, 0.24f, 620f, 170f, 0.6f, 13f, Wave.Triangle);
             default:
                 throw new ArgumentOutOfRangeException(nameof(id), id, "Every sound needs a design.");
         }

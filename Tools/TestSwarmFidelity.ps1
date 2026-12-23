@@ -4,10 +4,10 @@ Checks that simulated speed does not change the game. Plays the same benchmarks 
 10x and 15x timeScale, and compares them run by run. Run it again after changing movement, firing or physics.
 
 .DESCRIPTION
-The real-time reference takes about 15 minutes, because it cannot be sped up. Results go to Fidelity.md.
+The real-time reference takes about 30 minutes, because it cannot be sped up. Results go to Fidelity.md.
 #>
 param(
-    # Seeds for Stages 3, 5, 10 and 15.
+    # Seeds for Stages 3, 5, 10, 15, 20, 22, 25 and 30.
     [int]$StageRuns = 32,
     # Seeds for Endless, at each of the three gear snapshots.
     [int]$EndlessRuns = 16,
@@ -44,7 +44,7 @@ foreach ($mode in $modes) {
     $folder = Join-Path $OutDir $mode.name.Replace(' ', '')
     if (-not (Test-Path (Join-Path $folder 'workers.csv'))) {
         & (Join-Path $PSScriptRoot 'RunSwarm.ps1') -Profiles Balanced -Ads off -StageRuns $StageRuns -EndlessRuns $EndlessRuns -RunsPerWorker 1 `
-            -Step $mode.step -TimeScale $mode.timeScale -Workers $mode.workers -TimeoutMinutes 30 -OutDir $folder
+            -Step $mode.step -TimeScale $mode.timeScale -Workers $mode.workers -TimeoutMinutes 40 -OutDir $folder
     }
     $results[$mode.name] = Read-Runs $folder
 }
@@ -65,7 +65,7 @@ $metrics = @(
 
 $lines = New-Object Collections.Generic.List[string]
 $lines.Add('# Swarm Fidelity Test'); $lines.Add('')
-$lines.Add("Same seeds in every mode, compared run by run with real time at 60 fps. Balanced profile, $StageRuns seeds on four stages and $EndlessRuns on three Endless gear snapshots.")
+$lines.Add("Same seeds in every mode, compared run by run with real time at 60 fps. Balanced profile, $StageRuns seeds on eight stages and $EndlessRuns on three Endless gear snapshots.")
 $lines.Add(''); $lines.Add('| Mode | Measure | Pairs | Real time | This mode | Difference | 95% range | Result |'); $lines.Add('| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |')
 foreach ($mode in 'Lockstep', '10x', '15x') {
     foreach ($metric in $metrics) {

@@ -644,6 +644,8 @@ MonoBehaviour:
     prefab: {fileID: 4895286494720772790, guid: 44b5cb97db1ee7e40a730c1c37975e6a, type: 3}
   - kind: 10
     prefab: {fileID: 8965216372176542918, guid: b95ee4cdef3887b4580ed8cf08447daa, type: 3}
+  - kind: 11
+    prefab: {fileID: 2982229027328376070, guid: cda9b2a790ea06b42b24f0c8a71ee3fd, type: 3}
   playerTransform: {fileID: 1689133616}
   spawnDistance: 140
   laneDistance: 5
@@ -3448,6 +3450,10 @@ MonoBehaviour:
     count: 8
   - prefab: {fileID: 1503857870311025776, guid: 613e58250b7b4a744bdb00c29acb6881, type: 3}
     count: 1
+  - prefab: {fileID: 2982229027328376070, guid: cda9b2a790ea06b42b24f0c8a71ee3fd, type: 3}
+    count: 6
+  - prefab: {fileID: 7919856787616646574, guid: 1b8eda0416dc1cd42a7eed33b6f3ebbf, type: 3}
+    count: 8
 --- !u!4 &1089927217
 Transform:
   m_ObjectHideFlags: 0
@@ -4647,6 +4653,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitFlash
   targetRenderer: {fileID: 701631592}
+  extraRenderers: []
 --- !u!114 &1689133621
 MonoBehaviour:
   m_ObjectHideFlags: 0

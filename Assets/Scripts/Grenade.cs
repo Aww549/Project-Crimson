@@ -68,7 +68,7 @@ public class Grenade : MonoBehaviour
         int count = Overlap(end.x, centerZ, laneWidth, BLAST_LENGTH);
         for (int i = 0; i < count; i++)
         {
-            if (hits[i].TryGetComponent(out EnemyTarget enemy)) enemy.TakeDamage(damage, true);
+            if (hits[i].TryGetComponent(out EnemyTarget enemy)) enemy.TakeBlast(damage);
             else if (hits[i].TryGetComponent(out Gate gate) && gate.IsShootable) gate.TakeHit(damage, GATE_HITS);
         }
 

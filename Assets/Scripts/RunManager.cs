@@ -43,10 +43,13 @@ public struct RunResult
     public int unlockedTier;
     /// <summary>The campaign stage the player can go straight on to, or 0.</summary>
     public int nextStage;
-    /// <summary>True once an ad has paid Total a second time.</summary>
+    /// <summary>True once an ad has paid Lootable a second time.</summary>
     public bool isDoubled;
     public RosterOutcome roster;
-    public int Total => collectedScrap + killScrap + stageReward + extractionBonus;
+    /// <summary>What the squad earned on the road. The only part a 2x ad doubles.</summary>
+    public int Lootable => collectedScrap + killScrap;
+    /// <summary>Everything the run has paid, including a 2x ad.</summary>
+    public int Total => Lootable * (isDoubled ? 2 : 1) + stageReward + extractionBonus;
 }
 
 /// <summary>

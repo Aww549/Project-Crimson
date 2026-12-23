@@ -78,10 +78,21 @@ public static class RosterRules
         return data.deployedIds.ConvertAll(id => Find(data, id));
     }
 
-    /// <summary>Drops anyone who is gone, not Ready, or over the slot limit.</summary>
+    /// <summary>Drops anyone who is gone, not Ready, over the slot limit, or of the same class as someone deployed later.</summary>
     public static void RemoveInvalidDeployments(GameData data)
     {
         data.deployedIds.RemoveAll(id => Find(data, id)?.status != SurvivorStatus.Ready);
+        // Deploy never allows a pair, but a save from before that rule can hold one.
+        for (int i = data.deployedIds.Count - 2; i >= 0; i--)
+        {
+            string archetype = Find(data, data.deployedIds[i]).archetypeName;
+            for (int later = i + 1; later < data.deployedIds.Count; later++)
+            {
+                if (Find(data, data.deployedIds[later]).archetypeName != archetype) continue;
+                data.deployedIds.RemoveAt(i);
+                break;
+            }
+        }
         int extra = data.deployedIds.Count - SquadSlots(data);
         if (extra > 0) data.deployedIds.RemoveRange(0, extra);
     }

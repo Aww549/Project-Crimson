@@ -5,7 +5,7 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 
-public enum BossBarState { Armored, Barricaded, Vulnerable }
+public enum BossBarState { Armored, Barricaded, Vulnerable, Channeling }
 
 /// <summary>The highway HUD and the end-of-run screen. Text is only rebuilt when its value changes.</summary>
 public class UIManager : MonoBehaviour
@@ -15,6 +15,7 @@ public class UIManager : MonoBehaviour
     private static readonly Color BOSS_ARMORED_COLOR = new Color(0.75f, 0.15f, 0.12f);
     private static readonly Color BOSS_BARRICADED_COLOR = new Color(0.45f, 0.55f, 0.65f);
     private static readonly Color BOSS_VULNERABLE_COLOR = new Color(1f, 0.75f, 0.1f);
+    private static readonly Color BOSS_CHANNELING_COLOR = new Color(1f, 0.1f, 0.6f);
 
     [Header("HUD")]
     public TextMeshProUGUI scrapCountText;
@@ -79,6 +80,7 @@ public class UIManager : MonoBehaviour
     private CountUpText breakdownCounter;
     private int shownSeconds = -1;
     private int shownMeters = -1;
+    private string shownBossName;
     private RunResult shownResult;
     private Button armedButton;
     private Button menuButton;
@@ -106,7 +108,7 @@ public class UIManager : MonoBehaviour
         PanelTransition.Add(gameOverPanel, Vector2.zero, RUN_END_ZOOM);
         gameOverPanel.SetActive(false);
         UpdateOverdrive(0);
-        bossBar.SetActive(false);
+        PrepareBossBar();
         distanceText.gameObject.SetActive(RunManager.Instance.IsEndless);
         ShowExtraction(0f);
         StartCoroutine(ShowStageBanner());
@@ -159,6 +161,15 @@ public class UIManager : MonoBehaviour
         scrapFlash = PurchaseFlash.Create(rect, source.sizeDelta + new Vector2(20f, 20f));
     }
 
+    // Makes room for the longest text now, so the first warning of a fight does not allocate.
+    private void PrepareBossBar()
+    {
+        bossBar.SetActive(true);
+        bossNameText.text = BossController.CHANNEL_WARNING;
+        bossNameText.ForceMeshUpdate();
+        bossBar.SetActive(false);
+    }
+
     /// <summary>Lights up the Scrap counter, to show where the Scrap from a Vault went.</summary>
     public void FlashScrap() => scrapFlash.Play();
 
@@ -193,21 +204,24 @@ public class UIManager : MonoBehaviour
     // Numbered formats, so every line can count up without building a new text each frame.
     private void ShowBreakdown(RunResult result)
     {
-        int total = result.isDoubled ? result.Total * 2 : result.Total;
+        // An ad doubles these two lines and nothing else, so the 2x stands beside them.
+        int loot = result.isDoubled ? 2 : 1;
+        int collected = result.collectedScrap * loot, forKills = result.killScrap * loot;
         if (result.isEndless)
         {
             breakdownCounter.RollAll(EndlessFormat(result), BREAKDOWN_SECONDS, new float[] { result.distanceMeters, result.seconds / 60, result.seconds % 60,
-                result.kills, result.collectedScrap, result.killScrap, result.extractionBonus, total });
+                result.kills, collected, forKills, result.extractionBonus, result.Total });
             return;
         }
-        breakdownCounter.RollAll(StageFormat(result), BREAKDOWN_SECONDS, new float[] { result.collectedScrap, result.killScrap, result.stageReward, total });
+        breakdownCounter.RollAll(StageFormat(result), BREAKDOWN_SECONDS, new float[] { collected, forKills, result.stageReward, result.Total });
     }
 
     private static string StageFormat(RunResult result)
     {
-        return "Scrap collected<pos=75%>+{0}\nKill bonus<pos=75%>+{1}\n" +
+        string doubled = DoubledMark(result);
+        return $"Scrap collected{doubled}<pos=75%>" + "+{0}\n" + $"Kill bonus{doubled}<pos=75%>" + "+{1}\n" +
             (result.isReplay ? "Replay reward" : "Stage reward") + "<pos=75%>" + (result.victory ? "+{2}" : "MISSED") + "\n" +
-            "<b>TOTAL SCRAP<pos=75%>" + TotalFormat(result, "{3}") + "</b>";
+            "<b>TOTAL SCRAP<pos=75%><color=#FACC15>+{3}</color></b>";
     }
 
     private static string EndlessFormat(RunResult result)
@@ -215,15 +229,12 @@ public class UIManager : MonoBehaviour
         return RecordLine("Distance", "{0} m", result.records.distance) +
             RecordLine("Time", "{1:00}:{2:00}", result.records.time) +
             RecordLine("Kills", "{3}", result.records.kills) +
-            "Scrap + kill bonus<pos=68%>+{4} +{5}\n" +
+            $"Scrap + kill bonus{DoubledMark(result)}<pos=68%>" + "+{4} +{5}\n" +
             "Extraction bonus<pos=68%>" + (result.victory ? "<color=#4ADE80>+{6}</color>" : "MISSED") + "\n" +
-            "<b>TOTAL SCRAP<pos=68%>" + TotalFormat(result, "{7}") + "</b>";
+            "<b>TOTAL SCRAP<pos=68%><color=#FACC15>+{7}</color></b>";
     }
 
-    private static string TotalFormat(RunResult result, string number)
-    {
-        return result.isDoubled ? $"<color=#FACC15>+{number} (2x)</color>" : $"<color=#FACC15>+{number}</color>";
-    }
+    private static string DoubledMark(RunResult result) => result.isDoubled ? " <color=#FACC15><b>2x</b></color>" : "";
 
     private static string RecordLine(string label, string value, bool isRecord)
     {
@@ -249,7 +260,7 @@ public class UIManager : MonoBehaviour
         bool canDouble = GameDataManager.Instance != null && RewardedAds.IsReady(AdPlacement.DoubleScrap) && RunRules.CanDoubleScrap(shownResult);
         doubleScrapButton.gameObject.SetActive(canDouble);
         doubleScrapButton.interactable = !RewardedAds.IsBusy;
-        doubleScrapText.text = $"2x SCRAP: +{shownResult.Total} (WATCH AD)";
+        doubleScrapText.text = $"2x LOOT: +{shownResult.Lootable} (WATCH AD)";
 
         // Nobody leaves while an ad is open.
         bool isBlocked = NextRun().HasValue && RosterRules.IsOverCap(GameDataManager.Instance.gameData);
@@ -495,9 +506,15 @@ public class UIManager : MonoBehaviour
     {
         timerText.SetText("BOSS");
         SetFill(stageProgressFill, 1f);
-        bossNameText.text = bossName;
+        bossNameText.text = shownBossName = bossName;
         bossBar.SetActive(true);
         radio.Show(RunManager.Instance.stage.bossRadioLine);
+    }
+
+    /// <summary>Shows a call to action in place of the boss's name. Null brings the name back.</summary>
+    public void ShowBossWarning(string warning)
+    {
+        bossNameText.text = warning ?? shownBossName;
     }
 
     public void UpdateBoss(float healthFraction, BossBarState state)
@@ -505,6 +522,7 @@ public class UIManager : MonoBehaviour
         SetFill(bossFill, healthFraction);
         bossFillImage.color = state == BossBarState.Vulnerable ? BOSS_VULNERABLE_COLOR
             : state == BossBarState.Barricaded ? BOSS_BARRICADED_COLOR
+            : state == BossBarState.Channeling ? BOSS_CHANNELING_COLOR
             : BOSS_ARMORED_COLOR;
     }
 

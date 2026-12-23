@@ -15,7 +15,9 @@ MonoBehaviour:
   killsPerBonusStep: 10
   bonusPerStep: 0.1
   maxKillBonus: 2
+  maxCampaignKillBonus: 1.5
   extractionBonus: 0.2
   stageRescueChance: 0.35
   endlessRescueChance: 0.1
   pityIncrease: 0.15
+  missingClassWeight: 3

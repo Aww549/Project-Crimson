@@ -35,7 +35,15 @@ public class SanctuaryManager : MonoBehaviour
     void Start()
     {
         GameDataManager manager = GameDataManager.Instance;
-        if (manager != null && SpecialistRules.GrantStarter(manager.gameData, ROLL)) manager.SaveGame();
+        if (manager == null) return;
+
+        GameData data = manager.gameData;
+        int deployed = data.deployedIds.Count;
+        RosterRules.RemoveInvalidDeployments(data);
+        bool changed = data.deployedIds.Count != deployed;
+        changed |= SpecialistRules.MakeNamesUnique(data, ROLL);
+        changed |= SpecialistRules.GrantStarter(data, ROLL);
+        if (changed) manager.SaveGame();
     }
 
     /// <summary>Returns the Trait asset for a saved trait id, or null if there is none.</summary>
@@ -50,12 +58,16 @@ public class SanctuaryManager : MonoBehaviour
         return archetypesById.TryGetValue(archetypeId, out SurvivorArchetype archetype) ? archetype : null;
     }
 
-    /// <summary>Creates a stranded Specialist of any class and tier.</summary>
-    public Survivor CreateRescue() => SpecialistRules.CreateRescue(archetypeIds, ROLL);
+    /// <summary>Creates a stranded Specialist to suit the loaded roster. Needs a GameDataManager.</summary>
+    public Survivor CreateRescue()
+    {
+        GameDataManager manager = GameDataManager.Instance;
+        return SpecialistRules.CreateRescue(manager.gameData, archetypeIds, manager.RunConfig, ROLL);
+    }
 
-    /// <summary>Creates a Specialist with a random name and traits rolled for their tier.</summary>
+    /// <summary>Creates a Specialist with a free name and traits rolled for their tier. Needs a GameDataManager.</summary>
     public Survivor CreateSpecialist(SurvivorArchetype archetype, int tier)
     {
-        return SpecialistRules.Create(archetype.name, tier, ROLL);
+        return SpecialistRules.Create(GameDataManager.Instance.gameData, archetype.name, tier, ROLL);
     }
 }

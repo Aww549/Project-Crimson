@@ -24,7 +24,7 @@ param(
     [ValidateRange(0, 1000)][int]$LastStage = 0,
     # Endless runs for every mix of profile and ads, and each of the three gear snapshots. Ads change nothing here, so only the first ads setting plays them.
     [ValidateRange(0, 100000)][int]$EndlessRuns = 0,
-    # Runs of each benchmark stage (3, 5, 10 and 15) at fixed gear. Also only for the first ads setting.
+    # Runs of each benchmark stage (3, 5, 10, 15, 20, 22, 25 and 30) at fixed gear. Also only for the first ads setting.
     [ValidateRange(0, 100000)][int]$StageRuns = 0,
     # Processes at once. Each needs one CPU thread and about 180 MB of memory.
     [ValidateRange(1, 128)][int]$Workers = [Math]::Max(1, [Math]::Min(12, [Environment]::ProcessorCount - 4)),

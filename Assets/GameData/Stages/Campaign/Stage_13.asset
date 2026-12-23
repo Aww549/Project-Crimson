@@ -17,7 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 95
-  radioLine: Heavies up front, Runners right behind them. Mind the second row.
+  radioLine: The crew works in shifts. Heavies up front, Runners right behind them.
+    Mind the second row.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

@@ -24,14 +24,24 @@ public class BossController : EnemyTarget
     private const float WARNING_SCALE_PER_CYCLE = 0.88f;
     private const float MIN_WARNING_TIME = 0.7f;
 
-    private const float ARMORED_DAMAGE = 0.3f;
+    // A staggered shield opens a window this long, as a fraction of a full one.
+    private const float STAGGER_WINDOW = 0.6f;
     private const float VULNERABLE_DAMAGE = 1.5f;
     private static readonly Color VULNERABLE_COLOR = new Color(1f, 0.9f, 0.25f);
     private static readonly Color BARRICADED_COLOR = new Color(0.4f, 0.5f, 0.6f);
+    private static readonly Color CHANNEL_COLOR = new Color(1f, 0.1f, 0.6f);
+    public const string CHANNEL_WARNING = "SHOOT TO STOP THE SCREAM!";
+    // A grenade is worth this many times its damage against a channel.
+    private const float BLAST_CHANNEL_DAMAGE = 3f;
+    private const int NO_LANE = -1;
 
     public string displayName = "BOSS";
     [SerializeField] private float maxHealth = 2000f;
     [SerializeField] private float vulnerableTime = 5f;
+    [Tooltip("Damage taken outside a Vulnerable Window, as a fraction.")]
+    [SerializeField] private float armoredDamage = 0.3f;
+    [Tooltip("Health fractions, highest first, where the next phase starts. Empty for a boss with one phase.")]
+    [SerializeField] private float[] phaseStarts = new float[0];
     [SerializeField] private BossAttack attack;
     [Tooltip("Sent down the lane the boss is not in. The last entry grows by one every cycle.")]
     [SerializeField] private List<LaneSpawn> support = new List<LaneSpawn>();
@@ -41,6 +51,10 @@ public class BossController : EnemyTarget
     [SerializeField] private HitPunch hitPunch;
     [Tooltip("Only for a boss with a barricade.")]
     [SerializeField] private GameObject barricadeVisual;
+    [Tooltip("Only for a pair: the second body, which holds the other lane.")]
+    [SerializeField] private BossPartner partner;
+    [Tooltip("Only for a pair: this body's shield.")]
+    [SerializeField] private GameObject shieldVisual;
 
     private State state;
     private float stateTime;
@@ -50,6 +64,9 @@ public class BossController : EnemyTarget
     private float currentHealth;
     private float barricadeHealth;
     private float barricadeMaxHealth;
+    private float channelHealth;
+    private float channelMaxHealth;
+    private int nextShieldLane;
     private float supportHealth;
     private Spawner spawner;
     private UIManager ui;
@@ -60,6 +77,13 @@ public class BossController : EnemyTarget
     public float LaneWidth { get; private set; }
     public int SquadLane => Squad.position.x < 0f ? 0 : 1;
     public bool HasBarricade => barricadeHealth > 0f;
+    /// <summary>True until enough damage has interrupted it.</summary>
+    public bool IsChanneling => channelHealth > 0f;
+    public int Lane => lane;
+    /// <summary>0 at first, and one more for every phaseStarts it has dropped below.</summary>
+    public int Phase { get; private set; }
+    /// <summary>The lane whose body takes no damage, or -1. Only a pair ever has one.</summary>
+    public int ShieldedLane { get; private set; } = NO_LANE;
     public bool IsVulnerable => state == State.Vulnerable;
     public override float Health => currentHealth;
 
@@ -88,6 +112,8 @@ public class BossController : EnemyTarget
 
         currentHealth = maxHealth;
         lane = 1 - SquadLane;
+        nextShieldLane = lane;
+        if (partner != null) partner.transform.localPosition = new Vector3(LaneX(1 - lane) - LaneX(lane), 0f, 0f);
         SetState(State.Entering, ENTRY_TIME);
         transform.position = new Vector3(LaneX(lane), transform.position.y, Squad.position.z + ENTRY_DISTANCE);
         ui.ShowBoss(displayName);
@@ -95,10 +121,7 @@ public class BossController : EnemyTarget
     }
 
     /// <summary>Clears the attack in progress. Called by the RunManager however the run ends.</summary>
-    public void StopFight()
-    {
-        attack.Cancel();
-    }
+    public void StopFight() => CancelAttack();
 
     void Update()
     {
@@ -117,7 +140,7 @@ public class BossController : EnemyTarget
                 break;
 
             case State.Attacking:
-                if (attack.Tick(this)) StartVulnerable();
+                if (attack.Tick(this)) StartVulnerable(attack.VulnerableScale);
                 break;
 
             case State.Vulnerable:
@@ -151,16 +174,24 @@ public class BossController : EnemyTarget
     {
         batchesSent = 0;
         SetState(State.Adds, BATCHES * BATCH_INTERVAL);
+        if (partner != null) ShieldLane(nextShieldLane);
         ShowCondition();
     }
 
     // Always the lane it is not in: zombies never walk through it, and the squad must choose what to shoot.
+    // A pair fills both lanes, so theirs come from behind the shield.
     private void SendBatch()
     {
         batchesSent++;
-        lane = 1 - lane;
+        if (partner == null) lane = 1 - lane;
+        SendSupport(support, Cycle, partner == null ? 1 - lane : ShieldedLane);
+    }
+
+    /// <summary>Sends zombies down one lane, tougher every cycle. The last entry gets the extras.</summary>
+    public void SendSupport(List<LaneSpawn> spawns, int extraOnLast, int supportLane)
+    {
         float health = supportHealth * (1f + Cycle * SUPPORT_HEALTH_PER_CYCLE);
-        spawner.SpawnSupport(support, Cycle, 1 - lane, SUPPORT_DISTANCE, health);
+        spawner.SpawnSupport(spawns, extraOnLast, supportLane, SUPPORT_DISTANCE, health);
     }
 
     private void StartAttack()
@@ -170,9 +201,16 @@ public class BossController : EnemyTarget
         ShowCondition();
     }
 
-    private void StartVulnerable()
+    private void CancelAttack()
     {
-        SetState(State.Vulnerable, vulnerableTime * attack.VulnerableScale);
+        attack.Cancel();
+        StopChannel();
+    }
+
+    private void StartVulnerable(float scale)
+    {
+        SetState(State.Vulnerable, vulnerableTime * scale);
+        if (partner != null) ShieldLane(NO_LANE);
         ShowCondition();
     }
     #endregion
@@ -193,17 +231,68 @@ public class BossController : EnemyTarget
         ShowCondition();
     }
 
-    /// <summary>A barricade takes full damage and soaks up everything until it breaks.</summary>
-    public override void TakeDamage(float amount, bool isBigHit = false)
+    /// <summary>Starts a cast that this much damage interrupts. The boss bar shows what is left to deal.</summary>
+    public void StartChannel(float interruptDamage)
+    {
+        channelHealth = channelMaxHealth = interruptDamage;
+        ui.ShowBossWarning(CHANNEL_WARNING);
+        ShowCondition();
+    }
+
+    /// <summary>Ends the cast, whether it was interrupted or not.</summary>
+    public void StopChannel()
+    {
+        if (channelMaxHealth == 0f) return;
+        channelHealth = channelMaxHealth = 0f;
+        ui.ShowBossWarning(null);
+        ShowCondition();
+    }
+
+    /// <summary>Puts the pair's shield in one lane, or takes it down with -1.</summary>
+    public void ShieldLane(int index)
+    {
+        ShieldedLane = index;
+        // It comes back where it last was, which is the lane the squad has learned to leave.
+        if (index != NO_LANE) nextShieldLane = index;
+        ShowShield(lane, ShieldedLane == lane);
+        ShowShield(1 - lane, ShieldedLane == 1 - lane);
+        ShowCondition();
+    }
+
+    /// <summary>Only for show. ShieldLane decides who is protected.</summary>
+    public void ShowShield(int index, bool isShown) => (index == lane ? shieldVisual : partner.ShieldVisual).SetActive(isShown);
+
+    public override void TakeDamage(float amount, bool isBigHit = false) => TakeHit(this, lane, hitFlash, hitPunch, amount, isBigHit, false);
+
+    public override void TakeBlast(float damage) => TakeHit(this, lane, hitFlash, hitPunch, damage, true, true);
+
+    /// <summary>The second body was hit. Both share one health bar.</summary>
+    public void TakePartnerHit(HitFlash flash, HitPunch punch, float amount, bool isBigHit, bool isBlast)
+    {
+        TakeHit(partner, 1 - lane, flash, punch, amount, isBigHit, isBlast);
+    }
+
+    // A barricade takes full damage and soaks up everything until it breaks.
+    private void TakeHit(EnemyTarget body, int bodyLane, HitFlash flash, HitPunch punch, float amount, bool isBigHit, bool isBlast)
     {
         if (state == State.Dead) return;
 
-        hitFlash.Flash();
-        hitPunch.Punch();
+        flash.Flash();
+        punch.Punch();
+        if (bodyLane == ShieldedLane)
+        {
+            if (!isBlast)
+            {
+                AudioManager.Play(SoundId.GateHit);
+                CombatFx.BossBlocked(body);
+                return;
+            }
+            Stagger();
+        }
         AudioManager.Play(HasBarricade ? SoundId.GateHit : SoundId.HeavyThud);
         if (HasBarricade)
         {
-            CombatFx.BossHit(this, amount, isBigHit);
+            CombatFx.BossHit(body, amount, isBigHit);
             barricadeHealth -= amount;
             if (HasBarricade) ShowCondition();
             else
@@ -214,11 +303,37 @@ public class BossController : EnemyTarget
             return;
         }
 
-        float dealt = amount * (IsVulnerable ? VULNERABLE_DAMAGE : ARMORED_DAMAGE);
+        if (IsChanneling)
+        {
+            channelHealth -= isBlast ? amount * BLAST_CHANNEL_DAMAGE : amount;
+            if (!IsChanneling) ui.ShowBossWarning(null);
+        }
+
+        float dealt = amount * (IsVulnerable ? VULNERABLE_DAMAGE : armoredDamage);
         currentHealth -= dealt;
-        CombatFx.BossHit(this, dealt, isBigHit || IsVulnerable);
+        CombatFx.BossHit(body, dealt, isBigHit || IsVulnerable);
+        if (Phase < phaseStarts.Length && currentHealth <= phaseStarts[Phase] * maxHealth) StartNextPhase();
         ShowCondition();
         if (currentHealth <= 0f) Die();
+    }
+
+    // A grenade on the shield. Whatever the pair was doing stops, and both are open for a while.
+    private void Stagger()
+    {
+        CancelAttack();
+        AudioManager.Play(SoundId.GateBreak);
+        StartVulnerable(STAGGER_WINDOW);
+    }
+
+    // Health stops at the edge of the phase, so one big hit cannot skip it.
+    private void StartNextPhase()
+    {
+        currentHealth = phaseStarts[Phase] * maxHealth;
+        Phase++;
+        CancelAttack();
+        AudioManager.Play(SoundId.Scream);
+        CombatFx.ScreamBlast(transform);
+        StartVulnerable(1f);
     }
 
     private void Die()
@@ -232,13 +347,20 @@ public class BossController : EnemyTarget
     // The body and the bar always show the same thing. HitFlash returns to this color after every hit.
     private void ShowCondition()
     {
-        if (HasBarricade) hitFlash.SetRestColor(BARRICADED_COLOR);
-        else if (IsVulnerable) hitFlash.SetRestColor(VULNERABLE_COLOR);
-        else hitFlash.SetRestColor(null);
+        hitFlash.SetRestColor(RestColor(lane));
+        if (partner != null) partner.HitFlash.SetRestColor(RestColor(1 - lane));
 
-        BossBarState bar = HasBarricade ? BossBarState.Barricaded : IsVulnerable ? BossBarState.Vulnerable : BossBarState.Armored;
-        // While the barricade stands, the bar shows that instead, so breaking it reads as progress.
-        ui.UpdateBoss(HasBarricade ? barricadeHealth / barricadeMaxHealth : currentHealth / maxHealth, bar);
+        // While a barricade stands or a cast can be stopped, the bar shows that instead, so breaking it reads as progress.
+        if (HasBarricade) ui.UpdateBoss(barricadeHealth / barricadeMaxHealth, BossBarState.Barricaded);
+        else if (IsChanneling) ui.UpdateBoss(channelHealth / channelMaxHealth, BossBarState.Channeling);
+        else ui.UpdateBoss(currentHealth / maxHealth, IsVulnerable ? BossBarState.Vulnerable : BossBarState.Armored);
+    }
+
+    private Color? RestColor(int bodyLane)
+    {
+        if (HasBarricade || bodyLane == ShieldedLane) return BARRICADED_COLOR;
+        if (IsVulnerable) return VULNERABLE_COLOR;
+        return IsChanneling ? CHANNEL_COLOR : (Color?)null;
     }
     #endregion
 }

@@ -46,6 +46,16 @@ public class LaneHazard : MonoBehaviour
         for (int i = active.Count - 1; i >= 0; i--) PoolManager.Release(active[i].gameObject);
     }
 
+    /// <summary>False if a pool in either lane is too near this spot for the squad to weave between the two.</summary>
+    public static bool HasRoomAt(float z, float gap)
+    {
+        foreach (LaneHazard hazard in active)
+        {
+            if (Mathf.Abs(hazard.transform.position.z - z) < gap) return false;
+        }
+        return true;
+    }
+
     public void Launch(Vector3 from)
     {
         start = from;
@@ -76,7 +86,8 @@ public class LaneHazard : MonoBehaviour
         if (hasHit || !other.TryGetComponent(out PlayerManager player)) return;
         hasHit = true;
 #if SWARM_SIM
-        SwarmTelemetry.NextHit = HitSource.Hazard;
+        // Before a boss arrives, only Spitters leave pools.
+        SwarmTelemetry.NextHit = RunManager.Instance.IsBossFight ? HitSource.Hazard : HitSource.Spitter;
 #endif
         player.TakeHit(damage);
     }

@@ -12,7 +12,7 @@ $MAX_LOSS_RATE = 0.4
 # Stages that lose more than this get a damage breakdown. Lower than an anomaly, to show trouble coming.
 $DAMAGE_LOSS_RATE = 0.25
 $MIN_BOSS_SECONDS = 15
-$MAX_BOSS_SECONDS = 60
+$MAX_BOSS_SECONDS = 70
 $MIN_UPGRADE_SHARE = 0.05
 $SMALL_SAMPLE = 30
 
@@ -140,7 +140,7 @@ function Add-Stages($ad) {
     Add-Table @(@('Stage', 'Attempts', 'First try', 'Win', 'Likely range') + $PROFILES + @('Retries', 'HP left', 'Seconds', 'Boss seconds')) $table
 }
 
-$SOURCES = [ordered]@{ lostShambler = 'Shambler'; lostRunner = 'Runner'; lostHeavy = 'Heavy'; lostSlam = 'Slam'; lostHazard = 'Hazard' }
+$SOURCES = [ordered]@{ lostShambler = 'Shambler'; lostRunner = 'Runner'; lostHeavy = 'Heavy'; lostSpitter = 'Spitter'; lostSlam = 'Slam'; lostHazard = 'Hazard' }
 
 function Add-Damage($ad) {
     $byStage = Group-Rows (Select-Rows $attempts { param($r) $r.ads -eq $ad }) { param($r) $r.stage }

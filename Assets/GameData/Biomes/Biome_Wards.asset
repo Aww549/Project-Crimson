@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6744962ed82aa3e4fa8ee4e91d396d37, type: 3}
+  m_Name: Biome_Wards
+  m_EditorClassIdentifier: Assembly-CSharp::BiomeData
+  locationName: 'Quarantine: The Wards'
+  locationNumber: 3
+  roadMaterial: {fileID: 2100000, guid: b67a612efca91464995104f8005e3aca, type: 2}
+  dashMaterial: {fileID: 2100000, guid: 9b25e0d6051f0bf4f85ca00280e99b8e, type: 2}
+  fogColor: {r: 0.24, g: 0.18, b: 0.33, a: 1}
+  fogStart: 75
+  fogEnd: 125
+  lightColor: {r: 0.88, g: 0.84, b: 1, a: 1}
+  lightIntensity: 1.7
+  ambientColor: {r: 0.49, g: 0.44, b: 0.6, a: 1}

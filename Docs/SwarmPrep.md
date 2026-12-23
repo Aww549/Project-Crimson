@@ -20,7 +20,7 @@ You can keep working in the Editor meanwhile. The swarm never reads or writes `g
 | `-Campaigns` | New save to `-LastStage`, at most 4 runs per stage, for each profile and ads setting | 0 |
 | `-LastStage` | The stage a campaign has to clear. It decides the columns of `campaigns_*.csv` and how many campaigns share a worker: 5 to Stage 15, 2 to Stage 30 | The last one |
 | `-EndlessRuns` | Endless runs for each profile and each gear snapshot | 0 |
-| `-StageRuns` | Runs of Stages 3, 5, 10 and 15 at fixed gear, for each profile | 0 |
+| `-StageRuns` | Runs of Stages 3, 5, 10, 15, 20, 22, 25 and 30 at fixed gear, for each profile | 0 |
 | `-Profiles`, `-Ads` | Which players, for example `-Profiles Balanced -Ads off` | All, both |
 | `-Workers` | Processes at once. Each uses one CPU thread and about 180 MB | 12, fewer on small PCs |
 | `-Seed` | The same seed plays exactly the same games | 1 |
@@ -31,15 +31,16 @@ With `-File`, PowerShell cannot pass lists. For several profiles, run `& Tools\R
 ### The players
 `SwarmProfile` holds every number for Careful, Balanced, Greedy and Sloppy. `SwarmBot` drives and `SwarmPolicy` makes the Sanctuary choices.
 
-* **Ads on**, the same for every profile: 2x Scrap after every victory or extraction, never after a defeat, and a free Medevac for everyone Downed. This is the most any player could get from ads.
+* **Ads on**, the same for every profile: 2x collected and kill Scrap after every victory or extraction, never after a defeat, and a free Medevac for everyone Downed. This is the most any player could get from ads.
 * **Squad, the same for every profile:** Slot 2 is the first thing bought once two Ready Specialists of different classes could fill it and there is enough Scrap. A Medevac is always bought if nobody else is Ready.
 * **Farming:** after enough losses in a row, Careful and Balanced replay the last boss stage they cleared. Greedy and Sloppy play Endless. Everyone plays Endless until a boss has been cleared.
-* **Fixed gear** for the benchmarks is in `SwarmDriver`: Fresh, Stage 8 and Stage 15. The last two are estimates until a large batch shows what players really own by then.
+* **Fixed gear** for the benchmarks is in `SwarmDriver`: Fresh, Stage 8, Stage 15, Stage 22 and Stage 30. All but the first are estimates until a large batch shows what players really own by then. Endless uses only the first three.
+* **Bosses 4 to 6:** bots treat a scream like a Vulnerable Window, stay in front of the Warden without the shield, leave a lane that Patient Zero has taken, and save the grenade for a scream, a shield or an open boss.
 
 Bots show which stages and prices stand out. Their win rates are not real players' win rates.
 
 ### What hurt the squad
-Each row of `runs_*.csv` splits the health lost by source (`lostShambler` to `lostHazard`), and names the last blow (`killedBy`), the deployed `classes` and the health when the boss arrived (`bossStartHp`, 0 if it never did). `bossLostZombies` is the part lost to zombies during the boss fight. Anything new that calls `PlayerManager.TakeHit` must set `SwarmTelemetry.NextHit` first, or the worker fails.
+Each row of `runs_*.csv` splits the health lost by source (`lostShambler` to `lostSpitter`), and names the last blow (`killedBy`), the deployed `classes` and the health when the boss arrived (`bossStartHp`, 0 if it never did). `bossLostZombies` is the part lost to zombies during the boss fight. `lostSpitter` covers a Spitter's pools as well as its touch, and `lostHazard` is only what bosses leave on the road. Anything new that calls `PlayerManager.TakeHit` must set `SwarmTelemetry.NextHit` first, or the worker fails.
 
 ### Speed and accuracy
 Every frame is 1/60 of a second of game time, give or take 5% (`Time.captureDeltaTime`), and frames run as fast as the CPU allows. Lane changes and contact depend slightly on frame length, so this plays like a 60 fps phone.
@@ -63,12 +64,12 @@ Every mode passed on every measure. Still use the default for all batches: it is
 
 The 5% variation matters. With perfectly even frames, timers that last a whole number of frames always round the same way, and the first run in every process lost about 20 more HP than in real time.
 
-Run `Tools\TestSwarmFidelity.ps1` again after changing movement, firing or physics. It takes about 15 minutes, because the reference runs in real time.
+Run `Tools\TestSwarmFidelity.ps1` again after changing movement, firing or physics. It takes about 30 minutes, because the reference runs in real time.
 
 ### The golden check
 The same seed plays exactly the same games, so work that should not change gameplay (UI, effects, sound, text) must leave the run CSVs byte for byte the same. This is a much sharper test than comparing win rates, and takes about 100 seconds.
 
-`SwarmOutput\B4_cooldown` is the current golden batch: Phase 4B, with the cooldown fix. To check a change, rebuild the player, then from inside PowerShell:
+`SwarmOutput\B4_cooldown` is the golden batch for everything up to D0. D1 changed the economy on purpose, so it no longer matches; `D3_30stage` will replace it. To check a change, rebuild the player, then from inside PowerShell:
 
 ```
 & Tools\RunSwarm.ps1 -Profiles Balanced,Sloppy -Campaigns 5 -LastStage 15 -StageRuns 10 -EndlessRuns 4 -Seed 7 -OutDir SwarmOutput\Check
@@ -107,9 +108,9 @@ The guard only works in batchmode. The same driver run from a menu item in an op
 
 | Asset | Holds |
 | :--- | :--- |
-| `Assets/GameData/RunConfig.asset` | Kill bonus step and cap, Endless extraction bonus, stage and Endless rescue chance, pity increase |
+| `Assets/GameData/RunConfig.asset` | Kill bonus step and caps (campaign and Endless), extraction bonus, stage and Endless rescue chance, pity increase, how much rescues favour missing classes |
 | `Assets/GameData/SanctuaryConfig.asset` | Tier stages, level caps, upgrade and slot prices, kill Scrap per Scavenging level |
-| `Assets/GameData/Campaign.asset` | The 15 stages: waves, duration, Scrap reward, boss |
+| `Assets/GameData/Campaign.asset` | The 30 stages: waves, duration, Scrap reward, boss |
 | `Resources/Traits`, `Resources/SurvivorArchetypes` | Trait and class numbers |
 
 Load the first three with `AssetDatabase.LoadAssetAtPath`. Passing a null config uses the defaults written in code, which would hide a change made in the asset, so the driver should fail if an asset does not load.
@@ -160,6 +161,5 @@ The payout is the same, with these differences:
 
 ## 7. Limits
 
-* **Stages 16-30 do not exist yet,** so campaigns end at Stage 15 and Tier 4 cannot be reached.
 * **Lane changes and the camera still depend slightly on frame rate.** The swarm plays at 60. Fire rate no longer does (see Speed and accuracy).
 * **Bots never use Second Wind.** `SwarmAds` always refuses it, so ads-on results leave out what a revive on a boss stage is worth.

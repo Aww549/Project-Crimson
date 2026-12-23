@@ -33,6 +33,7 @@ public class CombatFx : MonoBehaviour
     private static readonly Color SCRAP_COLOR = new Color(1f, 0.75f, 0.2f);
     private static readonly Color BLOCKED_COLOR = new Color(0.45f, 0.9f, 1f);
     private static readonly Color HURT_COLOR = new Color(1f, 0.3f, 0.25f);
+    private static readonly Color SCREAM_COLOR = new Color(1f, 0.1f, 0.6f);
 
     // Beside the leader, clear of the riflemen behind.
     private static readonly Vector3 SQUAD_POPUP_OFFSET = new Vector3(0f, 2.5f, 1.5f);
@@ -44,6 +45,8 @@ public class CombatFx : MonoBehaviour
     private const float GATE_RING_RADIUS = 4f;
     private const float VAULT_RING_RADIUS = 8f;
     private const float RING_GAP = 0.14f;
+    private const float SCREAM_PULSE_RADIUS = 9f;
+    private const float SCREAM_BLAST_RADIUS = 26f;
 
     // Direction and distance the camera is knocked, in meters.
     private static readonly Vector3 HURT_KICK = new Vector3(0f, 0f, -0.6f);
@@ -131,6 +134,28 @@ public class CombatFx : MonoBehaviour
     {
         if (instance == null) return;
         instance.ShowHit(boss, Vector3.up * 3.5f, boss.transform, damage, isBigHit);
+    }
+
+    /// <summary>A hit that a boss's shield stopped.</summary>
+    public static void BossBlocked(Component body)
+    {
+        if (instance == null) return;
+        instance.ShowPopup(body, Vector3.up * 3.5f, body.transform, "BLOCKED", 0f, BLOCKED_COLOR, BLOCKED_SIZE);
+    }
+
+    /// <summary>A ring around a boss that is building up a scream.</summary>
+    public static void ScreamPulse(Transform boss)
+    {
+        if (instance != null) instance.ShowRing(boss, Vector3.zero, SCREAM_COLOR, SCREAM_PULSE_RADIUS, 0f);
+    }
+
+    /// <summary>The scream itself: rings that reach the squad, and a kick.</summary>
+    public static void ScreamBlast(Transform boss)
+    {
+        if (instance == null) return;
+        instance.ShowRing(boss, Vector3.zero, SCREAM_COLOR, SCREAM_BLAST_RADIUS, 0f);
+        instance.ShowRing(boss, Vector3.zero, SCREAM_COLOR, SCREAM_BLAST_RADIUS, RING_GAP);
+        instance.Kick(HURT_KICK);
     }
 
     public static void VaultPayout(Component vault, int scrap)

@@ -17,7 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 65
-  radioLine: That is the Industrial Corridor. Longer road, bigger crowds. Pace yourselves.
+  radioLine: 'The council heard what you did to the Roadblock. New orders: reopen
+    the fuel route.'
   bossRadioLine: 
   waves:
   - arrivalTime: 5

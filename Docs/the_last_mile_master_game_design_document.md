@@ -56,7 +56,7 @@ Waves escalate dynamically across each stage and include brief **Breather Waves*
 * **Normal (Shambler):** Baseline horde threat that creates stack depth in a lane.
 * **Fast Runner:** High-speed sprinter that punishes autopilot and forces urgent lane snaps.
 * **Heavy Tank:** High-HP anchor that absorbs sustained gunfire and body-blocks shots meant for threats behind it.
-* **Future Expansion Threats:** Regional hazards such as a **Spitter** (lane/screen hazard) introduced in later locations.
+* **Spitter** *(Quarantine, from Stage 17)*: Keeps walking slowly and spits infected pools into the squad's lane, at least two seconds ahead. It never closes both lanes at once. Kill it early or keep weaving. Never appears in Endless.
 
 ### Shoot-to-Break Gates (Run Ceiling & Risk/Reward)
 Permanent Sanctuary upgrades set your **starting floor**; mid-run gates control your **temporary power ceiling** and reset after every stage. Gates must be shot to break and display live visual feedback (hit counters / color shifts) on every bullet impact:
@@ -70,7 +70,7 @@ Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or toug
 ### Stage Flow
 * **Stage Banner:** Each campaign stage opens with its number and location (e.g. *STAGE 2 — OUTSKIRTS*) for about 2 seconds, without blocking input.
 * **No Dead Air:** On campaign stages, including the stretch before a boss, the clock drops to **3 seconds** once every wave has spawned, no enemy is left, and no open gate, Scrap pickup or rescue is still ahead. This never applies in Endless.
-* **Next Stage:** Clearing Stages 1–14 offers *Next Stage*, which launches the following stage directly. A roster over its cap blocks it until someone is dismissed in Sanctuary, and it asks for confirmation if leaving would lose a Specialist. A defeat offers *Retry* instead. Clearing the last authored stage returns to the Campaign view. *Sanctuary* and *Main Menu* are always offered too.
+* **Next Stage:** Clearing Stages 1–29 offers *Next Stage*, which launches the following stage directly. A roster over its cap blocks it until someone is dismissed in Sanctuary, and it asks for confirmation if leaving would lose a Specialist. A defeat offers *Retry* instead. Clearing the last authored stage returns to the Campaign view. *Sanctuary* and *Main Menu* are always offered too.
 
 ---
 
@@ -92,6 +92,28 @@ Bosses hold the far end of the road, reposition between lanes, and cycle through
 2. **Telegraphed Attack:** Highlights a targeted lane with a clear red warning indicator before unleashing a heavy strike or hazard, forcing the player to dodge into the safe lane.
 3. **Vulnerable Window:** Pauses briefly to allow focused DPS dumps and Grenadier bursts.
 
+| Stage | Boss | Attack | Counterplay |
+| :--- | :--- | :--- | :--- |
+| 5 | **Roadblock** | Slams the squad's lane | Leave the red lane |
+| 10 | **Tanker** | Leaves burning pools in alternating lanes | Weave |
+| 15 | **Foreman** | Hides behind a barricade and uses both attacks above | Break the barricade in time for a full window |
+| 20 | **The Siren** | Channels a scream in the other lane while Runners rush yours. If it finishes, a large wave comes | Shoot her until the magenta bar is empty. A grenade counts three times |
+| 25 | **The Wardens** | Two bodies, one per lane, one health bar. The shielded one takes no damage and slams its lane. The shield blinks, then swaps | Stay in front of the open one. A grenade breaks the shield and opens both |
+| 30 | **Patient Zero** | Infected pools, then the scream, then it takes a whole lane while a Heavy walks down the other. The next phase starts at 66% and 33% health, and always opens a Vulnerable Window | Everything learned so far |
+
+Every boss must be beatable without a Grenadier.
+
+### Story
+Told only through short radio lines from one dispatcher at Sanctuary, at the start of a stage and when a boss arrives.
+
+| Stages | Sector | Story |
+| :--- | :--- | :--- |
+| 1-5 | Outskirts | Routine supply runs. The Roadblock is an accidental ambush, so nothing on the radio warns of it |
+| 6-15 | Industrial Corridor | Sanctuary's council noticed. Reopen the fuel route, then remove the Foreman |
+| 16-20 | Quarantine: Checkpoint Row | Medicine convoys vanish. Something is calling the herds: the Siren |
+| 21-25 | Quarantine: The Wards | The medicine is behind a line that dead guards still hold |
+| 26-30 | Quarantine: Ground Zero | Find where the outbreak started, and end it |
+
 ### Replayability & Endgame (Zero Extra Art)
 * **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. The offer takes the timer's place at the top of the screen, so it never covers the road, and does nothing unless it is tapped. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
 * **Hard / Nightmare Mode:** Unlocks across Locations 1–3 upon clearing Stage 30, doubling campaign length with tougher scaling and higher Tier 3 Specialist drop rates.
@@ -112,7 +134,7 @@ Each class solves a specific 2-lane spatial problem with zero role overlap:
 | **Grenadier** | Manual Active Button | Triggered on demand via a single corner button (or PC hotkey) on a cooldown timer—wipes dense lane swarms, cracks stubborn gates before impact, or punishes exposed bosses. |
 
 ### Tiers (Tier 1 – Tier 3)
-Rescued Specialists roll a **Class**, a **Tier (1–3)**, and a set of **Combat Traits**:
+Rescued Specialists roll a **Class**, a **Tier (1–3)**, and a set of **Combat Traits**. A class the roster has nobody of is three times as likely. The roster may hold several of one class, but only one of each can deploy, and no two Specialists in it share a name:
 * **Tier 1:** Baseline class output; rolls a mix of minor positive perks and flaws.
 * **Tier 2:** Improved class output; stronger perks with fewer or no flaws.
 * **Tier 3:** Peak class output; guaranteed high-tier positive traits with zero flaws, making them prized extraction targets.
@@ -158,6 +180,7 @@ The Sanctuary Tier is always worked out from campaign progress and never saved. 
 | **4** | Stage 30 | Level 20 | Level 5 |
 
 * **Upgrade Prices:** 50 Scrap, plus 25 for each level already bought. First Aid Kit costs 150 Scrap, plus 100 for each level already bought.
+* **Kill Scrap:** Each kill pays 1 Scrap, plus 0.1 for every 10 kills in the raid, up to 1.5 in the campaign and 2 in Endless.
 * **Squad Slots:** The second slot costs **300 Scrap** at Tier 1; the third costs **800 Scrap** at Tier 2.
 * **Grandfathering:** Levels above the current cap (from older saves) keep working. Buying is blocked until the cap catches up.
 
@@ -178,7 +201,7 @@ Sanctuary's visual aesthetic evolves across **4 cohesive visual tiers** tied dir
 ## 8. Free-to-Play Monetization Philosophy
 
 Monetization is built strictly around **opt-in Rewarded Video Ads**—zero forced interstitial ads, zero energy systems, and zero artificial real-time wait walls. The game must be complete with ads switched off. **2x Scrap**, **Emergency Medevac** and **Second Wind** exist today as mock ads behind `IRewardedAdService`. A live SDK follows in Phase 5:
-1. **2x Scrap (Post-Run):** Pays the raid's total Scrap a second time, once per raid.
+1. **2x Scrap (Post-Run):** Pays the raid's collected and kill Scrap a second time, once per raid. Stage rewards and the extraction bonus are never doubled, so ads help without replacing play.
 2. **Second Wind (Mid-Run):** Once per attempt, on boss stages only: revive at 50% HP with a shield and 2.5 seconds of immunity, at any point in the stage.
 3. **Emergency Medevac (Hospital & Results Screen):** Optional ad alternative to spending Scrap on a downed Specialist's one-time save.
 

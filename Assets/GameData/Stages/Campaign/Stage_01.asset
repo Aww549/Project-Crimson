@@ -17,8 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 60
   scrapReward: 40
-  radioLine: Raid team, this is Sanctuary. One mile of bad road ahead. Break the
-    gates and bring us Scrap.
+  radioLine: Raid team, this is Sanctuary. Routine supply run. Break the gates and
+    bring home the Scrap.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

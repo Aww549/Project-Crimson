@@ -186,6 +186,7 @@ public class SpecialistSquad : MonoBehaviour
         // Backwards, because killed zombies leave the list.
         for (int i = EnemyTarget.Active.Count - 1; i >= 0; i--)
         {
+            if (i >= EnemyTarget.Active.Count) continue; // A pair of bosses leaves two places at once.
             EnemyTarget enemy = EnemyTarget.Active[i];
             if (enemy == target || IsOnShotPath(enemy.transform.position, from, to)) enemy.TakeDamage(damage, true);
         }

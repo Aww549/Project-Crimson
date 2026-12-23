@@ -17,8 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 60
   scrapReward: 55
-  radioLine: There are supply vaults still sealed out there. Crack them if your lanes
-    can spare the bullets.
+  radioLine: There are old supply vaults still sealed out there. Crack them if your
+    lanes can spare the bullets.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

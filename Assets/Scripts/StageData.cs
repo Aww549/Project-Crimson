@@ -16,7 +16,9 @@ public enum SpawnKind
     Scrap,
     CooldownResetGate,
     /// <summary>A stranded Specialist, guarded by every zombie in the same wave and lane. Not in every run.</summary>
-    Rescue
+    Rescue,
+    /// <summary>Keeps its distance and spits pools into the squad's lane.</summary>
+    Spitter
 }
 
 [Serializable]

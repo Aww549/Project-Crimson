@@ -1,6 +1,7 @@
 using UnityEngine;
 
-public enum ZombieArchetype { Shambler, Runner, Heavy }
+/// <summary>Append only: prefabs store these as numbers.</summary>
+public enum ZombieArchetype { Shambler, Runner, Heavy, Spitter }
 
 /// <summary>
 /// Every zombie on the highway. Archetypes differ only by the values on their prefab.
@@ -48,6 +49,8 @@ public class ZombieLogic : EnemyTarget
 
     public override float Health => currentHealth;
     public override bool IsLunging => state == State.Lunging;
+    /// <summary>Awake, and not yet close enough to lunge.</summary>
+    public bool IsAdvancing => state == State.Advancing;
 
     void Awake()
     {

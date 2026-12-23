@@ -27,7 +27,11 @@ public enum SoundId
     ScrapPickup,
     SkillReady,
     RadioCall,
-    VaultBanked
+    VaultBanked,
+    ScreamCharge,
+    Scream,
+    ShieldSwap,
+    Spit
 }
 
 /// <summary>Append only: SoundBank stores these as numbers.</summary>

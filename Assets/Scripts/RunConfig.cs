@@ -12,8 +12,10 @@ public class RunConfig : ScriptableObject
     [SerializeField, Min(1)] private int killsPerBonusStep = 10;
     [Tooltip("Added to the Scrap paid per kill at each step.")]
     [SerializeField, Min(0f)] private float bonusPerStep = 0.1f;
-    [Tooltip("Most Scrap paid per kill, before traits. Uncapped, the bonus would grow with the square of kills.")]
+    [Tooltip("Most Scrap paid per kill in Endless, before traits. Uncapped, the bonus would grow with the square of kills.")]
     [SerializeField, Min(1f)] private float maxKillBonus = 2f;
+    [Tooltip("The same cap on campaign stages. Lower, because late stages have many more zombies than early ones.")]
+    [SerializeField, Min(1f)] private float maxCampaignKillBonus = 1.5f;
 
     [Header("Endless")]
     [Tooltip("Paid on top of a run's Scrap for extracting, as a fraction of it. Dying pays none.")]
@@ -26,16 +28,20 @@ public class RunConfig : ScriptableObject
     [SerializeField, Range(0f, 1f)] private float endlessRescueChance = 0.1f;
     [Tooltip("Added to both chances after every run that brings nobody home.")]
     [SerializeField, Range(0f, 1f)] private float pityIncrease = 0.15f;
+    [Tooltip("How many times likelier a rescue is to be of a class the roster has nobody of. 1 treats every class alike.")]
+    [SerializeField, Min(1f)] private float missingClassWeight = 3f;
 
     private static RunConfig defaults;
 
     public int KillsPerBonusStep => killsPerBonusStep;
     public float BonusPerStep => bonusPerStep;
     public float MaxKillBonus => maxKillBonus;
+    public float MaxCampaignKillBonus => maxCampaignKillBonus;
     public float ExtractionBonus => extractionBonus;
     public float StageRescueChance =>stageRescueChance;
     public float EndlessRescueChance => endlessRescueChance;
     public float PityIncrease => pityIncrease;
+    public float MissingClassWeight => missingClassWeight;
 
     /// <summary>The given config, or the default tuning if it is null.</summary>
     public static RunConfig OrDefault(RunConfig config)

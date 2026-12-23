@@ -26,7 +26,7 @@ public class SwarmDriver : MonoBehaviour
     {
         public string name;
         public int ammo, training, firstAid, scavenging, slots;
-        public int grenadierTier, sniperTier;
+        public int grenadierTier, sniperTier, engineerTier;
     }
 
     private static readonly Snapshot FRESH =
@@ -36,7 +36,15 @@ public class SwarmDriver : MonoBehaviour
     private static readonly Snapshot STAGE_15 =
         new Snapshot { name = "Stage15", ammo = 8, training = 8, firstAid = 2, scavenging = 4, slots = 2, grenadierTier = 2, sniperTier = 2 };
 
-    private static readonly (int stage, Snapshot gear)[] BENCHMARK_STAGES = { (3, FRESH), (5, STAGE_8), (10, STAGE_8), (15, STAGE_15) };
+    private static readonly Snapshot STAGE_22 =
+        new Snapshot { name = "Stage22", ammo = 11, training = 11, firstAid = 3, scavenging = 5, slots = 3, grenadierTier = 2, sniperTier = 2, engineerTier = 2 };
+    private static readonly Snapshot STAGE_30 =
+        new Snapshot { name = "Stage30", ammo = 13, training = 13, firstAid = 4, scavenging = 6, slots = 3, grenadierTier = 3, sniperTier = 2, engineerTier = 2 };
+
+    private static readonly (int stage, Snapshot gear)[] BENCHMARK_STAGES =
+    {
+        (3, FRESH), (5, STAGE_8), (10, STAGE_8), (15, STAGE_15), (20, STAGE_22), (22, STAGE_22), (25, STAGE_22), (30, STAGE_30)
+    };
 
     private SwarmArgs args;
     // Every boss stage, and every Sanctuary Tier, that a campaign of this length can reach.
@@ -239,8 +247,9 @@ public class SwarmDriver : MonoBehaviour
             squadSlots = gear.slots,
             starterGranted = true
         };
-        Enlist(data, "Grenadier", gear.grenadierTier);
+        if (gear.grenadierTier > 0) Enlist(data, "Grenadier", gear.grenadierTier);
         if (gear.sniperTier > 0) Enlist(data, "Sniper", gear.sniperTier);
+        if (gear.engineerTier > 0) Enlist(data, "Engineer", gear.engineerTier);
         return data;
     }
 
@@ -298,7 +307,8 @@ public class SwarmDriver : MonoBehaviour
         RunManager run = RunManager.Instance;
         movement = PlayerManager.Instance.GetComponent<PlayerMovement>();
         strike = FindAnyObjectByType<LaneStrike>(FindObjectsInactive.Include);
-        bot = new SwarmBot(args.profile, new System.Random(seed), run, FindAnyObjectByType<GameTimer>(), strike);
+        bot = new SwarmBot(args.profile, new System.Random(seed), run, FindAnyObjectByType<GameTimer>(), strike,
+            FindAnyObjectByType<LaneFlood>(FindObjectsInactive.Include));
         probe = new SwarmProbe();
         bossStartTime = -1f;
         frameRandom = new System.Random(~seed);
@@ -350,7 +360,7 @@ public class SwarmDriver : MonoBehaviour
             "outcome", "hp", "maxHp", "seconds", "bossSeconds", "kills", "meters",
             "scrapVault", "scrapPickup", "scrapKills", "scrapReward", "rescueSeen", "rescued",
             "ammo", "training", "firstAid", "scavenging", "slots", "deployed", "classes", "roster",
-            "lostShambler", "lostRunner", "lostHeavy", "lostSlam", "lostHazard", "shieldBlocks", "killedBy", "bossStartHp", "bossLostZombies",
+            "lostShambler", "lostRunner", "lostHeavy", "lostSlam", "lostHazard", "lostSpitter", "shieldBlocks", "killedBy", "bossStartHp", "bossLostZombies",
             "shots", "laneChange", "lunge", "telegraph", "frameMs", "frameSpreadMs");
 
         for (int stage = STAGES_PER_MILESTONE; stage <= args.lastStage; stage += STAGES_PER_MILESTONE) milestones.Add(stage);
@@ -386,7 +396,8 @@ public class SwarmDriver : MonoBehaviour
             data.fortifyAmmoLevel, data.combatTrainingLevel, data.firstAidKitLevel, data.scrapScavengingLevel, data.squadSlots,
             deployedAtStart, classesAtStart, data.specialistRoster.Count,
             SwarmTelemetry.HealthLost(HitSource.Shambler), SwarmTelemetry.HealthLost(HitSource.Runner), SwarmTelemetry.HealthLost(HitSource.Heavy),
-            SwarmTelemetry.HealthLost(HitSource.Slam), SwarmTelemetry.HealthLost(HitSource.Hazard), SwarmTelemetry.ShieldBlocks,
+            SwarmTelemetry.HealthLost(HitSource.Slam), SwarmTelemetry.HealthLost(HitSource.Hazard),
+            SwarmTelemetry.HealthLost(HitSource.Spitter), SwarmTelemetry.ShieldBlocks,
             SwarmTelemetry.KilledBy == HitSource.Unknown ? "None" : SwarmTelemetry.KilledBy.ToString(), bossStartHealth, SwarmTelemetry.BossZombieHealthLost,
             SwarmTelemetry.Shots, probe.laneChange.Value, probe.lunge.Value, probe.telegraph.Value,
             1000f * mean, 1000f * Mathf.Sqrt(Mathf.Max(0f, frameSquares / Mathf.Max(1, frames) - mean * mean)));

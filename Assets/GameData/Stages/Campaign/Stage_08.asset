@@ -17,7 +17,7 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 75
-  radioLine: It gets thick up there. Anything you leave in the other lane is still
+  radioLine: It gets thick up here. Anything you leave in the other lane is still
     coming for you.
   bossRadioLine: 
   waves:

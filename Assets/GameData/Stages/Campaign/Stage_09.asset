@@ -17,7 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 80
-  radioLine: More Heavies on the scope than we like. Burst gates will save you time.
+  radioLine: The depot is close, and Heavies are holding the road to it. Burst gates
+    will save you time.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

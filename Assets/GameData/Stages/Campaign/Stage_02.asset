@@ -17,8 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 60
   scrapReward: 45
-  radioLine: Runners sighted in the Outskirts. Faster than they look. Switch lanes
-    early.
+  radioLine: Same route, worse company. Runners in the Outskirts. Switch lanes before
+    they reach you.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

@@ -17,8 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 90
-  radioLine: We can see your muzzle flash from the wall. Everyone here is watching.
-    Keep going.
+  radioLine: The drivers all describe the same thing. A hard hat, and a crew that
+    obeys it. They call it the Foreman.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

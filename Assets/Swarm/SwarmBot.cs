@@ -14,6 +14,7 @@ public class SwarmBot
     private const float STAY_BONUS = 0.3f;
     private const float MISTAKE_SECONDS = 1f;
     private const float DANGER = 100f;
+    private const float SPITTER_URGENCY = 0.4f;
 
     // The nearest edge of a pool, plus the squad's own size.
     private const float POOL_REACH = LaneHazard.LENGTH * 0.5f + 1f;
@@ -30,6 +31,7 @@ public class SwarmBot
     private readonly RunManager run;
     private readonly GameTimer timer;
     private readonly LaneStrike strike;
+    private readonly LaneFlood flood;
     private readonly float grenadeRange;
     private readonly float[] score = new float[2];
 
@@ -43,13 +45,14 @@ public class SwarmBot
     /// <summary>True once a stranded Specialist has been in sight.</summary>
     public bool SawRescue { get; private set; }
 
-    public SwarmBot(SwarmProfile profile, System.Random random, RunManager run, GameTimer timer, LaneStrike strike)
+    public SwarmBot(SwarmProfile profile, System.Random random, RunManager run, GameTimer timer, LaneStrike strike, LaneFlood flood)
     {
         this.profile = profile;
         this.random = random;
         this.run = run;
         this.timer = timer;
         this.strike = strike;
+        this.flood = flood;
         player = PlayerManager.Instance;
         movement = player.GetComponent<PlayerMovement>();
         squad = SpecialistSquad.Instance;
@@ -132,9 +135,9 @@ public class SwarmBot
         foreach (EnemyTarget enemy in EnemyTarget.Active)
         {
             if (!IsInGrenadeRange(enemy, squadZ) || enemy.transform.position.z > nearest + BLAST) continue;
-            if (enemy is BossController boss)
+            if (TryGetBoss(enemy, out BossController boss, out bool isShielded))
             {
-                if (boss.IsVulnerable || boss.HasBarricade || profile.grenadeCluster <= 1) return true;
+                if (isShielded || boss.IsChanneling || boss.IsVulnerable || boss.HasBarricade || profile.grenadeCluster <= 1) return true;
                 continue;
             }
             cluster += ((ZombieLogic)enemy).archetype == ZombieArchetype.Heavy ? 3 : 1;
@@ -173,6 +176,7 @@ public class SwarmBot
         ScoreRoad(squadZ);
         AvoidPools(squadZ);
         if (strike != null && strike.IsArmed) score[strike.LaneX < 0f ? 0 : 1] -= DANGER;
+        if (flood != null && flood.IsActive) score[flood.LaneX < 0f ? 0 : 1] -= DANGER;
     }
 
     private void ScoreEnemies(float squadZ)
@@ -183,9 +187,9 @@ public class SwarmBot
         foreach (EnemyTarget enemy in EnemyTarget.Active)
         {
             int lane = LaneOf(enemy.transform);
-            if (enemy is BossController boss)
+            if (TryGetBoss(enemy, out BossController boss, out bool isShielded))
             {
-                score[lane] += boss.IsVulnerable ? 3f : boss.HasBarricade ? 2f : 0.5f;
+                if (!isShielded) score[lane] += boss.IsVulnerable || boss.IsChanneling ? 3f : boss.HasBarricade ? 2f : 0.5f;
                 continue;
             }
 
@@ -198,8 +202,19 @@ public class SwarmBot
             float urgency = zombie.contactDamage / 20f / (0.6f + timeLeft);
             // Little point in starting on something that cannot be finished in time.
             if (enemy.Health > damagePerSecond * (timeLeft + 0.5f)) urgency *= 0.5f;
+            // Every moment it lives is another pool.
+            if (zombie.archetype == ZombieArchetype.Spitter) urgency += SPITTER_URGENCY;
             score[lane] += urgency;
         }
+    }
+
+    // Either body of a pair counts.
+    private static bool TryGetBoss(EnemyTarget enemy, out BossController boss, out bool isShielded)
+    {
+        boss = enemy as BossController;
+        if (enemy is BossPartner partner) boss = partner.Boss;
+        isShielded = boss != null && LaneOf(enemy.transform) == boss.ShieldedLane;
+        return boss != null;
     }
 
     private void ScoreRoad(float squadZ)

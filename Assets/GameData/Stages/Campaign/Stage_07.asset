@@ -17,7 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 70
-  radioLine: The night shift never clocked out. Expect Runners in both lanes.
+  radioLine: First stretch of the fuel route. The night shift never clocked out.
+    Expect Runners in both lanes.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

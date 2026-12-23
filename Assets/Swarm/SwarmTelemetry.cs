@@ -5,8 +5,8 @@ using System.Globalization;
 using System.IO;
 using UnityEngine;
 
-/// <summary>Everything that can hurt the squad. Slam and Hazard are the bosses' own attacks.</summary>
-public enum HitSource { Unknown, Shambler, Runner, Heavy, Slam, Hazard }
+/// <summary>Everything that can hurt the squad. Slam and Hazard are the bosses' own attacks. Spitter covers its pools too.</summary>
+public enum HitSource { Unknown, Shambler, Runner, Heavy, Slam, Hazard, Spitter }
 
 /// <summary>Counters that shipping scripts add to in a swarm build. Reset before every run.</summary>
 public static class SwarmTelemetry
@@ -43,6 +43,7 @@ public static class SwarmTelemetry
             case ZombieArchetype.Shambler: return HitSource.Shambler;
             case ZombieArchetype.Runner: return HitSource.Runner;
             case ZombieArchetype.Heavy: return HitSource.Heavy;
+            case ZombieArchetype.Spitter: return HitSource.Spitter;
             default: throw new ArgumentOutOfRangeException(nameof(archetype));
         }
     }
@@ -54,7 +55,7 @@ public static class SwarmTelemetry
         if (NextHit == HitSource.Unknown) Debug.LogError("Swarm: the squad was hit by something that did not set NextHit.");
 
         healthLost[(int)NextHit] += lost;
-        bool isZombie = NextHit == HitSource.Shambler || NextHit == HitSource.Runner || NextHit == HitSource.Heavy;
+        bool isZombie = NextHit != HitSource.Slam && NextHit != HitSource.Hazard;
         if (isZombie && RunManager.Instance.IsBossFight) BossZombieHealthLost += lost;
         if (isFatal) KilledBy = NextHit;
         NextHit = HitSource.Unknown;

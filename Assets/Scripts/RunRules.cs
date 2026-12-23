@@ -13,20 +13,21 @@ public static class RunRules
         return isRoadClear ? Mathf.Min(timeLeft, CLEAR_ROAD_SECONDS) : timeLeft;
     }
 
-    /// <summary>Scrap paid per kill, before traits. Rises in steps up to a cap. Pass a null config for the default tuning.</summary>
-    public static float KillBonus(int kills, RunConfig config)
+    /// <summary>Scrap paid per kill, before traits. Rises in steps up to a cap, which is lower in the campaign. Pass a null config for the default tuning.</summary>
+    public static float KillBonus(int kills, bool isEndless, RunConfig config)
     {
         RunConfig tuning = RunConfig.OrDefault(config);
-        return Mathf.Min(1f + (kills / tuning.KillsPerBonusStep) * tuning.BonusPerStep, tuning.MaxKillBonus);
+        float cap = isEndless ? tuning.MaxKillBonus : tuning.MaxCampaignKillBonus;
+        return Mathf.Min(1f + (kills / tuning.KillsPerBonusStep) * tuning.BonusPerStep, cap);
     }
 
     /// <summary>
     /// Scrap paid for a run's kills. The squad's multiplier is 1 plus its scrapBonus. It multiplies with Scrap Scavenging's,
     /// as it does for Vaults.
     /// </summary>
-    public static int KillScrap(int kills, float squadMultiplier, float scavengingMultiplier, RunConfig config)
+    public static int KillScrap(int kills, bool isEndless, float squadMultiplier, float scavengingMultiplier, RunConfig config)
     {
-        return Mathf.RoundToInt(kills * KillBonus(kills, config) * squadMultiplier * scavengingMultiplier);
+        return Mathf.RoundToInt(kills * KillBonus(kills, isEndless, config) * squadMultiplier * scavengingMultiplier);
     }
 
     /// <summary>Works out what a run pays, without changing anything. Null data means there is no save to check for a replay or upgrades.</summary>
@@ -35,7 +36,7 @@ public static class RunRules
         bool isReplay = data != null && CampaignRules.IsCleared(data, report.stageNumber);
         bool isEndless = report.stage == null;
         float scavenging = data != null ? SanctuaryRules.KillScrapMultiplier(data.scrapScavengingLevel, sanctuaryConfig) : 1f;
-        int killScrap = KillScrap(report.kills, report.scrapMultiplier, scavenging, config);
+        int killScrap = KillScrap(report.kills, isEndless, report.scrapMultiplier, scavenging, config);
         return new RunResult
         {
             victory = report.victory,
@@ -76,14 +77,14 @@ public static class RunRules
         return result;
     }
 
-    public static bool CanDoubleScrap(RunResult result) => !result.isDoubled && result.Total > 0;
+    public static bool CanDoubleScrap(RunResult result) => !result.isDoubled && result.Lootable > 0;
 
-    /// <summary>Pays the run's Scrap a second time. Once per run.</summary>
+    /// <summary>Pays the collected and kill Scrap a second time, but no stage reward or extraction bonus. Once per run.</summary>
     public static bool DoubleScrap(GameData data, ref RunResult result)
     {
         if (!CanDoubleScrap(result)) return false;
 
-        data.totalScrap += result.Total;
+        data.totalScrap += result.Lootable;
         result.isDoubled = true;
         return true;
     }
@@ -95,7 +96,7 @@ public static class RunRules
     public static void LoseUnsavable(GameData data, RunResult result, bool isMedevacAdReady, bool isDoubleScrapAdReady)
     {
         if (isMedevacAdReady) return;
-        int extraScrap = isDoubleScrapAdReady && CanDoubleScrap(result) ? result.Total : 0;
+        int extraScrap = isDoubleScrapAdReady && CanDoubleScrap(result) ? result.Lootable : 0;
         RosterRules.LoseUnaffordable(data, result.roster, extraScrap);
     }
 }

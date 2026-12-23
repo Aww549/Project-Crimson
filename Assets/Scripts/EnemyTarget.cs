@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Anything the squad can shoot that fights back: every zombie, and the boss.</summary>
+/// <summary>Anything the squad can shoot that fights back: every zombie, and every boss body.</summary>
 public abstract class EnemyTarget : MonoBehaviour
 {
     /// <summary>Every enemy on the road, for Specialist targeting. Killing one removes it from the list.</summary>
@@ -12,6 +12,9 @@ public abstract class EnemyTarget : MonoBehaviour
 
     /// <summary>isBigHit only changes how the hit looks.</summary>
     public abstract void TakeDamage(float amount, bool isBigHit = false);
+
+    /// <summary>A grenade. Bosses can react to one in their own way.</summary>
+    public virtual void TakeBlast(float damage) => TakeDamage(damage, true);
 
     protected virtual void OnEnable()
     {

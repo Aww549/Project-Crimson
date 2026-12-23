@@ -17,7 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 85
-  radioLine: Sun is going down. Same road, worse company. Stay close.
+  radioLine: Fuel is moving again. But someone hits our trucks after dark, and it
+    looks organized. Find out who.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

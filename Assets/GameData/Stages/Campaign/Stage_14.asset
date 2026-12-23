@@ -17,7 +17,8 @@ MonoBehaviour:
   boss: {fileID: 0}
   duration: 75
   scrapReward: 100
-  radioLine: Biggest crowd we have counted yet. If you see a Shield gate, take it.
+  radioLine: The whole yard is turning out for you. Biggest crowd yet. If you see
+    a Shield gate, take it.
   bossRadioLine: 
   waves:
   - arrivalTime: 5

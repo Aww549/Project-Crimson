@@ -114,8 +114,10 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 * **4C UI polish, radio and Main Menu:** done. The menu backdrop and title are greybox stand-ins in `Assets/MenuBackdrop`, to be swapped for final art in Phase 5.
 * **4C.5 Mobile playtest polish:** built, awaiting playtest. Hold-and-drag steering, Android haptics, the Extract offer in the timer slot, clearer ways out of a run, one button per roster card, the About page, gate and Vault pulses, a new greybox Heavy, and 60 fps on phones.
 * **4D Gameplay freeze:** in progress. The world and the models wait for 4E, so one golden check can prove that art never touched combat.
-    * **D0 Foundations:** built, awaiting review. Hitboxes split from visuals, prebuilt riflemen and shield, no 15-stage limits in the tools.
-    * **D1 Economy**, then **D2 Stages 16–30, the Spitter and Bosses 4–6**, **D3 Baseline** (new golden batch `D3_30stage`), **D4 Menu and results** and **D5 Tutorial**.
+    * **D0 Foundations:** done. Hitboxes split from visuals, prebuilt riflemen and shield, no 15-stage limits in the tools.
+    * **D1 Economy:** done. The 2x ad doubles only collected and kill Scrap, a lower kill cap in the campaign, one of each class deployed, unique names, and rescues that favour missing classes.
+    * **D2 Quarantine:** built, awaiting playtest. Stages 16 to 30 in three biomes (colors only), the Spitter from Stage 17, the Siren, the Wardens and Patient Zero, and the radio story for all 30 stages. Balance numbers are a first pass: D3 tunes them.
+    * Then **D3 Baseline** (new golden batch `D3_30stage`), **D4 Menu and results** and **D5 Tutorial**.
 * **4E Living world, greybox-plus:** after 4D. **E0** character contract, **E1** roadside, **E2** characters, **E3** bosses and convoy, **E4** asset-pack swap test. No checkpoint may change the `D3_30stage` CSVs.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
