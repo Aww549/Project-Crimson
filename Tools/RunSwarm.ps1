@@ -20,6 +20,8 @@ param(
     [string[]]$Ads = @('off', 'on'),
     # Full campaigns for every mix of profile and ads.
     [ValidateRange(0, 100000)][int]$Campaigns = 0,
+    # The stage a campaign has to clear. 0 is the last one there is. Changing it changes the columns of campaigns_*.csv.
+    [ValidateRange(0, 1000)][int]$LastStage = 0,
     # Endless runs for every mix of profile and ads, and each of the three gear snapshots. Ads change nothing here, so only the first ads setting plays them.
     [ValidateRange(0, 100000)][int]$EndlessRuns = 0,
     # Runs of each benchmark stage (3, 5, 10 and 15) at fixed gear. Also only for the first ads setting.
@@ -44,8 +46,14 @@ $player = Join-Path $root 'Builds\Swarm\Swarm.exe'
 $save = Join-Path $env:USERPROFILE 'AppData\LocalLow\DefaultCompany\Project Crimson\gameData.json'
 $invariant = [Globalization.CultureInfo]::InvariantCulture
 
+# Every stage of the campaign is one line in this file.
+$stageCount = @(Select-String -Path (Join-Path $root 'Assets\GameData\Campaign.asset') -Pattern '^  - \{fileID').Count
+if ($LastStage -eq 0) { $LastStage = $stageCount }
+if ($LastStage -gt $stageCount) { throw "The campaign has $stageCount stages, so -LastStage cannot be $LastStage." }
+
 # A worker stays below 32,000 simulated seconds, where Unity's float clock starts to lose precision.
-$maxPerWorker = @{ campaigns = 5; endlessRuns = 8; stageRuns = 25 }
+# A campaign gives up after 4 runs per stage, so 75 stages of campaign stay safely under that: 5 campaigns to Stage 15, 2 to Stage 30.
+$maxPerWorker = @{ campaigns = [Math]::Max(1, [Math]::Floor(75 / $LastStage)); endlessRuns = 8; stageRuns = 25 }
 
 if ($Campaigns + $EndlessRuns + $StageRuns -eq 0) { throw 'Nothing to run. Set -Campaigns, -EndlessRuns or -StageRuns.' }
 if (-not (Test-Path $player)) { throw 'No swarm player. Build it in Unity: The Last Mile > Swarm > Build Player.' }
@@ -90,7 +98,7 @@ foreach ($profileName in $Profiles) {
 function Start-Worker($job) {
     $arguments = @(
         '-batchmode', '-nographics', '-logFile', "`"$OutDir\worker_$($job.worker).log`"",
-        '--workerId', $job.worker, '--seed', $job.seed, '--profile', $job.profile, '--ads', $job.ads, "--$($job.mode)", $job.count,
+        '--workerId', $job.worker, '--seed', $job.seed, '--profile', $job.profile, '--ads', $job.ads, "--$($job.mode)", $job.count, '--lastStage', $LastStage,
         '--step', $Step.ToString('R', $invariant), '--timeScale', $TimeScale.ToString('R', $invariant), '--outDir', "`"$OutDir`"")
     $job.process = Start-Process $player -ArgumentList $arguments -PassThru
     $null = $job.process.Handle # Without this, PowerShell loses the exit code.

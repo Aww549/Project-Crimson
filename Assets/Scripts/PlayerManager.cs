@@ -40,7 +40,7 @@ public class PlayerManager : MonoBehaviour
     private float overdriveTimeLeft = 0f;
     private float immuneUntil = 0f;
     private int shownOverdriveSeconds = 0;
-    private GameObject activeShieldVisual;
+    private GameObject shieldVisual;
     public int shieldCount { get; private set; }
     public int CurrentHealth { get; private set; }
     public bool IsOverdriven => overdriveTimeLeft > 0f;
@@ -68,10 +68,12 @@ public class PlayerManager : MonoBehaviour
             CurrentHealth = maxHealth;
         }
 
+        BuildShieldVisual();
         UpdateShieldVisual();
 
         if (playerVisuals != null)
         {
+            playerVisuals.BuildRiflemen();
             for (int i = 0; i < survivorCount - 1; i++)
             {
                 playerVisuals.AddVisualSurvivor();
@@ -177,20 +179,17 @@ public class PlayerManager : MonoBehaviour
         if (uiManager != null) uiManager.UpdateOverdrive(secondsLeft);
     }
 
+    // Built once and only shown or hidden after that, so nothing is created or destroyed mid-run.
+    private void BuildShieldVisual()
+    {
+        if (shieldVisualPrefab == null) return;
+        shieldVisual = Instantiate(shieldVisualPrefab, transform);
+        shieldVisual.transform.localPosition = Vector3.zero;
+    }
+
     private void UpdateShieldVisual()
     {
-        if (shieldCount > 0 && activeShieldVisual == null)
-        {
-            if (shieldVisualPrefab != null)
-            {
-                activeShieldVisual = Instantiate(shieldVisualPrefab, transform);
-                activeShieldVisual.transform.localPosition = Vector3.zero;
-            }
-        }
-        else if (shieldCount <= 0 && activeShieldVisual != null)
-        {
-            Destroy(activeShieldVisual);
-        }
+        if (shieldVisual != null) shieldVisual.SetActive(shieldCount > 0);
     }
 
     void Shoot()

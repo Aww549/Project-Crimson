@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &2982229027328376070
+--- !u!1 &620080883171291324
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,50 +8,46 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5291303719480636163}
-  - component: {fileID: 8575199272758674853}
-  - component: {fileID: 1750042785232850437}
-  - component: {fileID: 7324986527825555532}
-  - component: {fileID: 6106681379256179944}
-  - component: {fileID: 8435245419965457777}
-  - component: {fileID: 7122414938978110959}
+  - component: {fileID: 6313213530495311003}
+  - component: {fileID: 818351763520173520}
+  - component: {fileID: 7647079383128425458}
   m_Layer: 9
-  m_Name: Zombie
+  m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5291303719480636163
+--- !u!4 &6313213530495311003
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2982229027328376070}
+  m_GameObject: {fileID: 620080883171291324}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 5291303719480636163}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &8575199272758674853
+--- !u!33 &818351763520173520
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2982229027328376070}
+  m_GameObject: {fileID: 620080883171291324}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &1750042785232850437
+--- !u!23 &7647079383128425458
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2982229027328376070}
+  m_GameObject: {fileID: 620080883171291324}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -94,6 +90,42 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &2982229027328376070
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5291303719480636163}
+  - component: {fileID: 7324986527825555532}
+  - component: {fileID: 6106681379256179944}
+  - component: {fileID: 8435245419965457777}
+  - component: {fileID: 7122414938978110959}
+  m_Layer: 9
+  m_Name: Zombie
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5291303719480636163
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2982229027328376070}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6313213530495311003}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &7324986527825555532
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -137,6 +169,8 @@ MonoBehaviour:
   lungeDistance: 9
   lungeSpeed: 10.5
   hitFlash: {fileID: 7122414938978110959}
+  hitPunch: {fileID: 0}
+  healthBar: {fileID: 0}
 --- !u!54 &8435245419965457777
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -176,4 +210,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: acad83b2234e94042a0eb8ede67f1f33, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitFlash
-  targetRenderer: {fileID: 1750042785232850437}
+  targetRenderer: {fileID: 7647079383128425458}
+  extraRenderers: []

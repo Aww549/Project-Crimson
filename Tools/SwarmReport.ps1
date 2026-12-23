@@ -15,7 +15,6 @@ $MIN_BOSS_SECONDS = 15
 $MAX_BOSS_SECONDS = 60
 $MIN_UPGRADE_SHARE = 0.05
 $SMALL_SAMPLE = 30
-$MAX_RUNS = 60
 
 $PROFILES = 'Careful', 'Balanced', 'Greedy', 'Sloppy'
 $UPGRADES = [ordered]@{ ammo = 'Fortify Ammo'; training = 'Combat Training'; firstAid = 'First Aid Kit'; scavenging = 'Scrap Scavenging'; slots = 'Squad Slots' }
@@ -190,27 +189,30 @@ function Add-Damage($ad) {
 }
 
 function Add-Pacing {
+    # As many as the campaign has boss stages.
+    $milestones = @($campaigns[0].PSObject.Properties.Name | Where-Object { $_ -match '^runsTo\d+$' })
     $table = foreach ($ad in $adSettings) {
         foreach ($name in $PROFILES) {
             $rows = Select-Rows $campaigns { param($c) $c.ads -eq $ad -and $c.profile -eq $name }
             if ($rows.Count -eq 0) { continue }
             $cells = @($adNames[$ad], $name, $rows.Count)
-            foreach ($column in 'runsTo5', 'runsTo10', 'runsTo15') {
+            foreach ($column in $milestones) {
                 $reached = @(Get-Values $rows $column | Where-Object { $_ -gt 0 })
                 $cells += if ($reached.Count) { "$(Get-Percentile $reached 0.5) ($(Get-Percentile $reached 0.1)-$(Get-Percentile $reached 0.9))" } else { '-' }
             }
             $stalled = Select-Rows $rows { param($c) $c.cleared -eq '0' }
             if ($stalled.Count -gt 0) {
                 $walls = (Group-Rows $stalled { param($c) $c.stoppedAt }).GetEnumerator() | Sort-Object { $_.Value.Count } -Descending | ForEach-Object { "Stage $($_.Key) x$($_.Value.Count)" }
-                $anomalies.Add("**$name, $($adNames[$ad].ToLower()):** $($stalled.Count) of $($rows.Count) campaigns stalled at $MAX_RUNS runs ($($walls -join ', '))")
+                $anomalies.Add("**$name, $($adNames[$ad].ToLower()):** $($stalled.Count) of $($rows.Count) campaigns stalled after $((Get-Values $stalled 'runs' | Measure-Object -Maximum).Maximum) runs ($($walls -join ', '))")
             }
             $minutes = Get-Percentile (Get-Values (Select-Rows $rows { param($c) $c.cleared -eq '1' }) 'seconds') 0.5
             $cells += (Format-Share $stalled.Count $rows.Count), (Format-Number (Get-Mean $rows 'farmRuns')), $(if ($null -eq $minutes) { '-' } else { Format-Number ($minutes / 60) '0' })
             , $cells
         }
     }
-    Add-Table 'Ads', 'Profile', 'Campaigns', 'Runs to Stage 5', 'Runs to Stage 10', 'Runs to Stage 15', 'Stalled', 'Farming runs', 'Minutes to clear' $table
-    Add-Line 'Runs are the middle campaign, with the 10th to 90th percentile in brackets, over campaigns that got there. Clearing Stage 5 unlocks Tier 2 and Stage 15 unlocks Tier 3. Minutes count time on the highway only.'
+    $headings = @($milestones | ForEach-Object { $_ -replace 'runsTo', 'Runs to Stage ' })
+    Add-Table (@('Ads', 'Profile', 'Campaigns') + $headings + @('Stalled', 'Farming runs', 'Minutes to clear')) $table
+    Add-Line 'Runs are the middle campaign, with the 10th to 90th percentile in brackets, over campaigns that got there. Clearing Stage 5 unlocks Tier 2, Stage 15 unlocks Tier 3 and Stage 30 unlocks Tier 4. Minutes count time on the highway only.'
     Add-Line
 }
 

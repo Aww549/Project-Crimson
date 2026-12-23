@@ -11,6 +11,8 @@ public class SwarmArgs
     public bool ads;
     /// <summary>Full campaigns, each from a new save.</summary>
     public int campaigns;
+    /// <summary>The stage a campaign has to clear. RunSwarm.ps1 passes the length of the real campaign unless told otherwise.</summary>
+    public int lastStage;
     /// <summary>Endless runs for each gear snapshot.</summary>
     public int endlessRuns;
     /// <summary>Runs of each benchmark stage at fixed gear.</summary>
@@ -39,6 +41,7 @@ public class SwarmArgs
         }
 
         if (args.campaigns + args.endlessRuns + args.stageRuns == 0) throw new ArgumentException("Nothing to run.");
+        if (args.lastStage == 0) throw new ArgumentException("--lastStage is missing.");
         if (args.IsLockstep && args.timeScale != 1f) throw new ArgumentException("--timeScale needs --step 0.");
         return args;
     }
@@ -52,6 +55,7 @@ public class SwarmArgs
             case "--profile": profile = SwarmProfile.Find(value); break;
             case "--ads": ads = Toggle(name, value); break;
             case "--campaigns": campaigns = Count(name, value); break;
+            case "--lastStage": lastStage = Count(name, value); break;
             case "--endlessRuns": endlessRuns = Count(name, value); break;
             case "--stageRuns": stageRuns = Count(name, value); break;
             case "--step": step = Number(name, value, 0f, 0.1f); break;

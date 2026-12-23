@@ -5,7 +5,7 @@
 This roadmap defines the build order for both you and **Claude Code**. Rather than prescribing exact script edits, Claude Code should scan the existing repository first, map existing systems to these milestones, and work strictly **one phase at a time**.
 
 * **Preserve What Works:** Keep the existing Bootstrapper initialization flow, persistent data/manager lifecycle, additive camp-to-overlay UI scene split, and procedural Main Menu intact rather than rewriting working infrastructure.
-* **Greybox Until Fun:** Do not import, model, or rig final 3D art during Phases 0–4. Use color-coded primitives (cylinders, capsules, cubes) and clear UI text until the game is genuinely fun to replay.
+* **Greybox Until Fun:** Do not import, model, or rig final 3D art during Phases 0–4. Use color-coded primitives (cylinders, capsules, cubes) and clear UI text until the game is genuinely fun to replay. **One exception, in Phase 4E only:** greybox-plus models, meaning low-poly meshes generated in the project, with no bought or imported art packs.
 * **Portrait-First Framing:** Configure primary camera framing, lane width, and HUD layout for **9:16 Portrait (mobile)** first, with clean keyboard bindings (`A`/`D` or Arrows + ability hotkey) so desktop playtesting stays effortless.
 * **Hard Playtest Gates:** Never advance to the next phase until the current phase passes its **Exit Gate** in actual playtesting.
 
@@ -106,14 +106,17 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 * **Combat Juice:** Add muzzle flashes, bullet tracers, brief hit-stop/impact recoil on Heavies and Bosses, subtle camera shake on explosions and damage taken, floating damage/Scrap pop-ups, and smooth lane-snap lean animations.
 * **Second Wind Revive:** Add the third opt-in Rewarded Ad placement, a revive once per attempt, on boss stages only, with 50% HP and a brief shield, on the existing mock ad service.
 * **UI Polish:** Add smooth panel transitions, clear status badges for `Scarred` and Tier 3 Specialists, and concise 1–2 line radio-dispatch flavor text when entering new locations or unlocking bosses.
-* **Complete 30-Stage Curve & Balance Pass:** Author **Location 3: Quarantine Zone** (Stages 16–30, ~90s each, Bosses at Stages 20, 25, and 30) and tune Scrap drop rates, Scrap Vault payouts, facility upgrade curves, and boss HP so the 30-stage launch campaign delivers a tight **3 to 5 hours** of active mobile play without tedious grind walls.
+* **Complete 30-Stage Curve & Balance Pass:** Author **Location 3: Quarantine Zone** (Stages 16–30, ~90s each, Bosses at Stages 20, 25, and 30) and tune Scrap drop rates, Scrap Vault payouts, facility upgrade curves, and boss HP so the 30-stage launch campaign has no tedious grind walls. Target: **38 to 50 minutes on the highway** for the median swarm campaign. Losses, farming and the Sanctuary come on top.
 
 **Checkpoints:**
 * **4A Audio:** done.
 * **4B Combat juice, Second Wind and the fire-rate fix:** done. `SwarmOutput\B4_cooldown` is the golden swarm batch.
 * **4C UI polish, radio and Main Menu:** done. The menu backdrop and title are greybox stand-ins in `Assets/MenuBackdrop`, to be swapped for final art in Phase 5.
 * **4C.5 Mobile playtest polish:** built, awaiting playtest. Hold-and-drag steering, Android haptics, the Extract offer in the timer slot, clearer ways out of a run, one button per roster card, the About page, gate and Vault pulses, a new greybox Heavy, and 60 fps on phones.
-* **4D 30-stage curve and balance pass:** next.
+* **4D Gameplay freeze:** in progress. The world and the models wait for 4E, so one golden check can prove that art never touched combat.
+    * **D0 Foundations:** built, awaiting review. Hitboxes split from visuals, prebuilt riflemen and shield, no 15-stage limits in the tools.
+    * **D1 Economy**, then **D2 Stages 16–30, the Spitter and Bosses 4–6**, **D3 Baseline** (new golden batch `D3_30stage`), **D4 Menu and results** and **D5 Tutorial**.
+* **4E Living world, greybox-plus:** after 4D. **E0** character contract, **E1** roadside, **E2** characters, **E3** bosses and convoy, **E4** asset-pack swap test. No checkpoint may change the `D3_30stage` CSVs.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
 

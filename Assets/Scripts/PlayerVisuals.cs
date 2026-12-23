@@ -19,6 +19,9 @@ public class PlayerVisuals : MonoBehaviour
     public float rowSpacing = 2.0f;
     public float positionSpacing = 1.5f;
 
+    // Everyone who could ever join, built up front and hidden, so a Riflemen gate creates nothing.
+    private GameObject[] riflemen;
+    private Transform[] riflemenVisuals; // Looked up in advance, because the first lookup of each one allocates.
     private readonly List<Transform> visualSurvivors = new List<Transform>();
 
     // Visuals only, because leaning a whole unit would tilt its hitbox and the fire point with it.
@@ -51,29 +54,52 @@ public class PlayerVisuals : MonoBehaviour
     }
 #endif
 
-    public void AddVisualSurvivor()
+    /// <summary>Call once, before the first AddVisualSurvivor and after the Specialists are in place.</summary>
+    public void BuildRiflemen()
     {
-        if (visualSurvivors.Count >= maxVisualSurvivors)
+        // Built under an inactive parent, so no collider exists before its rifleman is shown. Even one that is
+        // switched off again at once changes the order of physics callbacks, and with it the games a swarm seed plays.
+        var factory = new GameObject("RiflemenFactory");
+        factory.SetActive(false);
+
+        riflemen = new GameObject[maxVisualSurvivors];
+        riflemenVisuals = new Transform[maxVisualSurvivors];
+        visualSurvivors.Capacity = maxVisualSurvivors;
+        leaning.Capacity = leaning.Count + maxVisualSurvivors;
+        for (int i = 0; i < riflemen.Length; i++)
         {
-            return;
+            riflemen[i] = Instantiate(survivorPrefab, factory.transform);
+            riflemen[i].SetActive(false);
+            riflemen[i].transform.SetParent(transform, false);
+            riflemenVisuals[i] = riflemen[i].transform.Find("Visual");
         }
+        Destroy(factory);
+    }
 
-        int currentCount = visualSurvivors.Count;
-        int rowIndex = currentCount / survivorsPerRow;
-        int columnIndex = currentCount % survivorsPerRow;
-
-        // Simple grid formation behind the player, and behind the Specialists if there are any.
+    // Simple grid formation behind the player, and behind the Specialists if there are any.
+    private Vector3 FormationPosition(int index)
+    {
+        int rowIndex = index / survivorsPerRow;
+        int columnIndex = index % survivorsPerRow;
         float xPos = (columnIndex - (survivorsPerRow - 1) * 0.5f) * positionSpacing;
         float zPos = -(rowIndex + 1) * rowSpacing - SpecialistSquad.Instance.FormationDepth;
+        return new Vector3(xPos, 0, zPos);
+    }
 
-        // Spawn the survivor as a child of this object.
-        GameObject newSurvivor = Instantiate(survivorPrefab, transform);
-        newSurvivor.transform.localPosition = new Vector3(xPos, 0, zPos);
+    /// <summary>Shows one more rifleman. Does nothing once everyone is out.</summary>
+    public void AddVisualSurvivor()
+    {
+        if (visualSurvivors.Count >= riflemen.Length) return;
 
-        visualSurvivors.Add(newSurvivor.transform);
-        Transform visual = newSurvivor.transform.Find("Visual");
+        int index = visualSurvivors.Count;
+        GameObject rifleman = riflemen[index];
+        visualSurvivors.Add(rifleman.transform);
+        Transform visual = riflemenVisuals[index];
         visual.localRotation = Quaternion.Euler(0f, 0f, lean);
         AddLeaning(visual);
+        // In this order: where a collider first appears also decides the order of physics callbacks.
+        rifleman.SetActive(true);
+        rifleman.transform.localPosition = FormationPosition(index);
     }
 
     public void TriggerMuzzleFlash()

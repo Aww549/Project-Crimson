@@ -17,7 +17,8 @@ You can keep working in the Editor meanwhile. The swarm never reads or writes `g
 
 | Option | Meaning | Default |
 | :--- | :--- | :--- |
-| `-Campaigns` | New save to Stage 15, at most 60 runs, for each profile and ads setting | 0 |
+| `-Campaigns` | New save to `-LastStage`, at most 4 runs per stage, for each profile and ads setting | 0 |
+| `-LastStage` | The stage a campaign has to clear. It decides the columns of `campaigns_*.csv` and how many campaigns share a worker: 5 to Stage 15, 2 to Stage 30 | The last one |
 | `-EndlessRuns` | Endless runs for each profile and each gear snapshot | 0 |
 | `-StageRuns` | Runs of Stages 3, 5, 10 and 15 at fixed gear, for each profile | 0 |
 | `-Profiles`, `-Ads` | Which players, for example `-Profiles Balanced -Ads off` | All, both |
@@ -70,7 +71,7 @@ The same seed plays exactly the same games, so work that should not change gamep
 `SwarmOutput\B4_cooldown` is the current golden batch: Phase 4B, with the cooldown fix. To check a change, rebuild the player, then from inside PowerShell:
 
 ```
-& Tools\RunSwarm.ps1 -Profiles Balanced,Sloppy -Campaigns 5 -StageRuns 10 -EndlessRuns 4 -Seed 7 -OutDir SwarmOutput\Check
+& Tools\RunSwarm.ps1 -Profiles Balanced,Sloppy -Campaigns 5 -LastStage 15 -StageRuns 10 -EndlessRuns 4 -Seed 7 -OutDir SwarmOutput\Check
 Get-ChildItem SwarmOutput\B4_cooldown -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
     (Get-FileHash $_.FullName).Hash -ne (Get-FileHash "SwarmOutput\Check\$($_.Name)").Hash } | Select-Object Name
 ```

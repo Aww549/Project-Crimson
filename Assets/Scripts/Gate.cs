@@ -45,6 +45,7 @@ public class Gate : MonoBehaviour
     public bool IsShootable => !isRunThrough && !isClosed;
 
     private Vector3 visualScale;
+    private Color materialColor;
     private float punchEndTime;
     private Gate partner;
     private bool isClosed; // Claimed or locked.
@@ -56,6 +57,8 @@ public class Gate : MonoBehaviour
     void Awake()
     {
         visualScale = visual.localScale;
+        // Now, because the first read of each material allocates, and would otherwise land on the first claim.
+        materialColor = hitFlash.MaterialColor;
     }
 
     // Runs on every spawn, because gates are pooled.
@@ -114,7 +117,7 @@ public class Gate : MonoBehaviour
         AudioManager.Play(SoundId.GateHit);
 
         float progress = type == GateType.ScrapVault ? FillVault(damage) : (float)hits / hitsToBreak;
-        hitFlash.SetRestColor(Color.Lerp(hitFlash.MaterialColor, Color.white, progress * ABOUT_TO_BREAK_TINT));
+        hitFlash.SetRestColor(Color.Lerp(materialColor, Color.white, progress * ABOUT_TO_BREAK_TINT));
         UpdateCounter();
 
         if (progress >= 1f) Claim();
@@ -174,7 +177,7 @@ public class Gate : MonoBehaviour
     {
         AudioManager.Play(SoundId.GateBreak);
         HapticsManager.Play(HapticCue.GateClaimed);
-        CombatFx.GateClaimed(this, hitFlash.MaterialColor);
+        CombatFx.GateClaimed(this, materialColor);
     }
 
     private void ShowBanked()

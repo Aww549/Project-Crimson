@@ -38,6 +38,7 @@ public class CombatFx : MonoBehaviour
     private static readonly Vector3 SQUAD_POPUP_OFFSET = new Vector3(0f, 2.5f, 1.5f);
 
     private static readonly Vector3 REWARD_POPUP_OFFSET = new Vector3(0f, 3.4f, 2.5f);
+    private const string LONGEST_POPUP = "+000 DAMAGE 000";
     private const float REWARD_SIZE = 0.8f; // The longest one still fits beside the edge of the screen.
     private const float SQUAD_RING_RADIUS = 6f;
     private const float GATE_RING_RADIUS = 4f;
@@ -86,6 +87,7 @@ public class CombatFx : MonoBehaviour
         {
             // Left on for one frame, because TextMeshPro's first setup is heavy.
             popups[i] = Instantiate(popupPrefab, transform);
+            popups[i].Prepare(LONGEST_POPUP);
         }
         for (int i = 0; i < MAX_RINGS; i++)
         {

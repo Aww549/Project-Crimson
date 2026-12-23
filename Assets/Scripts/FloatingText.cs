@@ -23,6 +23,13 @@ public class FloatingText : MonoBehaviour
     private float lifetime;
     private float startTime = float.NegativeInfinity;
 
+    /// <summary>Makes room for this many letters now, so the first real text does not allocate mid-run.</summary>
+    public void Prepare(string longestText)
+    {
+        label.SetText(longestText);
+        label.ForceMeshUpdate();
+    }
+
     /// <summary>With an anchor, the position is measured from it and the text travels along.</summary>
     public void Show(Component newSource, string newFormat, float newAmount, Color color, float newSize, Vector3 newPosition, Transform newAnchor, Quaternion rotation, float seconds)
     {

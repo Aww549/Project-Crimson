@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Briefly tints a renderer without copying its material.
+/// Briefly tints a visual without copying its materials.
 /// Only runs while a flash is showing, so leave the component disabled on prefabs.
 /// </summary>
 public class HitFlash : MonoBehaviour
@@ -12,7 +12,10 @@ public class HitFlash : MonoBehaviour
     private static readonly int BASE_COLOR = Shader.PropertyToID("_BaseColor");
     private static MaterialPropertyBlock block;
 
+    [Tooltip("The main part. Its material is the one the rest of the game reads the color from.")]
     [SerializeField] private Renderer targetRenderer;
+    [Tooltip("Other parts of the same visual, tinted together with the main one.")]
+    [SerializeField] private Renderer[] extraRenderers;
 
     private float endTime;
     private Color? restColor;
@@ -49,14 +52,16 @@ public class HitFlash : MonoBehaviour
 
     private void Tint(Color? color)
     {
-        if (color == null)
+        MaterialPropertyBlock tint = null;
+        if (color != null)
         {
-            targetRenderer.SetPropertyBlock(null);
-            return;
+            if (block == null) block = new MaterialPropertyBlock();
+            block.SetColor(BASE_COLOR, color.Value);
+            tint = block;
         }
 
-        if (block == null) block = new MaterialPropertyBlock();
-        block.SetColor(BASE_COLOR, color.Value);
-        targetRenderer.SetPropertyBlock(block);
+        targetRenderer.SetPropertyBlock(tint);
+        if (extraRenderers == null) return; // Added at runtime, before Unity has filled it in.
+        foreach (Renderer part in extraRenderers) part.SetPropertyBlock(tint);
     }
 }

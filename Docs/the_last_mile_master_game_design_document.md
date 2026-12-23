@@ -5,7 +5,7 @@
 **Title:** *The Last Mile* (formerly *Dead Ahead: Zombie Runner*)  
 **Genre:** 2-Lane Tactical Gate-Runner with Roguelite Squad Permadeath & Evolving Camp Progression  
 **Target Platform:** Mobile-first (Portrait 9:16 primary framing; one-thumb lane control + single active skill button), with seamless PC/desktop support (keyboard lane switching + ability hotkey).  
-**Development Philosophy:** Greybox-first. All lane combat, gate responsiveness, specialist synergies, boss telegraphs, and camp progression must feel compelling using primitive geometry before replacing placeholders with final 3D models.
+**Development Philosophy:** Greybox-first. All lane combat, gate responsiveness, specialist synergies, boss telegraphs, and camp progression must feel compelling using primitive geometry before replacing placeholders with final 3D models. Phase 4E may use greybox-plus: low-poly meshes generated in the project, never bought or imported packs.
 
 ### Core Pitch
 *The Last Mile* delivers the fast, satisfying 2-lane shoot-the-gate experience players expect from viral mobile runner ads—without bait-and-switching into a slow 4X base-builder or locking progression behind real-time wait walls. Instead of stapling an unrelated idle management game onto a shallow runner, all strategic depth lives directly on the highway: rapid left-vs-right DPS triage, shoot-to-break power and greed gates, deployable combat Specialists with roguelike permadeath stakes, and a staggered multi-location campaign capped by telegraphed boss fights.
@@ -77,7 +77,7 @@ Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or toug
 ## 5. Staggered Campaign Structure & Boss Encounters
 
 ### Staggered Location Pacing (30-Stage v1.0 Launch Campaign)
-To deliver an immediate Session 1 hook without bloating 3D environment scope, **Boss Fights occur on a fixed 5-stage rhythm**, while **Location swaps and Sanctuary visual evolutions stagger outward** (`5 → 10 → 15` stages). Stage durations also scale gently as difficulty climbs, creating a realistic **3 to 5 hours of active mobile playtime** once retries, Scrap farming, and boss prep are factored in.
+To deliver an immediate Session 1 hook without bloating 3D environment scope, **Boss Fights occur on a fixed 5-stage rhythm**, while **Location swaps and Sanctuary visual evolutions stagger outward** (`5 → 10 → 15` stages). Stage durations also scale gently as difficulty climbs, for a target of **38 to 50 minutes on the highway** across all 30 stages. Losses, Scrap farming and time in the Sanctuary come on top.
 
 | Location (Biome) | Stage Range | Length | Target Stage Duration | Boss Stages | Milestone Reward on Clear |
 | :--- | :--- | :--- | :--- | :--- | :--- |

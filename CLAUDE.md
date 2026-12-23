@@ -20,7 +20,7 @@ Always read both files before planning or refactoring systems.
 
 \- Single Currency: \*\*Scrap\*\* only. No real-time recovery clocks or idle timers.
 
-\- Greybox First (Phases 0–4): Use color-coded primitives (cylinders, capsules, cubes) and clean UI text. Do NOT import, model, or wire final 3D art until Phase 5.
+\- Greybox First (Phases 0–4): Use color-coded primitives (cylinders, capsules, cubes) and clean UI text. Do NOT import, model, or wire final 3D art until Phase 5. Exception, Phase 4E only: greybox-plus models, meaning low-poly meshes generated in the project, with no bought or imported art packs.
 
 \- Mobile Performance: Minimize GC allocations in `Update` loops, pool zombies/bullets/VFX, and keep draw calls low.
 

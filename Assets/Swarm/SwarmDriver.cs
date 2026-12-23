@@ -14,7 +14,9 @@ using UnityEngine.SceneManagement;
 [DefaultExecutionOrder(-60)] // Before PlayerMovement, so a lane change counts on the frame it is made.
 public class SwarmDriver : MonoBehaviour
 {
-    private const int MAX_CAMPAIGN_RUNS = 60;
+    // A campaign that needs more than this many runs for each of its stages has stalled.
+    private const int MAX_RUNS_PER_STAGE = 4;
+    private const int STAGES_PER_MILESTONE = 5;
     private const float MAX_STAGE_SECONDS = 600f;
     private const float MAX_ENDLESS_SECONDS = 1200f;
     private const float MAX_WALL_CLOCK_DELTA = 1f / 30f;
@@ -37,6 +39,9 @@ public class SwarmDriver : MonoBehaviour
     private static readonly (int stage, Snapshot gear)[] BENCHMARK_STAGES = { (3, FRESH), (5, STAGE_8), (10, STAGE_8), (15, STAGE_15) };
 
     private SwarmArgs args;
+    // Every boss stage, and every Sanctuary Tier, that a campaign of this length can reach.
+    private readonly List<int> milestones = new List<int>();
+    private readonly List<int> tiers = new List<int>();
     private SwarmCsv runs;
     private SwarmCsv campaigns;
     private SwarmBot bot;
@@ -168,12 +173,13 @@ public class SwarmDriver : MonoBehaviour
         SpecialistRules.GrantStarter(data, () => (float)random.NextDouble());
         var policy = new SwarmPolicy(args.profile, random, data, manager.SanctuaryConfig, tally);
 
-        var runsToClear = new Dictionary<int, int> { { 5, 0 }, { 10, 0 }, { 15, 0 } };
-        int tierTwoRun = 0;
-        int tierThreeRun = 0;
+        // The run each was reached on, or 0.
+        var milestoneRuns = new int[milestones.Count];
+        var tierRuns = new int[tiers.Count];
+        int maxRuns = MAX_RUNS_PER_STAGE * args.lastStage;
         int losses = 0;
         int run = 0;
-        while (run < MAX_CAMPAIGN_RUNS && !CampaignRules.IsCleared(data, 15))
+        while (run < maxRuns && !CampaignRules.IsCleared(data, args.lastStage))
         {
             run++;
             policy.VisitSanctuary();
@@ -192,22 +198,32 @@ public class SwarmDriver : MonoBehaviour
             if (isFarming) losses--;
             else losses = isFinished && highway.Result.victory ? 0 : losses + 1;
 
-            foreach (int milestone in new[] { 5, 10, 15 })
+            for (int i = 0; i < milestones.Count; i++)
             {
-                if (runsToClear[milestone] == 0 && CampaignRules.IsCleared(data, milestone)) runsToClear[milestone] = run;
+                if (milestoneRuns[i] == 0 && CampaignRules.IsCleared(data, milestones[i])) milestoneRuns[i] = run;
             }
             int tier = SanctuaryRules.Tier(data, manager.SanctuaryConfig);
-            if (tier >= 2 && tierTwoRun == 0) tierTwoRun = run;
-            if (tier >= 3 && tierThreeRun == 0) tierThreeRun = run;
+            for (int i = 0; i < tiers.Count; i++)
+            {
+                if (tierRuns[i] == 0 && tier >= tiers[i]) tierRuns[i] = run;
+            }
         }
 
-        campaigns.Write(args.workerId, args.seed, args.profile.name, args.ads, index,
-            CampaignRules.IsCleared(data, 15), data.currentStage, run, tally.farmRuns, tally.seconds,
-            runsToClear[5], runsToClear[10], runsToClear[15], tierTwoRun, tierThreeRun,
+        var row = new List<object>
+        {
+            args.workerId, args.seed, args.profile.name, args.ads, index,
+            CampaignRules.IsCleared(data, args.lastStage), data.currentStage, run, tally.farmRuns, tally.seconds
+        };
+        foreach (int milestoneRun in milestoneRuns) row.Add(milestoneRun);
+        foreach (int tierRun in tierRuns) row.Add(tierRun);
+        row.AddRange(new object[]
+        {
             tally.upgradesBought[(int)SanctuaryUpgrade.FortifyAmmo], tally.upgradesBought[(int)SanctuaryUpgrade.CombatTraining],
             tally.upgradesBought[(int)SanctuaryUpgrade.FirstAidKit], tally.upgradesBought[(int)SanctuaryUpgrade.ScrapScavenging],
             tally.slotsBought, tally.medevacsByScrap, tally.medevacsByAd, tally.adDoubles, tally.scarredLost,
-            tally.untreatedLost, tally.overCapEvents, tally.dismissed, data.totalScrap);
+            tally.untreatedLost, tally.overCapEvents, tally.dismissed, data.totalScrap
+        });
+        campaigns.Write(row.ToArray());
     }
 
     private static GameData CreateData(Snapshot gear, int stage)
@@ -336,11 +352,23 @@ public class SwarmDriver : MonoBehaviour
             "ammo", "training", "firstAid", "scavenging", "slots", "deployed", "classes", "roster",
             "lostShambler", "lostRunner", "lostHeavy", "lostSlam", "lostHazard", "shieldBlocks", "killedBy", "bossStartHp", "bossLostZombies",
             "shots", "laneChange", "lunge", "telegraph", "frameMs", "frameSpreadMs");
-        campaigns = new SwarmCsv(Path.Combine(args.outDir, $"campaigns_{args.workerId}.csv"),
-            "worker", "seed", "profile", "ads", "campaign", "cleared", "stoppedAt", "runs", "farmRuns", "seconds",
-            "runsTo5", "runsTo10", "runsTo15", "tier2Run", "tier3Run",
+
+        for (int stage = STAGES_PER_MILESTONE; stage <= args.lastStage; stage += STAGES_PER_MILESTONE) milestones.Add(stage);
+        IReadOnlyList<int> tierStages = GameDataManager.Instance.SanctuaryConfig.TierUnlockStages;
+        for (int i = 0; i < tierStages.Count; i++)
+        {
+            if (tierStages[i] <= args.lastStage) tiers.Add(i + 2); // Everyone starts at Tier 1.
+        }
+
+        var header = new List<string> { "worker", "seed", "profile", "ads", "campaign", "cleared", "stoppedAt", "runs", "farmRuns", "seconds" };
+        foreach (int milestone in milestones) header.Add($"runsTo{milestone}");
+        foreach (int tier in tiers) header.Add($"tier{tier}Run");
+        header.AddRange(new[]
+        {
             "boughtAmmo", "boughtTraining", "boughtFirstAid", "boughtScavenging", "boughtSlots",
-            "medevacsScrap", "medevacsAd", "adDoubles", "scarredLost", "untreatedLost", "overCap", "dismissed", "scrapLeft");
+            "medevacsScrap", "medevacsAd", "adDoubles", "scarredLost", "untreatedLost", "overCap", "dismissed", "scrapLeft"
+        });
+        campaigns = new SwarmCsv(Path.Combine(args.outDir, $"campaigns_{args.workerId}.csv"), header.ToArray());
     }
 
     private void WriteRun(RunInfo info, GameData data, RunManager run)
