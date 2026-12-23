@@ -20,7 +20,7 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 | **Phase 2** | Specialists & Bosses | Sniper/Engineer/Grenadier + Traits, rescues, modular Boss (Stages 1–15) | Locations 1 & 2 playable with staggered boss & biome transition |
 | **Phase 3** | Sanctuary & Permadeath | 4-building Sanctuary tabs, Squad Loadout, Hospital Recovery & `Scarred` rule | Complete closed loop: Raid → Scrap/Rescue → Upgrade → Raid |
 | **Phase 4** | Juice, Audio & Balance | Existing SFX/music integrated, combat feedback, 30-stage curve & economy tuning | Playtesters want to hit "Next Stage" without 3D art |
-| **Phase 5** | Art, Endgame & Release | Grounded Stylized 3D assets (3 biomes, 4 camp ranks), Hard Mode, live Ad SDK | Release-candidate mobile (and optional PC) build |
+| **Phase 5** | Art, Endgame & Release | Final Grounded Stylized 3D assets (3 biomes, 4 camp ranks), Hard Mode, live Ad SDK | Release-candidate mobile (and optional PC) build |
 
 ---
 
@@ -118,9 +118,9 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
     * **D1 Economy:** done. The 2x ad doubles only collected and kill Scrap, a lower kill cap in the campaign, one of each class deployed, unique names, and rescues that favour missing classes.
     * **D2 Quarantine:** done. Stages 16 to 30 in three biomes (colors only), the Spitter from Stage 17, the Siren, the Wardens and Patient Zero, and the radio story for all 30 stages. Balance numbers were a first pass.
     * **D3 Baseline:** done. The Engineer hits bosses only in the squad's own lane, late upgrades cost more, and Stages 8, 9, 11, 17 to 19 and 21 to 29 are retuned. The Sniper does 20% less and the Engineer 15% more damage at Tiers 2 and 3. `SwarmOutput\D3_30stage` is the golden batch. Balance stops here on purpose, because power-ups and new Specialists may change it later: squads with a Sniper still win more than others, and ads-on players rarely lose.
-    * **D4 Menu and results:** built, awaiting playtest. Revised twice after playtests. One button stack with a gold finished Campaign, one results screen with a slim row per casualty and tap again to confirm, a Medevac from the first Downed, barricades that visibly fall apart, steel shutters on locked gates, a celebration for wins, blood for defeats, and icons instead of text. Sanctuary progress is now called Rank.
+    * **D4 Menu and results:** built, awaiting playtest. Revised three times after playtests. One button stack with a gold finished Campaign, one results screen with a slim row per casualty and tap again to confirm, a Medevac from the first Downed, barricades that visibly fall apart, steel shutters on locked gates, embers for wins, blood for defeats, a next goal on every results screen, and icons instead of text. Sanctuary progress is now called Rank.
     * Then **D5 Tutorial**.
-* **4E Living world, greybox-plus:** after 4D. **E0** character contract, **E1** roadside, **E2** characters, **E3** bosses and convoy, **E4** asset-pack swap test. No checkpoint may change the `D3_30stage` CSVs.
+* **4E Living world, greybox-plus:** after 4D. **E0** character contract, **E1** roadside, plus unique models for the Shield, Overdrive and Reset arches and the Vault, **E2** characters, **E3** bosses and convoy, **E4** Sanctuary: the low-poly camp with four Rank looks (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold), tappable buildings and restyled building screens, with its own plan and playtest gate, **E5** asset-pack swap test. All of it follows the tone rules in `CLAUDE.md` and GDD section 2. No checkpoint may change the `D3_30stage` CSVs.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
 
@@ -131,6 +131,6 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 **Objective:** Replace placeholders with cohesive visuals, wire zero-art replayability, and ship.
 
 * **Grounded Stylized 3D Asset Pass:** Swap primitive cylinders and blocks for cohesive low-poly/tactical models (lead survivor, riflemen, distinct Specialist silhouettes, zombie variants, armored gates, bosses, and **3 distinct highway biome environments**) plus brief supply-vehicle intro/outro framing.
-* **Evolving Sanctuary Diorama (4 Visual Ranks):** Build the single-screen 3D Sanctuary backdrop with **4 cohesive visual states** (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold) that evolve as you clear Locations, with tapping the 3D Armory, Hospital, Workshop, and Campfire opening their respective mini-tabs.
+* **Sanctuary Final Art:** Swap the 4E low-poly camp for final art. The four Rank looks and the tappable buildings already work by then.
 * **Zero-Art Replayability:** Unlock **Hard / Nightmare Mode** across Locations 1–3 upon clearing Stage 30 (higher scaling + boosted Tier 3 Specialist drop rates) alongside Endless Scavenge Mode.
 * **Live SDK & Store Readiness:** Replace Rewarded Ad stubs with a live mobile ad SDK, profile frame rate and battery/memory usage on target mobile devices, verify Portrait safe areas across aspect ratios, and package builds for mobile testing (plus optional PC build).

@@ -11,6 +11,9 @@ public static class CampaignRules
 
     public static bool IsBossStage(int number) => number > 0 && number % STAGES_PER_BOSS == 0;
 
+    /// <summary>0 if this stage is a boss stage itself.</summary>
+    public static int StagesToBoss(int number) => (STAGES_PER_BOSS - number % STAGES_PER_BOSS) % STAGES_PER_BOSS;
+
     public static bool IsCleared(GameData data, int number) => number > 0 && number < data.currentStage;
 
     public static bool IsUnlocked(GameData data, int number)

@@ -176,6 +176,17 @@ public static class SanctuaryRules
     }
     #endregion
 
+    /// <summary>Whether any upgrade or Squad Slot can be bought right now.</summary>
+    public static bool CanBuyAnything(GameData data, SanctuaryConfig config)
+    {
+        if (SlotStatus(data, config) == PurchaseStatus.Available) return true;
+        foreach (SanctuaryUpgrade upgrade in Enum.GetValues(typeof(SanctuaryUpgrade)))
+        {
+            if (Status(data, upgrade, config) == PurchaseStatus.Available) return true;
+        }
+        return false;
+    }
+
     private static PurchaseStatus Afford(GameData data, int cost)
     {
         return data.totalScrap >= cost ? PurchaseStatus.Available : PurchaseStatus.TooExpensive;

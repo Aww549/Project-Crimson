@@ -2,14 +2,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The feeling of the results screen. A win slams its title in over turning light rays and a burst of sparks, kicks the
-/// total and makes the next button breathe. A defeat lets blood soak in from the edges. Purely visual, and on real time.
-/// What keeps moving has its own canvas, so the text is never rebuilt for it.
+/// The feeling of the results screen. A win slams its title in with a burst of embers and kicks the total. A defeat lets
+/// blood soak in from the edges. After both, a warm light breathes behind the button that starts the next run.
+/// Purely visual, and on real time. The embers have their own canvas, so the text is never rebuilt for them.
 /// </summary>
 public class RunEndMood : MonoBehaviour
 {
-    private const string RAYS_PATH = "UI/VictoryRays";
     private const string BLOOD_PATH = "UI/RunEndBlood";
+    private const string GLOW_PATH = "UI/ButtonGlow";
     private const float MAX_STEP = 1f / 30f;
 
     private const float SLAM_SECONDS = 0.2f;
@@ -18,109 +18,98 @@ public class RunEndMood : MonoBehaviour
     private const float SHAKE_DISTANCE = 16f;
     private const float KICK_SECONDS = 0.25f;
     private const float KICK_SCALE = 0.12f;
-    private const float PULSE_START = 1.4f;
-    private const float PULSES_PER_SECOND = 0.8f;
-    private const float PULSE_SCALE = 0.025f;
 
-    private const float RAYS_SIZE = 2100f;
-    private const float RAYS_DEGREES_PER_SECOND = 9f;
-    private const float RAYS_ALPHA = 0.3f;
-    private const float FINALE_RAYS_ALPHA = 0.5f;
-    private static readonly Color RAYS_COLOR = new Color(1f, 0.78f, 0.25f);
+    private const float PULSE_START = 1.2f;
+    private const float PULSES_PER_SECOND = 0.55f;
+    private const float PULSE_SCALE = 0.018f;
+    private const float GLOW_ALPHA = 0.5f;
+    private static readonly Vector2 GLOW_MARGIN = new Vector2(90f, 90f);
+    private static readonly Color GLOW_COLOR = new Color(1f, 0.6f, 0.16f);
 
-    private const int SPARKS_PER_BURST = 24;
+    private const int EMBERS_PER_BURST = 30;
     private const float SECOND_BURST = 0.55f;
-    private const float SPARK_SECONDS = 1.3f;
-    private const float SPARK_GRAVITY = 1700f;
-    private static readonly Color SPARK_COLOR = new Color(1f, 0.8f, 0.2f);
-    private static readonly Color HOT_SPARK_COLOR = new Color(1f, 0.96f, 0.75f);
+    private const float EMBER_SECONDS = 1.4f;
+    private const float EMBER_GRAVITY = 1500f;
+    private static readonly Color HOT_COLOR = new Color(1f, 0.86f, 0.5f);
+    private static readonly Color COLD_COLOR = new Color(0.75f, 0.2f, 0.04f);
 
     private const float SOAK_SECONDS = 0.6f;
     private const float SOAK_SCALE = 1.35f;
 
-    private struct Spark
+    private struct Ember
     {
         public RectTransform rect;
+        public Image image;
         public Vector2 velocity;
+        public Vector2 size;
         public float startTime;
-        public float size;
     }
 
     private RectTransform title;
     private RectTransform total;
     private RectTransform nextButton;
-    private RectTransform rays;
-    private RectTransform sparkArea;
+    private RectTransform emberArea;
+    private CanvasRenderer glow;
     private Image blood;
-    private Spark[] sparks;
+    private Ember[] embers;
     private float totalKickTime;
     private float elapsed;
 
     /// <summary>Off while the button is warning about something.</summary>
     public bool IsPulsing { get; set; } = true;
 
-    /// <summary>The blood goes behind everything that is added to the root later.</summary>
-    public static RunEndMood Defeat(Transform root)
-    {
-        var mood = root.gameObject.AddComponent<RunEndMood>();
-        mood.blood = AddImage(root, "Blood", Resources.Load<Sprite>(BLOOD_PATH), Color.clear);
-        Stretch(mood.blood.rectTransform);
-        mood.Place();
-        return mood;
-    }
-
-    /// <summary>Call once everything is built. The title and the next button each need a parent of their own to move in.</summary>
-    public static RunEndMood Victory(Transform root, RectTransform title, RectTransform total, RectTransform nextButton, float totalKickTime, bool isFinale)
-    {
-        var mood = root.gameObject.AddComponent<RunEndMood>();
-        mood.title = title;
-        mood.total = total;
-        mood.nextButton = nextButton;
-        mood.totalKickTime = totalKickTime;
-        mood.BuildRays(isFinale);
-        mood.BuildSparks(root, isFinale ? 2 * SPARKS_PER_BURST : SPARKS_PER_BURST);
-        mood.Place();
-        return mood;
-    }
-
     // Building
     #region
-    private void BuildRays(bool isFinale)
+    /// <summary>For a defeat. The blood goes behind everything that is added to the root later.</summary>
+    public void Bleed(Transform root)
     {
-        RectTransform layer = AddLayer(title.parent, "Rays");
-        layer.SetAsFirstSibling();
-        Color color = RAYS_COLOR;
-        color.a = isFinale ? FINALE_RAYS_ALPHA : RAYS_ALPHA;
-        rays = AddImage(layer, "Rays", Resources.Load<Sprite>(RAYS_PATH), color).rectTransform;
-        rays.sizeDelta = new Vector2(RAYS_SIZE, RAYS_SIZE);
+        blood = AddImage(root, "Blood", Resources.Load<Sprite>(BLOOD_PATH), Color.clear);
+        Stretch(blood.rectTransform, Vector2.zero);
+        Soak();
     }
 
-    private void BuildSparks(Transform root, int count)
+    /// <summary>For a win. The title needs a parent of its own to move in.</summary>
+    public void Celebrate(Transform root, RectTransform titleText, RectTransform totalText, float kickTime, bool isFinale)
     {
-        sparkArea = AddLayer(root, "Sparks");
-        sparks = new Spark[count];
+        title = titleText;
+        total = totalText;
+        totalKickTime = kickTime;
+        BuildEmbers(root, isFinale ? 2 * EMBERS_PER_BURST : EMBERS_PER_BURST);
+        MoveTitle();
+        MoveEmbers();
+    }
+
+    /// <summary>Draws the eye to the button that starts the next run. It needs a parent of its own to grow in.</summary>
+    public void Invite(RectTransform button)
+    {
+        nextButton = button;
+        Image light = AddImage(button, "Glow", Resources.Load<Sprite>(GLOW_PATH), GLOW_COLOR);
+        light.transform.SetAsFirstSibling();
+        Stretch(light.rectTransform, GLOW_MARGIN);
+        glow = light.canvasRenderer;
+        glow.SetAlpha(0f);
+    }
+
+    private void BuildEmbers(Transform root, int count)
+    {
+        emberArea = MenuFactory.FullScreen(root, "Embers");
+        emberArea.gameObject.AddComponent<Canvas>(); // No raycaster, so it never catches a tap.
+        embers = new Ember[count];
         var random = new System.Random(); // Never UnityEngine.Random: spawns share that.
         float Range(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
         for (int i = 0; i < count; i++)
         {
-            Image image = AddImage(sparkArea, "Spark", MenuFactory.Rounded, i % 3 == 0 ? HOT_SPARK_COLOR : SPARK_COLOR);
+            Image image = AddImage(emberArea, "Ember", null, HOT_COLOR);
             float angle = Range(15f, 165f) * Mathf.Deg2Rad;
-            sparks[i] = new Spark
+            embers[i] = new Ember
             {
                 rect = image.rectTransform,
-                velocity = new Vector2(Mathf.Cos(angle) * 1.2f, Mathf.Sin(angle)) * Range(450f, 1150f),
-                startTime = SLAM_SECONDS + (i < SPARKS_PER_BURST ? 0f : SECOND_BURST),
-                size = Range(10f, 24f)
+                image = image,
+                velocity = new Vector2(Mathf.Cos(angle) * 1.3f, Mathf.Sin(angle)) * Range(350f, 1150f),
+                size = new Vector2(Range(14f, 38f), Range(3f, 6f)),
+                startTime = SLAM_SECONDS + (i < EMBERS_PER_BURST ? 0f : SECOND_BURST)
             };
         }
-    }
-
-    // A canvas of its own. No raycaster, so it never catches a tap.
-    private static RectTransform AddLayer(Transform parent, string name)
-    {
-        RectTransform layer = MenuFactory.FullScreen(parent, name);
-        layer.gameObject.AddComponent<Canvas>();
-        return layer;
     }
 
     private static Image AddImage(Transform parent, string name, Sprite sprite, Color color)
@@ -133,11 +122,12 @@ public class RunEndMood : MonoBehaviour
         return image;
     }
 
-    private static void Stretch(RectTransform rect)
+    private static void Stretch(RectTransform rect, Vector2 margin)
     {
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        rect.offsetMin = -margin;
+        rect.offsetMax = margin;
     }
     #endregion
 
@@ -146,59 +136,60 @@ public class RunEndMood : MonoBehaviour
     void Update()
     {
         elapsed += Mathf.Min(Time.unscaledDeltaTime, MAX_STEP);
-        Place();
+        if (blood != null && elapsed < SOAK_SECONDS + MAX_STEP) Soak();
+        if (title != null)
+        {
+            MoveTitle();
+            if (emberArea.gameObject.activeSelf) MoveEmbers();
+        }
+        Pulse();
     }
 
-    private void Place()
+    private void Pulse()
     {
-        if (blood != null)
-        {
-            Soak();
-            return;
-        }
-
-        SlamTitle();
-        float kick = 1f - Mathf.Clamp01((elapsed - totalKickTime) / KICK_SECONDS);
-        total.localScale = Vector3.one * (elapsed < totalKickTime ? 1f : 1f + KICK_SCALE * kick * kick);
-
         float beat = Mathf.Max(0f, elapsed - PULSE_START) * PULSES_PER_SECOND * 2f * Mathf.PI;
-        nextButton.localScale = Vector3.one * (IsPulsing ? 1f + PULSE_SCALE * (0.5f - 0.5f * Mathf.Cos(beat)) : 1f);
-
-        if (!GameSettings.IsShakeReduced) rays.localEulerAngles = new Vector3(0f, 0f, -elapsed * RAYS_DEGREES_PER_SECOND);
-        if (sparkArea.gameObject.activeSelf) MoveSparks();
+        float strength = IsPulsing ? 0.5f - 0.5f * Mathf.Cos(beat) : 0f;
+        nextButton.localScale = Vector3.one * (1f + PULSE_SCALE * strength);
+        glow.SetAlpha(GLOW_ALPHA * strength);
     }
 
     private void Soak()
     {
-        float progress = Mathf.Clamp01(elapsed / SOAK_SECONDS);
-        float left = (1f - progress) * (1f - progress);
+        float left = 1f - Mathf.Clamp01(elapsed / SOAK_SECONDS);
+        left *= left;
         blood.color = new Color(1f, 1f, 1f, 1f - left);
         blood.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, SOAK_SCALE, left);
-        if (progress >= 1f) enabled = false;
     }
 
-    private void SlamTitle()
+    private void MoveTitle()
     {
         float falling = Mathf.Clamp01(elapsed / SLAM_SECONDS);
         title.localScale = Vector3.one * Mathf.Lerp(SLAM_SCALE, 1f, falling * falling);
         float shake = GameSettings.IsShakeReduced || falling < 1f ? 0f : 1f - Mathf.Clamp01((elapsed - SLAM_SECONDS) / SHAKE_SECONDS);
         title.anchoredPosition = new Vector2(Mathf.Sin(elapsed * 95f), Mathf.Cos(elapsed * 71f)) * (SHAKE_DISTANCE * shake * shake);
+
+        float kick = 1f - Mathf.Clamp01((elapsed - totalKickTime) / KICK_SECONDS);
+        total.localScale = Vector3.one * (elapsed < totalKickTime ? 1f : 1f + KICK_SCALE * kick * kick);
     }
 
-    private void MoveSparks()
+    // Each one points along its path, and cools and shrinks as it falls.
+    private void MoveEmbers()
     {
-        Vector3 origin = sparkArea.InverseTransformPoint(title.parent.position);
+        Vector3 origin = emberArea.InverseTransformPoint(title.parent.position);
         bool isAnyAlive = false;
-        for (int i = 0; i < sparks.Length; i++)
+        for (int i = 0; i < embers.Length; i++)
         {
-            float age = elapsed - sparks[i].startTime;
-            float left = age < 0f ? 0f : 1f - Mathf.Clamp01(age / SPARK_SECONDS);
-            isAnyAlive |= age < SPARK_SECONDS;
-            Vector2 travelled = sparks[i].velocity * age + new Vector2(0f, -0.5f * SPARK_GRAVITY * age * age);
-            sparks[i].rect.localPosition = origin + (Vector3)travelled;
-            sparks[i].rect.sizeDelta = Vector2.one * (sparks[i].size * Mathf.Sqrt(left));
+            float age = elapsed - embers[i].startTime;
+            float left = age < 0f ? 0f : 1f - Mathf.Clamp01(age / EMBER_SECONDS);
+            isAnyAlive |= age < EMBER_SECONDS;
+            Vector2 speed = embers[i].velocity + new Vector2(0f, -EMBER_GRAVITY * age);
+            Vector2 travelled = embers[i].velocity * age + new Vector2(0f, -0.5f * EMBER_GRAVITY * age * age);
+            embers[i].rect.localPosition = origin + (Vector3)travelled;
+            embers[i].rect.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(speed.y, speed.x) * Mathf.Rad2Deg);
+            embers[i].rect.sizeDelta = embers[i].size * Mathf.Sqrt(left);
+            embers[i].image.color = Color.Lerp(COLD_COLOR, HOT_COLOR, left);
         }
-        if (!isAnyAlive) sparkArea.gameObject.SetActive(false);
+        if (!isAnyAlive) emberArea.gameObject.SetActive(false);
     }
     #endregion
 }

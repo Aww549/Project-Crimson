@@ -4,9 +4,9 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Makes the greybox icons, textures and meshes that explain the game at a glance: the Settings gear, the blood and
-/// light rays on the results, and the icons, models and chevrons of the gates. Always gives the same result. Replaces them in place, so
-/// everything that uses them keeps working.
+/// Makes the greybox icons, textures and meshes that explain the game at a glance: the Settings gear, the blood and the
+/// button light on the results, and the icons, models and chevrons of the gates. Always gives the same result. Replaces
+/// them in place, so everything that uses them keeps working.
 /// </summary>
 public static class ReadabilityArtGenerator
 {
@@ -15,6 +15,7 @@ public static class ReadabilityArtGenerator
     private const string GATE_FOLDER = "Assets/Prefabs/GateIcons/";
     private const int ICON_PIXELS = 256;
     private const float OUTLINE = 0.09f;
+    private const float STENCIL_OUTLINE = 0.03f; // Painted on, so only a faint edge.
     private static readonly Color OUTLINE_COLOR = new Color(0.05f, 0.06f, 0.09f);
 
     [MenuItem("The Last Mile/Art/Generate Readability Art")]
@@ -22,16 +23,16 @@ public static class ReadabilityArtGenerator
     {
         SaveSprite(UI_FOLDER + "Gear", 128, 128, GearPixel);
         SaveSprite(UI_FOLDER + "RunEndBlood", 512, 1024, BloodPixels());
-        SaveSprite(UI_FOLDER + "VictoryRays", 512, 512, RaysPixel);
+        SaveSprite(UI_FOLDER + "ButtonGlow", 540, 100, ButtonGlowPixel);
 
         Directory.CreateDirectory(GATE_FOLDER);
-        SaveIcon("Soldier", Soldier);
-        SaveIcon("Bullets", Bullets);
+        SaveStencil("Soldier", Soldier);
+        SaveStencil("Bullets", Bullets);
         SaveIcon("Shield", point => Polygon(point, SHIELD));
         SaveIcon("Bolt", point => Polygon(point, BOLT));
         SaveIcon("Reset", ResetArrow);
         SaveIcon("Padlock", Padlock);
-        SaveIcon("Plus", point => Mathf.Min(Box(point, Vector2.zero, new Vector2(0.78f, 0.24f), 0.04f), Box(point, Vector2.zero, new Vector2(0.24f, 0.78f), 0.04f)));
+        SaveStencil("Plus", point => Mathf.Min(Box(point, Vector2.zero, new Vector2(0.78f, 0.24f), 0.04f), Box(point, Vector2.zero, new Vector2(0.24f, 0.78f), 0.04f)));
         SaveIcon("Scrap", SCRAP_PILE);
         SaveSprite(GATE_FOLDER + "Glow", 128, 128, GlowPixel, ICON_PIXELS / 2);
         SaveMesh("Chevrons", ChevronMesh());
@@ -41,7 +42,7 @@ public static class ReadabilityArtGenerator
 
     // Textures
     #region
-    private static void SaveSprite(string file, int width, int height, System.Func<float, float, Color> pixel, int pixelsPerMeter = 0)
+    public static void SaveSprite(string file, int width, int height, System.Func<float, float, Color> pixel, int pixelsPerMeter = 0)
     {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
         for (int y = 0; y < height; y++)
@@ -74,14 +75,14 @@ public static class ReadabilityArtGenerator
         return new Color(1f, 1f, 1f, alpha);
     }
 
-    // Twelve soft beams that fade out before the edge.
-    private static Color RaysPixel(float x, float y)
+    // A warm light that spills out from behind a wide button.
+    private static Color ButtonGlowPixel(float x, float y)
     {
-        var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
-        float angle = Mathf.Atan2(point.y, point.x);
-        float beam = Edge(-0.15f, 0.75f, Mathf.Cos(angle * 12f)) * (0.75f + 0.25f * Mathf.Cos(angle * 5f));
-        float left = Mathf.Clamp01(1f - point.magnitude);
-        return new Color(1f, 1f, 1f, beam * left * left + 0.35f * left * left * left);
+        const float HALF_WIDTH = 5.4f, REACH = 0.42f; // In heights of the picture.
+        var point = new Vector2((x - 0.5f) * HALF_WIDTH, y - 0.5f);
+        float distance = Box(point, Vector2.zero, new Vector2(HALF_WIDTH * 0.5f - REACH, 0.5f - REACH), 0.06f);
+        float left = Mathf.Clamp01(1f - distance / REACH);
+        return new Color(1f, 1f, 1f, left * left);
     }
 
     // Blood that has soaked in from every edge: uneven, almost black at the rim, with runs from the top and fine
@@ -93,7 +94,13 @@ public static class ReadabilityArtGenerator
         float Next(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
 
         var runs = new List<Vector3>(); // Where, how wide and how long.
-        for (int i = 0; i < 17; i++) runs.Add(new Vector3((i + Next(0.1f, 0.9f)) / 17f, Next(0.004f, 0.011f), Next(0.12f, 0.2f) + (i % 4 == 0 ? Next(0.05f, 0.2f) : 0f)));
+        for (int i = 0; i < 17; i++)
+        {
+            // Long ones only at the sides, away from the title.
+            float across = (i + Next(0.1f, 0.9f)) / 17f, width = Next(0.004f, 0.011f), length = Next(0.12f, 0.2f), extra = Next(0.05f, 0.25f);
+            bool isAtSide = Mathf.Abs(across - 0.5f) > 0.36f;
+            runs.Add(new Vector3(across, width, isAtSide ? length + extra : length * 0.55f));
+        }
         var drops = new List<Vector3>(); // Where, and how big.
         while (drops.Count < 150)
         {
@@ -167,8 +174,12 @@ public static class ReadabilityArtGenerator
     private static readonly Vector2[] ARROW_HEAD = { new Vector2(0.2f, 0.92f), new Vector2(0.2f, 0.16f), new Vector2(0.72f, 0.54f) };
 
     // White with a dark edge, so it reads on every gate and against the road.
+    private static void SaveIcon(string name, params System.Func<Vector2, float>[] shapes) => SaveIcon(name, OUTLINE, shapes);
+
+    private static void SaveStencil(string name, System.Func<Vector2, float> shape) => SaveIcon(name, STENCIL_OUTLINE, shape);
+
     // Several shapes lie on top of each other, each with its own edge.
-    private static void SaveIcon(string name, params System.Func<Vector2, float>[] shapes)
+    private static void SaveIcon(string name, float outline, params System.Func<Vector2, float>[] shapes)
     {
         const float SOFT = 0.012f;
         SaveSprite(GATE_FOLDER + name, ICON_PIXELS, ICON_PIXELS, (x, y) =>
@@ -179,7 +190,7 @@ public static class ReadabilityArtGenerator
             foreach (var shape in shapes)
             {
                 float distance = shape(point);
-                float cover = Mathf.Clamp01(0.5f - (distance - OUTLINE) / SOFT);
+                float cover = Mathf.Clamp01(0.5f - (distance - outline) / SOFT);
                 Color own = Color.Lerp(OUTLINE_COLOR, Color.white, 0.5f - distance / SOFT);
                 own.a = 1f;
                 float alpha = Mathf.Max(color.a, cover);

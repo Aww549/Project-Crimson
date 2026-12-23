@@ -22,6 +22,8 @@ public class RunEndPanel : MonoBehaviour
     private const float COUNT_SECONDS = 0.7f;
     private const float WIDTH = 900f;
     private const float SPACING = 14f;
+    private const float OUTER_SPACE = 3f;
+    private const float INNER_SPACE = 2f;
     private const float NEWS_LINE = 48f;
     private const float PAYOUT_LINE = 50f;
     private const float PAYOUT_TOTAL = 74f;
@@ -76,7 +78,8 @@ public class RunEndPanel : MonoBehaviour
         factory = new MenuFactory(buttonPrefab, titleFont);
         RectTransform root = MenuFactory.FullScreen(transform, "Content");
         root.gameObject.AddComponent<Image>().color = result.victory ? VICTORY_BACKDROP : DEFEAT_BACKDROP; // Also catches taps meant for the HUD.
-        if (!result.victory) mood = RunEndMood.Defeat(root);
+        mood = root.gameObject.AddComponent<RunEndMood>();
+        if (!result.victory) mood.Bleed(root);
 
         RectTransform safeArea = MenuFactory.FullScreen(root, "SafeArea");
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
@@ -86,15 +89,18 @@ public class RunEndPanel : MonoBehaviour
         column.sizeDelta = new Vector2(WIDTH, 0f);
         Stack(column, SPACING, TextAnchor.MiddleCenter);
 
+        // Title, content and buttons share whatever height is left.
+        AddSpace(OUTER_SPACE);
         TextMeshProUGUI title = BuildTitle();
+        AddSpace(INNER_SPACE);
         BuildPayout();
         BuildNews();
         BuildCasualties();
+        AddSpace(INNER_SPACE);
         BuildButtons();
-        if (result.victory)
-        {
-            mood = RunEndMood.Victory(root, title.rectTransform, (RectTransform)totalCounter.transform, (RectTransform)continueButton.transform.parent, COUNT_SECONDS, IsCampaignFinished);
-        }
+        AddSpace(OUTER_SPACE);
+        if (result.victory) mood.Celebrate(root, title.rectTransform, (RectTransform)totalCounter.transform, COUNT_SECONDS, IsCampaignFinished);
+        mood.Invite((RectTransform)continueButton.transform.parent);
         PanelTransition.Add(root.gameObject, Vector2.zero, ZOOM);
     }
 
@@ -114,6 +120,11 @@ public class RunEndPanel : MonoBehaviour
         RectTransform part = MenuFactory.FullScreen(column, name);
         part.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
         return part;
+    }
+
+    private void AddSpace(float share)
+    {
+        MenuFactory.FullScreen(column, "Space").gameObject.AddComponent<LayoutElement>().flexibleHeight = share;
     }
 
     private TextMeshProUGUI BuildTitle()
@@ -298,9 +309,7 @@ public class RunEndPanel : MonoBehaviour
 
         MenuFactory.SetMainButton(continueButton, ContinueLabel(), isIdle);
         mood.IsPulsing = isIdle;
-        // What is left to spend there, or on a Medevac here.
-        string balance = Data != null ? $"\n<size=62%><color=#FACC15>{Data.totalScrap} SCRAP</color></size>" : "";
-        MenuFactory.SetButton(sanctuaryButton, "SANCTUARY" + balance, isIdle);
+        MenuFactory.SetButton(sanctuaryButton, "SANCTUARY" + SanctuaryNote(), isIdle);
         MenuFactory.SetButton(menuButton, "MAIN MENU", isIdle);
     }
 
@@ -316,9 +325,21 @@ public class RunEndPanel : MonoBehaviour
     private string ContinueLabel()
     {
         if (!NextRun().HasValue) return "CONTINUE";
-        if (result.isEndless) return result.victory ? "PLAY AGAIN" : "RETRY";
-        return result.victory ? "NEXT STAGE" : $"RETRY STAGE {result.stageNumber}";
+        if (result.isEndless) return (result.victory ? "PLAY AGAIN" : "RETRY") + Note($"BEAT YOUR BEST: {Data.bestEndlessDistanceMeters} M");
+        if (!result.victory) return $"RETRY STAGE {result.stageNumber}";
+        int toBoss = CampaignRules.StagesToBoss(result.nextStage);
+        return "NEXT STAGE" + Note(toBoss == 0 ? "BOSS STAGE" : toBoss == 1 ? "BOSS IN 1 STAGE" : $"BOSS IN {toBoss} STAGES");
     }
+
+    // What is left to spend there, or on a Medevac here, and whether it buys something.
+    private string SanctuaryNote()
+    {
+        if (Data == null) return "";
+        bool canBuy = SanctuaryRules.CanBuyAnything(Data, GameDataManager.Instance.SanctuaryConfig);
+        return Note($"<color=#FACC15>{Data.totalScrap} SCRAP</color>" + (canBuy ? "  <color=#4ADE80>UPGRADE READY</color>" : ""));
+    }
+
+    private static string Note(string text) => $"\n<size=62%>{text}</size>";
 
     // The names stand still. The amounts are numbered formats, so they count up without building a new text each frame.
     private void ShowReport()

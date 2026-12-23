@@ -26,6 +26,26 @@ Always read both files before planning or refactoring systems.
 
 
 
+\## Visual \& Tone Direction: "Into the Dead meets low-poly"
+
+Details: GDD section 2.
+
+\- Moody, tense zombie survival in clean, stylized low-poly. Strong silhouettes, dusk and night, warm amber and headlight highlights against dark backdrops.
+
+\- Not cartoony: no sunbursts, confetti, bouncy toy motion or glossy plastic colors.
+
+\- Not drab mil-sim: no brown-and-olive mud and no realistic gore. A broad mobile audience must read threats and rewards at a glance.
+
+\- Gameplay color belongs to the prop: painted wood, painted steel, cloth, light. Never a flat colored block stuck onto it.
+
+\- Things have weight: they slam, settle, splinter and burn out. They do not bounce or wobble.
+
+\- Always pull the player into the next run: show the next goal, and draw the eye to the button that continues. Only with real progress, never false urgency.
+
+\- Test for new art: would it look at home next to the Main Menu backdrop?
+
+
+
 \## Architecture Rules (Preserve vs. Retire)
 
 \- \*\*PRESERVE:\*\*
