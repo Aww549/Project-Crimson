@@ -19,8 +19,9 @@ public class MeshKit
         public Vector3 a, b, c;
         public Vector3 normal;
         public Color color;
-        public float glow;
+        public Vector3 glow; // One per corner.
         public Vector4 limb;
+        public int ground; // For lamplight: the face it lies on, counted from 1.
     }
 
     private readonly List<Face> faces = new List<Face>();
@@ -249,7 +250,7 @@ public class MeshKit
             (b, c) = (c, b);
             cross = -cross;
         }
-        var face = new Face { a = a, b = b, c = c, normal = cross.normalized, color = paint, glow = glow, limb = limb };
+        var face = new Face { a = a, b = b, c = c, normal = cross.normalized, color = paint, glow = Vector3.one * glow, limb = limb };
         faces.Add(face);
         if (!isTwoSided) return;
         face.b = c;
@@ -257,6 +258,73 @@ public class MeshKit
         face.normal = -face.normal;
         face.color = paint * 0.6f;
         faces.Add(face);
+    }
+
+    /// <summary>
+    /// Lamplight on the ground that is already built, in world space. It keeps the colors underneath and fades out toward its
+    /// edge, so there is no disc to see.
+    /// </summary>
+    public MeshKit Lamplight(Vector3 center, float radius, float mask)
+    {
+        const int RINGS = 5, SIDES = 14;
+        const float LIFT = 0.02f;
+        int built = faces.Count;
+
+        // The highest ground at this spot, up to knee height above the center.
+        int Under(Vector3 at, out float height)
+        {
+            int found = -1;
+            height = center.y;
+            float best = float.MinValue;
+            for (int i = 0; i < built; i++)
+            {
+                Face face = faces[i];
+                if (face.normal.y < 0.7f) continue;
+                Vector2 b = new Vector2(face.b.x - face.a.x, face.b.z - face.a.z), c = new Vector2(face.c.x - face.a.x, face.c.z - face.a.z), p = new Vector2(at.x - face.a.x, at.z - face.a.z);
+                float area = b.x * c.y - c.x * b.y;
+                if (Mathf.Abs(area) < 1e-6f) continue;
+                float v = (p.x * c.y - c.x * p.y) / area, w = (b.x * p.y - p.x * b.y) / area;
+                if (v < -0.001f || w < -0.001f || v + w > 1.001f) continue;
+                float y = face.a.y + v * (face.b.y - face.a.y) + w * (face.c.y - face.a.y);
+                if (y > center.y + 0.4f || y < best) continue;
+                best = height = y;
+                found = i;
+            }
+            return found;
+        }
+
+        Vector3 On(int ring, int side)
+        {
+            float angle = side * 2f * Mathf.PI / SIDES, reach = radius * ring / RINGS;
+            Vector3 at = center + new Vector3(Mathf.Cos(angle) * reach, 0f, Mathf.Sin(angle) * reach);
+            Under(at, out float height);
+            at.y = height + LIFT;
+            return at;
+        }
+
+        float Shine(Vector3 at)
+        {
+            float share = 1f - Mathf.Clamp01(new Vector2(at.x - center.x, at.z - center.z).magnitude / radius);
+            return mask * share * share;
+        }
+
+        void Add(Vector3 a, Vector3 b, Vector3 c)
+        {
+            int ground = Under((a + b + c) / 3f, out _);
+            if (ground < 0) return;
+            if (Vector3.Cross(b - a, c - a).y < 0f) (b, c) = (c, b);
+            faces.Add(new Face { a = a, b = b, c = c, normal = faces[ground].normal, color = faces[ground].color, ground = ground + 1, glow = new Vector3(Shine(a), Shine(b), Shine(c)) });
+        }
+
+        for (int ring = 0; ring < RINGS; ring++)
+        {
+            for (int side = 0; side < SIDES; side++)
+            {
+                Add(On(ring, side), On(ring + 1, side), On(ring + 1, side + 1));
+                if (ring > 0) Add(On(ring, side), On(ring + 1, side + 1), On(ring, side + 1));
+            }
+        }
+        return this;
     }
 
     private Color Worn(Color color)
@@ -364,20 +432,30 @@ public class MeshKit
         var shared = new Dictionary<(Vector3, Vector3, Color, float, Vector4), int>();
         Dictionary<(Vector3, Vector3), float> occlusion = Occlusion(hasGround ? low : float.NegativeInfinity);
 
-        void Corner(Vector3 point, Vector3 normal, in Face face)
+        // Lamplight takes the shade of the ground it lies on, or its edge would show.
+        float OpenOnGround(Vector3 point, int index)
         {
-            var key = (point, normal, face.color, face.glow, face.limb);
+            Face face = faces[index];
+            Vector2 b = new Vector2(face.b.x - face.a.x, face.b.z - face.a.z), c = new Vector2(face.c.x - face.a.x, face.c.z - face.a.z), p = new Vector2(point.x - face.a.x, point.z - face.a.z);
+            float area = b.x * c.y - c.x * b.y;
+            float atB = Mathf.Clamp01((p.x * c.y - c.x * p.y) / area), atC = Mathf.Clamp01((b.x * p.y - p.x * b.y) / area), atA = Mathf.Clamp01(1f - atB - atC);
+            return (occlusion[(face.a, NormalAt(index, 0))] * atA + occlusion[(face.b, NormalAt(index, 1))] * atB + occlusion[(face.c, NormalAt(index, 2))] * atC) / (atA + atB + atC);
+        }
+
+        void Corner(Vector3 point, Vector3 normal, float shine, in Face face)
+        {
+            var key = (point, normal, face.color, shine, face.limb);
             if (!shared.TryGetValue(key, out int index))
             {
-                float open = occlusion[(point, normal)];
+                float open = face.ground > 0 ? OpenOnGround(point, face.ground - 1) : occlusion[(point, normal)];
                 index = points.Count;
                 shared[key] = index;
                 points.Add(toLocal.MultiplyPoint3x4(point));
                 normals.Add(toLocal.MultiplyVector(normal).normalized);
                 Color color = face.color.linear;
-                color.a = Mathf.Lerp(open, 1f, face.glow);
+                color.a = Mathf.Lerp(open, 1f, shine);
                 colors.Add(color);
-                details.Add(new Vector2(Mathf.InverseLerp(low, high, point.y), face.glow));
+                details.Add(new Vector2(Mathf.InverseLerp(low, high, point.y), shine));
                 Vector3 pivot = toLocal.MultiplyPoint3x4(new Vector3(0f, face.limb.y, face.limb.z));
                 // Turned to face the other way, the same swing runs backward.
                 float swing = face.limb.x * Mathf.Sign(toLocal.MultiplyVector(Vector3.right).x);
@@ -389,9 +467,9 @@ public class MeshKit
         for (int i = 0; i < faces.Count; i++)
         {
             Face face = faces[i];
-            Corner(face.a, NormalAt(i, 0), face);
-            Corner(face.b, NormalAt(i, 1), face);
-            Corner(face.c, NormalAt(i, 2), face);
+            Corner(face.a, NormalAt(i, 0), face.glow.x, face);
+            Corner(face.b, NormalAt(i, 1), face.glow.y, face);
+            Corner(face.c, NormalAt(i, 2), face.glow.z, face);
         }
 
         mesh.Clear();

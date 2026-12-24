@@ -57,7 +57,13 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
 - **E2, zombie hit reactions:** a quick recoil or flinch on `Visual` when a bullet lands, on top of the blood. Visual only: no effect on colliders or movement, 0 B per frame, off under `SWARM_SIM`. `HitPunch` already swells and holds `Visual` for 0.04 s, but `ZombieLogic` only calls it for Heavies. The two must share `Visual` cleanly and reset when a zombie returns to the pool.
 - **E2, background Rifleman tracers:** subtle pooled tracers, staggered and sparse so they never compete with the Leader's and Specialists' shots. 0 B per frame, off under `SWARM_SIM`. Specialist tracers already use `PoolManager` and `PooledEffect`. Never add or remove a `UnityEngine.Random` call for them, because spawns share it.
 - **Post-4E / Phase 5A (Gameplay & Campaign Rework), Rifleman squad cap:** Rifleman spawning stays frozen through 4E to preserve `D3_30stage`. Afterwards, cap visible Riflemen at about 5, through their own upgrade or gate, or 1 Rifleman per 3 to 5 damage upgrades, so the squad never becomes an overcrowded swarm. `maxVisualSurvivors` is 20 today, and each shown Rifleman's collider affects physics order, so even a visual cap needs a new golden batch.
-- **Sequencing:** once E1 Outskirts passes, E2 may run before Industrial and Quarantine. Nothing in E1 blocks it. Each later sector gate then rechecks how well the figures read.
+- **Post-4E / Phase 5A, mid-run Pause and Retreat:** pause during a run, then Continue or Exit Level. Exiting damages the deployed Specialists, after a clear warning and a second confirmation, so nobody can bail out of a bad run for free. To decide in 5A:
+  - Does "damages" mean Downed, as in a defeat? A `Scarred` Specialist would then be lost for good.
+  - Does the Stage 1 exception apply, is collected Scrap kept, and how does it sit beside Extract in Endless?
+  - Only `RunManager.EndRun` pays out or changes the roster, so force-closing the app mid-run costs nothing today. Retreat needs an answer to that, or players will use it instead.
+- **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's **X** (`CampUI`) becomes a Back icon, because it returns to the previous view and not always to the Main Menu. The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run. GDD section 7 still describes the X and changes with it.
+- **Sequencing:** decided after Outskirts passed: Industrial comes next, then Quarantine, then E2. Each later gate rechecks how well the figures read.
+- **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes after E2.
 
 **Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
 
@@ -166,9 +172,27 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 4 | The strip: gas station, motel, shuttered shops, storage units | Stained, littered street | Hot late afternoon, long shadows |
 | 5 | The on-ramp: jersey barriers, wrecks, jackknifed truck. Roadblock | Wide highway | Red sunset, asphalt kept cool gray for the lane warnings |
 
+**E1 details, Industrial Corridor: reopen the fuel route, then hunt the Foreman through the night**
+
+| Stage | Place | Ground | Light |
+| :--- | :--- | :--- | :--- |
+| 6 | Service road: drainage canal, pylons, dead fuel sign, first warehouses | Concrete slabs, tar joints | Cold blue-gray dawn |
+| 7 | Factory gates: lit windows, time clock, bus stop with dropped lunch boxes and hard hats | Old asphalt, rails along the edges | Pale early sun, thin mist |
+| 8 | Container yard: stacks, some burst open, forklifts | Oil-stained concrete, painted bays | Hard, clear late morning |
+| 9 | Rail yard and weigh station: tank wagons, a derailed train, a checkpoint | Rutted truck asphalt, gravel | Dusty afternoon, first smoke |
+| 10 | Fuel depot: storage tanks, one burning, pipe racks. Tanker | Dark, scorched, cool gray | Sun behind black smoke |
+| 11 | Ambush road: looted Sanctuary fuel trucks, cut fences | Skid marks | Last blue dusk |
+| 12 | Drivers' stop: parked rigs, sprayed warnings, helmets on poles | Patched asphalt, gravel | Clear moonlight |
+| 13 | Foundry: furnace halls, ladles, slag heaps, a tally of shifts | Cinders, steel plates | Deep teal night, amber glow far off |
+| 14 | Scrapyard: crushed cars, magnet crane, floodlights, barricades | Packed dirt, steel plates | Pale floodlight, navy night |
+| 15 | The Foreman's site: unfinished overpass, scaffolding, his stolen trucks. Foreman | Clean new concrete | First light, pale gold horizon |
+
+- Night is in the sky and fog, never on the road. Fire is amber, never red, and at least 9 m from the road center. Nothing ever spans the road, because the camera would look into it.
+- Stages 11 to 15 are announced as *INDUSTRIAL CORRIDOR: NIGHT*.
 - Radio lines stay as they are, and stage banners get no place names yet.
-- Industrial and Quarantine keep their single old look until their own gates.
-- All scenery meshes load with the campaign, in the menu too. Above 60 MB projected for 30 stages, per-stage loading comes first in the Industrial gate.
+- Quarantine keeps its old looks until its own gate.
+- All scenery meshes load with the campaign, in the menu too. The budget is 60 MB for 30 stages; above that, per-stage loading comes first.
+- Measured on 2026-12-24: Industrial takes 10.0 MB for ten stages (0.6 to 1.3 each) and Outskirts 8.9 MB for five. At that average, 30 stages come to about 38 MB, so per-stage loading is not needed.
 
 **E2 details**
 - **Squad shapes:** Sniper tall and hooded with a long barrel, Engineer boxy with backpack and mast, Grenadier broad with a drum launcher. Tier 1 bare, Tier 2 vest and pack, Tier 3 full armor with a gold accent.
@@ -195,7 +219,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | Workshop | Broken garage | Running shop with crane and sparks |
 | Campfire | Barrel fire in rubble, roster Specialists around it | Warm square with banners, roster Specialists around it |
 
-- **E5c Screens and cohesion:** tappable buildings replace the four buttons, with name plates and touch areas kept low on the screen. Building screens are restyled. Then a last pass over the whole game, including the Main Menu.
+- **E5c Screens and cohesion:** tappable buildings replace the four buttons, with name plates and touch areas kept low on the screen. Building screens are restyled. The phone Back button and a Back icon instead of the X, see "Logged for later". Then a last pass over the whole game, including the Main Menu.
 - **Alerts:** pulsing vermillion only for FINAL CHANCE, amber glow on one building at a time, white dots for information.
 
 ---

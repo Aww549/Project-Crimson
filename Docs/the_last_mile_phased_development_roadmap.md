@@ -122,11 +122,11 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
     * **D5 Tutorial:** done. Seven just-in-time beats that never stop the game: a ghost hand for lanes, a light behind the button that matters, and one-line radio tips. Words and timing are in `TutorialConfig`. Until Stage 1 is cleared, a defeat hurts nobody. The About page of development builds can reset the tutorial or start a new save.
 * **4E Living world:** in progress. In-house low-poly art that is the final look. The full plan is `Docs/E0_Plan.md`. Each step ends at its own playtest gate, follows the tone rules in `CLAUDE.md` and GDD section 2, and must leave the `D3_30stage` CSVs unchanged.
     * **E0 Shader and craft contract:** done. One shader, the mesh kit and the review tools, blood and muzzle flashes, graphics presets, and one Shambler, one Rifleman and one barrier on a dusk Outskirts road.
-    * **E1 Biomes and roadside:** in progress. Each stage gets its own place, ground, light and roadside, in three gates: **Outskirts** (Stages 1–5, morning to sunset), **Industrial**, **Quarantine**. E2 may run before the last two.
+    * **E1 Biomes and roadside:** in progress. Each stage gets its own place, ground, light and roadside, in three gates: **Outskirts** (Stages 1–5, morning to sunset, done), **Industrial** (Stages 6–15, dawn through smoke and night to first light, in progress), then **Quarantine**. E2 follows, and with it the next phone build.
     * **E2 Characters and zombies:** Riflemen in four Rank looks, every Specialist class and Tier, all four zombies as turned civilians and mutations, hit reactions and subtle Rifleman tracers.
     * **E3 Bosses and convoy:** six bosses, new lane warnings and the supply truck intro.
     * **E4 Gates and Vault:** unique arches, the armored Vault, and gate colors as distinct as possible.
-    * **E5 Sanctuary and cohesion:** the camp with four Rank looks (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold), tappable buildings, restyled building screens, and a last pass over the whole game.
+    * **E5 Sanctuary and cohesion:** the camp with four Rank looks (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold), tappable buildings, restyled building screens, phone Back button support with a Back icon instead of the X, and a last pass over the whole game.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
 
@@ -136,6 +136,6 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 
 **Objective:** Wire zero-art replayability, and ship. The art is already final after Phase 4E, so nothing is swapped here.
 
-* **5A Gameplay & Campaign Rework:** cap visible Riflemen at about 5 so the squad stays readable. Options and the golden batch note are in `Docs/E0_Plan.md`.
+* **5A Gameplay & Campaign Rework:** cap visible Riflemen at about 5 so the squad stays readable. Add a mid-run pause with Continue or Exit Level, where leaving costs the deployed Specialists after a clear warning. Options, open questions and the golden batch note are in `Docs/E0_Plan.md`.
 * **Zero-Art Replayability:** Unlock **Hard / Nightmare Mode** across Locations 1–3 upon clearing Stage 30 (higher scaling + boosted Tier 3 Specialist drop rates) alongside Endless Scavenge Mode.
 * **Live SDK & Store Readiness:** Replace Rewarded Ad stubs with a live mobile ad SDK, profile frame rate and battery/memory usage on target mobile devices, verify Portrait safe areas across aspect ratios, and package builds for mobile testing (plus optional PC build).

@@ -4,7 +4,7 @@ using UnityEngine;
 /// Things that stand beside the road, for any sector. Everything is built in the group set with MeshKit.At: feet at 0, front
 /// toward +Z, width along X. Only what the camera can see gets faces.
 /// </summary>
-public static class SceneryKit
+public static partial class SceneryKit
 {
     public static readonly Color GLASS = new Color(0.1f, 0.13f, 0.16f), RUST = new Color(0.36f, 0.21f, 0.14f), STEEL = new Color(0.4f, 0.42f, 0.44f), TIRE = new Color(0.09f, 0.09f, 0.1f);
     public static readonly Color WOOD = new Color(0.36f, 0.28f, 0.21f), PLANK = new Color(0.5f, 0.41f, 0.3f), DARK = new Color(0.06f, 0.055f, 0.06f), PAPER = new Color(0.6f, 0.58f, 0.52f);
@@ -144,7 +144,9 @@ public static class SceneryKit
     private static readonly string[] LETTERS =
     {
         "A.#. #.# ### #.# #.#", "E### #.. ##. #.. ###", "F### #.. ##. #.. #..", "G### #.. #.# #.# ###", "I### .#. .#. .#. ###", "K#.# ##. #.. ##. #.#", "L#.. #.. #.. #.. ###", "M#.# ### ### #.# #.#",
-        "N##. #.# #.# #.# #.#", "O### #.# #.# #.# ###", "P### #.# ### #.. #..", "R##. #.# ##. #.# #.#", "S### #.. ### ..# ###", "T### .#. .#. .#. .#.", "U#.# #.# #.# #.# ###", "X#.# #.# .#. #.# #.#"
+        "N##. #.# #.# #.# #.#", "O### #.# #.# #.# ###", "P### #.# ### #.. #..", "R##. #.# ##. #.# #.#", "S### #.. ### ..# ###", "T### .#. .#. .#. .#.", "U#.# #.# #.# #.# ###", "X#.# #.# .#. #.# #.#",
+        "B##. #.# ##. #.# ##.", "C### #.. #.. #.. ###", "D##. #.# #.# #.# ##.", "H#.# #.# ### #.# #.#", "J..# ..# ..# #.# ###", "V#.# #.# #.# #.# .#.", "W#.# #.# ### ### #.#", "Y#.# #.# .#. .#. .#.",
+        "0### #.# #.# #.# ###", "1.#. ##. .#. .#. ###", "2### ..# ### #.. ###", "3### ..# .## ..# ###", "4#.# #.# ### ..# ..#", "5### #.. ### ..# ###", "6### #.. ### #.# ###", "7### ..# ..# .#. .#.", "8### #.# ### #.# ###", "9### #.# ### ..# ###"
     };
 
     /// <summary>Blocky painted letters, centered. Missing is the chance that a stroke has fallen off.</summary>
