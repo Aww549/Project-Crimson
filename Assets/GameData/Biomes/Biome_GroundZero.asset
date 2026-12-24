@@ -16,19 +16,163 @@ MonoBehaviour:
   locationNumber: 3
   looks:
   - firstStage: 26
-    groundMesh: {fileID: 0}
-    groundMaterial: {fileID: 2100000, guid: 68f7ab2f84028354b8bfb6ad4728285d, type: 2}
-    dividerMesh: {fileID: 0}
-    dividerMaterial: {fileID: 2100000, guid: b435057da53b1654280ec8c2a7d13448, type: 2}
-    fogColor: {r: 0.2, g: 0.1, b: 0.08, a: 1}
+    groundMesh: {fileID: 4300000, guid: 277be249f2437ac4cb2eedcd231c2d5c, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    dividerMesh: {fileID: 4300000, guid: 7440e2fba3a4a5f41a7c96c48fa63580, type: 2}
+    dividerMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    fogColor: {r: 0.62, g: 0.65, b: 0.54, a: 1}
     fogStart: 75
     fogEnd: 125
-    lightColor: {r: 1, g: 0.85, b: 0.75, a: 1}
-    lightIntensity: 1.7
-    lightAngles: {x: 50, y: 330, z: 0}
-    ambientColor: {r: 0.52, g: 0.42, b: 0.4, a: 1}
-    rimColor: {r: 0.3, g: 0.35, b: 0.4, a: 1}
-    roadside: []
+    lightColor: {r: 0.9435518, g: 1, b: 0.9329332, a: 1}
+    lightIntensity: 2.3962698
+    lightAngles: {x: 38, y: 334, z: 0}
+    ambientColor: {r: 0.46, g: 0.51, b: 0.51, a: 1}
+    rimColor: {r: 0.55, g: 0.52, b: 0.34, a: 1}
+    roadside:
+    - mesh: {fileID: 4300000, guid: 24ae0ef2c21a2a54b8c9a3e68f2f7292, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 87391e92662c6114b96855fc9923198c, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 6c10a268d452f114e8a9c344447b0b06, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 26a75954bbc67914097528cfd8b35605, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: e37f7c8b77397df418b3c13dfb4fbe52, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 66bbb6a6fa6f25c4eb09f0b2e01d1b4b, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 37e61b9d26fbf9243be5448eed03220e, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: d62a41ec06c9c7e48add61524124dbbb, type: 2}
+      canTurn: 0
+    roadsideMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    roadsideLength: 25
+  - firstStage: 27
+    groundMesh: {fileID: 4300000, guid: 2d6f7a24caba3404eb00ed40149d8f45, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    dividerMesh: {fileID: 4300000, guid: 2ae52b72901a02b40b7a8bc283eb9fdc, type: 2}
+    dividerMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    fogColor: {r: 0.39, g: 0.34, b: 0.43, a: 1}
+    fogStart: 75
+    fogEnd: 125
+    lightColor: {r: 1, g: 0.9265479, b: 0.98878103, a: 1}
+    lightIntensity: 1.8
+    lightAngles: {x: 30, y: 343, z: 0}
+    ambientColor: {r: 0.46, g: 0.47, b: 0.57, a: 1}
+    rimColor: {r: 0.58, g: 0.44, b: 0.5, a: 1}
+    roadside:
+    - mesh: {fileID: 4300000, guid: 21a11c4a4d8e2804ca9ea50f1d6bb355, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 76208047eea4d3945a0844e50d74b355, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 07a81b4ddef54c84f84abb37dc99c836, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 8ef92bebc0de73848b5d1ed4abcd120e, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 16b601e9e96cf4b4ab86b267d0cb9d97, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 60a82e4f1d43b72438c346801ff33479, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: ba8fa3c2fcc03274699b3a37f5dc9ed3, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 21ce4a24396e5db4b8c9fc470075ff8c, type: 2}
+      canTurn: 0
+    roadsideMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    roadsideLength: 25
+  - firstStage: 28
+    groundMesh: {fileID: 4300000, guid: d7e5d06e13d336b47958a43d6daa250e, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    dividerMesh: {fileID: 4300000, guid: 3dd0662c376986e42af41b10b084913d, type: 2}
+    dividerMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    fogColor: {r: 0.085, g: 0.09, b: 0.11, a: 1}
+    fogStart: 75
+    fogEnd: 125
+    lightColor: {r: 0.7272761, g: 0.8580424, b: 1, a: 1}
+    lightIntensity: 2.7440555
+    lightAngles: {x: 46, y: 337, z: 0}
+    ambientColor: {r: 0.41, g: 0.43, b: 0.48, a: 1}
+    rimColor: {r: 0.42, g: 0.45, b: 0.5, a: 1}
+    roadside:
+    - mesh: {fileID: 4300000, guid: 62420c101fe0c0e4ca99374071ca1b01, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 34b0b59dbccd2a34fb6793db7bc00232, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 4b02bef882025954b9f915fe7bdf4c7b, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 3311c17d47bbfd640a1c0437244d8dd7, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: d401b39739229fd42b692fbdd47618bf, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 6fd8787a3ccd3de44afe43f2fcc829b7, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: f1498c7c302d4b54c9fadf89e8ceb733, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 301472562bb8dd74a85922d1ab621686, type: 2}
+      canTurn: 0
+    roadsideMaterial: {fileID: 2100000, guid: 7a94794fc8f925b4381f281645cf4c16, type: 2}
+    roadsideLength: 25
+  - firstStage: 29
+    groundMesh: {fileID: 4300000, guid: 0bd84a9ed1d98834fa13d891335587db, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    dividerMesh: {fileID: 4300000, guid: f084d6dbd7a52b948a153154bb265984, type: 2}
+    dividerMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    fogColor: {r: 0.075, g: 0.065, b: 0.18, a: 1}
+    fogStart: 75
+    fogEnd: 125
+    lightColor: {r: 0.6453623, g: 0.7399374, b: 1, a: 1}
+    lightIntensity: 2.7440555
+    lightAngles: {x: 44, y: 336, z: 0}
+    ambientColor: {r: 0.41, g: 0.41, b: 0.56, a: 1}
+    rimColor: {r: 0.42, g: 0.38, b: 0.56, a: 1}
+    roadside:
+    - mesh: {fileID: 4300000, guid: 5c68bb34d53f58c44b0a51853f62cc30, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: f0c25229b5c473d499026708cb6ffbb5, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 412e97587791f834a9b8a7b1fe4b9129, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 8a1b898769e58aa44b2505d2445fe817, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 55bb09a27588bde449e8d33f01d701b2, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: aa1b75ccfa6c9a749bd5b7b6e52b1f71, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 85e373ff4f047b74f872687dbae26cbf, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 59a01384068afb3439644b5a67490ad8, type: 2}
+      canTurn: 0
+    roadsideMaterial: {fileID: 2100000, guid: 5017151e3b1570247a53f72ef9b0cab8, type: 2}
+    roadsideLength: 25
+  - firstStage: 30
+    groundMesh: {fileID: 4300000, guid: 01dfc313b00b5594eab1e4f3fb7ffd98, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    dividerMesh: {fileID: 4300000, guid: 2c7860c3d2becce41b8ae24102629085, type: 2}
+    dividerMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    fogColor: {r: 0.8, g: 0.79, b: 0.77, a: 1}
+    fogStart: 75
+    fogEnd: 125
+    lightColor: {r: 0.86130166, g: 0.93236583, b: 1, a: 1}
+    lightIntensity: 2.664815
+    lightAngles: {x: 34, y: 341, z: 0}
+    ambientColor: {r: 0.49, g: 0.5, b: 0.53, a: 1}
+    rimColor: {r: 0.55, g: 0.54, b: 0.52, a: 1}
+    roadside:
+    - mesh: {fileID: 4300000, guid: 4d56796c402353a45b4997b1f4993957, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 915546d0e31da1d4f9950d5ed97a07a2, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: c102bda08773fbc4e97e5c7b51ec713f, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: b6632d2e776412745ae4ee5b6d37b102, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 27b1d547ef4f1fa44bf86f1cbbcc4c3f, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 8037299af47758d44941ef6f96a0a46a, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 029735b05fa82294b9df27ffc5d9f0d3, type: 2}
+      canTurn: 0
+    - mesh: {fileID: 4300000, guid: 647d62c07e1bfe84badb00e990887fa7, type: 2}
+      canTurn: 0
     roadsideMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
     roadsideLength: 25
   endlessStage: 26

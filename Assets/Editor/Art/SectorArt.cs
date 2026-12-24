@@ -159,6 +159,80 @@ public static class SectorArt
             }
         }
     }
+
+    // Asphalt or dirt, in strips along the lanes: worn by the tires, and patched.
+    public static void Lanes(MeshKit kit, Color road, float rut, float crown, int steps, float patched)
+    {
+        float[] across = { -5f, -4.6f, -3.55f, -3.05f, -1.95f, -1.45f, -0.35f, 0.35f, 1.45f, 1.95f, 3.05f, 3.55f, 4.6f, 5f };
+        float[] shade = { 0.8f, crown, rut, crown, rut, crown, 0.95f, crown, rut, crown, rut, crown, 0.8f };
+        for (int i = 0; i < across.Length - 1; i++)
+        {
+            for (int step = 0; step < steps; step++)
+            {
+                float from = step * 10f / steps - 5f, to = (step + 1) * 10f / steps - 5f;
+                Color tone = road * (shade[i] * kit.Range(0.95f, 1.05f));
+                if (kit.Range(0f, 1f) < patched) tone = road * kit.Range(0.76f, 0.88f);
+                kit.Paint(tone).Patch(Vector3.up, new Vector3(across[i], 0f, from), new Vector3(across[i], 0f, to), new Vector3(across[i + 1], 0f, to), new Vector3(across[i + 1], 0f, from));
+            }
+        }
+    }
+
+    // Poured concrete, 5 meters to a slab, with tar in the joints.
+    public static void Slabs(MeshKit kit, Color color, float joint, float replaced)
+    {
+        float[] across = { -5f, -2.5f, 0f, 2.5f, 5f };
+        const int ROWS = 10;
+        for (int i = 0; i < across.Length - 1; i++)
+        {
+            for (int row = 0; row < ROWS; row++)
+            {
+                Color slab = color * kit.Range(0.94f, 1.05f) * (kit.Range(0f, 1f) < replaced ? 0.84f : 1f);
+                // Two halves with a slightly different tone, so a slab is not a flat tile.
+                for (int half = 0; half < 2; half++)
+                {
+                    float left = Mathf.Lerp(across[i], across[i + 1], half * 0.5f), right = Mathf.Lerp(across[i], across[i + 1], (half + 1) * 0.5f), from = row - 5f, to = from + 1f;
+                    kit.Paint(slab * kit.Range(0.97f, 1.03f)).Patch(Vector3.up, new Vector3(left, 0f, from), new Vector3(left, 0f, to), new Vector3(right, 0f, to), new Vector3(right, 0f, from));
+                }
+                kit.Paint(color * joint).Panel(new Vector3((across[i] + across[i + 1]) * 0.5f, 0.005f, row - 5f + 0.01f), Vector3.up, 2.5f, 0.02f);
+            }
+            if (i > 0) kit.Paint(color * joint).Panel(new Vector3(across[i], 0.005f, 0f), Vector3.up, 0.09f, 10f);
+        }
+    }
+
+    public static void Stains(MeshKit kit, int count, float small, float large, Color color)
+    {
+        // Each one is a few blots of nearly the same tone, or it would look like a hole.
+        for (int i = 0; i < count; i++)
+        {
+            float x = kit.Range(-4f, 4f), z = kit.Range(-4.6f, 4.6f), radius = kit.Range(small, large);
+            for (int blot = 0; blot < 3; blot++) Flat(kit, x + kit.Range(-0.7f, 0.7f) * radius, z + kit.Range(-0.7f, 0.7f) * radius / 5f, radius * kit.Range(0.4f, 1f), kit.Vary(color, 0.03f));
+        }
+    }
+
+    // Steel sheets over the holes, each with a darker edge.
+    public static void Plates(MeshKit kit, int count, Color steel)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float z = -4.5f + (i + 0.5f) * 9f / count, x = (i % 2 == 0 ? -1f : 1f) * kit.Range(1.5f, 3.4f), wide = kit.Range(1.6f, 2.6f), roll = kit.Range(-1f, 1f);
+            kit.Paint(steel * 0.6f).Panel(new Vector3(x, 0.005f, z), Vector3.up, wide + 0.12f, 0.5f, roll);
+            kit.Paint(kit.Vary(steel, 0.07f)).Panel(new Vector3(x, 0.008f, z), Vector3.up, wide, 0.47f, roll);
+        }
+    }
+
+    // Two black tracks that swerve and stop. Z is squeezed, because the tile is stretched.
+    public static void Skid(MeshKit kit, float x, float z)
+    {
+        float swerve = kit.Range(-1f, 1f);
+        for (int track = -1; track <= 1; track += 2)
+        {
+            for (int part = 0; part < 6; part++)
+            {
+                float a = part / 6f, b = (part + 1) / 6f, left = x + track * 0.75f + swerve * a * a, right = x + track * 0.75f + swerve * b * b;
+                kit.Paint(new Color(0.235f, 0.245f, 0.275f)).Patch(Vector3.up, new Vector3(left - 0.12f, 0.007f, z + a * 2.4f), new Vector3(right - 0.12f, 0.007f, z + b * 2.4f), new Vector3(right + 0.12f, 0.007f, z + b * 2.4f), new Vector3(left + 0.12f, 0.007f, z + a * 2.4f));
+            }
+        }
+    }
     #endregion
 
     // Roadside
@@ -224,6 +298,23 @@ public static class SectorArt
             float from = i * LENGTH / SLABS - HALF, end = from + LENGTH / SLABS;
             kit.Paint(kit.Vary(color, 0.08f) * (kit.Range(0f, 1f) < 0.15f ? 0.8f : 1f)).Patch(Vector3.up, new Vector3(side * 5.27f, 0.13f, from), new Vector3(side * 5.27f, 0.13f, end), new Vector3(side * to, 0.13f, end), new Vector3(side * to, 0.13f, from));
         }
+    }
+
+    // Parallel to the road, front ahead.
+    public static void Along(MeshKit kit, int side, float x, float y, float z, float yaw = 0f, float roll = 0f) => kit.At(new Vector3(side * x, y, z), new Vector3(0f, side * yaw, roll));
+
+    // A sign beside the road, turned a little toward the squad.
+    public static void Board(MeshKit kit, int side, float x, float z, string text, float wide, float high, float foot, Color board, Color ink, float letters)
+    {
+        kit.At(new Vector3(side * x, 0f, z), new Vector3(0f, side * 11f, 0f));
+        SceneryKit.Sign(kit, text, wide, high, foot, board, ink, letters);
+        kit.At(Vector3.zero);
+    }
+
+    public static void Rubble(MeshKit kit, int side, float near, float far, float ground, int count, Color color)
+    {
+        kit.At(Vector3.zero);
+        for (int i = 0; i < count; i++) kit.Paint(kit.Vary(color, 0.15f)).Slab(new Vector3(side * kit.Range(near, far), ground + 0.12f, kit.Range(-11.5f, 11.5f)), new Vector3(kit.Range(0.3f, 1f), kit.Range(0.2f, 0.45f), kit.Range(0.3f, 0.8f)), new Vector3(kit.Range(-14f, 14f), kit.Range(0f, 180f), kit.Range(-14f, 14f)));
     }
 
     // The arm points along the road, never over it.

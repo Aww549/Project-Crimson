@@ -61,8 +61,17 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
   - Does "damages" mean Downed, as in a defeat? A `Scarred` Specialist would then be lost for good.
   - Does the Stage 1 exception apply, is collected Scrap kept, and how does it sit beside Extract in Endless?
   - Only `RunManager.EndRun` pays out or changes the roster, so force-closing the app mid-run costs nothing today. Retreat needs an answer to that, or players will use it instead.
+- **Post-4E / Phase 5A, prologue, core cast and story rewrite:**
+  - **Prologue:** a short, narrative-driven prologue replaces the current abstract first-run tutorial. Likely one seamless run, or a few quick chained beats, that ends by reaching Sanctuary. That naturally unlocks the camp with a small starting Scrap stash, lets players pick their own main character (leaving room for optional customization), and pairs them with the Grenadier for today's Stage 1.
+  - **The rescuer (prologue character):** not a throwaway tutorial model. She gets intentional character design and a recurring role in the main story, as the runner who brought the player into camp.
+  - **Core cast:** the player is *not* a camp commander, just a capable supply runner. "Leader" is only a code and gameplay label. Three recurring figures anchor the story: the **player (supply runner)**, the **rescuer (veteran runner)** and the **actual Camp Leader**. They guide the player across the campaign with real back-and-forth radio dialogue on missions, with room for them in Sanctuary.
+  - Open points for 5A:
+    - It replaces the D5 first-run tutorial and the single dispatcher behind today's radio lines (GDD section 2).
+    - Starting Scrap and an earlier Grenadier change the economy and the `SWARM_SIM` saves, so they need a new golden batch.
+    - A chosen character needs a save field.
+- **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
 - **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's **X** (`CampUI`) becomes a Back icon, because it returns to the previous view and not always to the Main Menu. The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run. GDD section 7 still describes the X and changes with it.
-- **Sequencing:** decided after Outskirts passed: Industrial comes next, then Quarantine, then E2. Each later gate rechecks how well the figures read.
+- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (built, awaiting playtest), then E2. Each later gate rechecks how well the figures read.
 - **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes after E2.
 
 **Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
@@ -187,14 +196,40 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 14 | Scrapyard: crushed cars, magnet crane, floodlights, barricades | Packed dirt, steel plates | Pale floodlight, navy night |
 | 15 | The Foreman's site: unfinished overpass, scaffolding, his stolen trucks. Foreman | Clean new concrete | First light, pale gold horizon |
 
+**E1 details, Quarantine Zone: follow three lost medicine convoys to where it began**
+
+| Stage | Place | Ground | Light |
+| :--- | :--- | :--- | :--- |
+| 16 | Outer cordon: abandoned checkpoint, queue of open cars, QUARANTINE boards | Patched asphalt, stop lines | Flat, pale overcast |
+| 17 | First convoy: open, empty trucks, paint eaten away by Spitters | Asphalt with pale etched blotches | Sour yellow-gray haze |
+| 18 | Second convoy: trucks, trees, poles and fences all flattened up the road | Muddy asphalt, drag marks one way | Cold rain gray |
+| 19 | The Row: apartment fronts, barricaded doors, tents, overturned barriers | Trampled, littered street, sidewalks | Storm dusk, slate blue |
+| 20 | End of the Row: leaning speaker masts, radio relay, dead screens. Siren | Wet dark concrete | Black-green storm night, cold lamps |
+| 21 | Hospital road: avenue trees, ambulances, pharmacy, first inner fence | Clean old asphalt, puddles | Clear, washed morning |
+| 22 | Guard camp: tents, watchtowers, riot shields still in line, TURN BACK | Dark gravel, duckboards | Hard white noon |
+| 23 | The last order: NOBODY LEAVES, fences that face inward, shoes and bags at the wire | Concrete slabs, yellow double line | Low, cold late sun |
+| 24 | Supply yard: the third convoy unloaded and stacked, cold stores, generators | Bay marks, steel plates | Blue hour, cold lamps |
+| 25 | The last gate: concrete wall, towers, gate leaves swung open. Wardens | Neutral gray concrete | Clear night, searchlight pools |
+| 26 | Past the line: overgrown city, trees through roofs, cars sunk in grass | Split asphalt, a strip of moss | Still, green-gold afternoon |
+| 27 | Ward 1: beds and wheelchairs on the lawn, PATIENT 0 boards | Pale paving, faded blue line | Mauve dusk |
+| 28 | The building: hospital wings on both sides, broken footbridge, a few floors still lit | Dark tile, steel strip | Charcoal night |
+| 29 | The long night: streetlights burning all the way to the door | Smooth dark asphalt | Deep indigo, amber pools |
+| 30 | Ground Zero: collapsed atrium, torn containment tents, ash. Patient Zero | Bare gray concrete, cracks | Silent white dawn |
+
+- Convoy trucks and medical props are cream and teal. The cross is never red on white, because that emblem is legally protected.
+- No bodies and no standing human shapes: they would read as enemies. Empty shields, beds and shoes tell it instead.
+- No scenery uses magenta or pure red, so pools, screams and lane warnings keep those colors.
+
+**E1, all sectors**
+
 - Night is in the sky and fog, never on the road. Fire is amber, never red, and at least 9 m from the road center. Nothing ever spans the road, because the camera would look into it.
 - Stages 11 to 15 are announced as *INDUSTRIAL CORRIDOR: NIGHT*.
 - Radio lines stay as they are, and stage banners get no place names yet.
-- Quarantine keeps its old looks until its own gate.
 - All scenery meshes load with the campaign, in the menu too. The budget is 60 MB for 30 stages; above that, per-stage loading comes first.
-- Measured on 2026-12-24: Industrial takes 10.0 MB for ten stages (0.6 to 1.3 each) and Outskirts 8.9 MB for five. At that average, 30 stages come to about 38 MB, so per-stage loading is not needed.
+- Measured on 2026-12-24: Outskirts takes 8.9 MB, Industrial 10.0 MB and Quarantine 17.3 MB. All 30 stages together are **36.2 MB**, so per-stage loading is not needed. This is scenery only: the models from E2 to E5 come on top.
 
 **E2 details**
+- **Leader:** a supply runner, not an officer, see "Logged for later".
 - **Squad shapes:** Sniper tall and hooded with a long barrel, Engineer boxy with backpack and mast, Grenadier broad with a drum launcher. Tier 1 bare, Tier 2 vest and pack, Tier 3 full armor with a gold accent.
 - **Variants** come from the name (`survivorName`), as you decided earlier. No save change.
 - **Zombie shapes:** Shambler upright and lopsided, Runner low and leaning forward, Heavy wide with a bone shoulder plate, Spitter thin with a swollen throat.
