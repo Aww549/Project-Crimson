@@ -14,7 +14,8 @@ public class ZombieLogic : EnemyTarget
     private enum State { Idle, Advancing, Lunging, Gone }
 
     private const float LUNGE_CUE_DURATION = 0.2f;
-    private static readonly Color LUNGE_COLOR = new Color(1f, 0.9f, 0.1f);
+    private const float WOUND_HEIGHT = 0.3f;
+    private const float HEAVY_SIZE = 1.5f;
 
     public ZombieArchetype archetype;
 
@@ -104,7 +105,7 @@ public class ZombieLogic : EnemyTarget
             var squad = PlayerManager.Instance.GetComponent<PlayerMovement>();
             squadSpeed = squad.moveSpeed;
             isCrossing = Mathf.Abs(rb.position.x - squad.LaneX) > squad.laneDistance * 0.5f;
-            hitFlash.Flash(LUNGE_COLOR, LUNGE_CUE_DURATION);
+            hitFlash.Flash(FlashState.Lunge, LUNGE_CUE_DURATION);
         }
 
         if (state == State.Lunging)
@@ -136,6 +137,7 @@ public class ZombieLogic : EnemyTarget
         currentHealth -= amount;
         bool isHeavy = archetype == ZombieArchetype.Heavy;
         if (isHeavy) CombatFx.HeavyHit(this, amount, isBigHit);
+        CombatFx.Blood(transform.position + Vector3.up * WOUND_HEIGHT, isHeavy ? HEAVY_SIZE : 1f, isBigHit, currentHealth <= 0f);
         if (currentHealth <= 0f)
         {
             PlayerManager.Instance.zombiesKilled++;
@@ -145,7 +147,6 @@ public class ZombieLogic : EnemyTarget
         }
         else
         {
-            hitFlash.Flash();
             if (healthBar != null) healthBar.Show(currentHealth / fullHealth);
             if (isHeavy) hitPunch.Punch();
             AudioManager.Play(isHeavy ? SoundId.HeavyThud : SoundId.ZombieHit);

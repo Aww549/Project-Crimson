@@ -10,9 +10,6 @@ public class HelplessSurvivorPickup : MonoBehaviour
 {
     private enum State { Locked, Open, Lost }
 
-    private static readonly Color LOCKED_COLOR = new Color(0.45f, 0.45f, 0.48f);
-    private static readonly Color LOST_COLOR = new Color(0.3f, 0.08f, 0.08f);
-
     [SerializeField] private HitFlash hitFlash;
     [SerializeField] private TextMeshPro label;
     [Tooltip("The label ignores fog, so it stays hidden until the squad is this close.")]
@@ -80,15 +77,15 @@ public class HelplessSurvivorPickup : MonoBehaviour
         {
             case State.Locked:
                 label.text = title + "<color=#FACC15>LOCKED</color>";
-                hitFlash.SetRestColor(LOCKED_COLOR);
+                hitFlash.SetRest(FlashState.RescueLocked);
                 break;
             case State.Open:
                 label.text = title + "<color=#4ADE80>RESCUE</color>";
-                hitFlash.SetRestColor(null);
+                hitFlash.SetRest(FlashState.None);
                 break;
             case State.Lost:
                 label.text = title + "<color=#F87171>LOST</color>";
-                hitFlash.SetRestColor(LOST_COLOR);
+                hitFlash.SetRest(FlashState.RescueLost);
                 break;
         }
     }

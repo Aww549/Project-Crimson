@@ -27,9 +27,6 @@ public class BossController : EnemyTarget
     // A staggered shield opens a window this long, as a fraction of a full one.
     private const float STAGGER_WINDOW = 0.6f;
     private const float VULNERABLE_DAMAGE = 1.5f;
-    private static readonly Color VULNERABLE_COLOR = new Color(1f, 0.9f, 0.25f);
-    private static readonly Color BARRICADED_COLOR = new Color(0.4f, 0.5f, 0.6f);
-    private static readonly Color CHANNEL_COLOR = new Color(1f, 0.1f, 0.6f);
     public const string CHANNEL_WARNING = "SHOOT TO STOP THE SCREAM!";
     // A grenade is worth this many times its damage against a channel.
     private const float BLAST_CHANNEL_DAMAGE = 3f;
@@ -278,7 +275,12 @@ public class BossController : EnemyTarget
     {
         if (state == State.Dead) return;
 
-        flash.Flash();
+        // Steel flashes and sparks. Flesh bleeds, further down.
+        if (HasBarricade || bodyLane == ShieldedLane)
+        {
+            flash.Flash();
+            CombatFx.BossSparks(body);
+        }
         punch.Punch();
         if (bodyLane == ShieldedLane)
         {
@@ -313,6 +315,7 @@ public class BossController : EnemyTarget
         float dealt = amount * (IsVulnerable ? VULNERABLE_DAMAGE : armoredDamage);
         currentHealth -= dealt;
         CombatFx.BossHit(body, dealt, isBigHit || IsVulnerable);
+        CombatFx.BossBlood(body, isBigHit || IsVulnerable, currentHealth <= 0f);
         if (Phase < phaseStarts.Length && currentHealth <= phaseStarts[Phase] * maxHealth) StartNextPhase();
         ShowCondition();
         if (currentHealth <= 0f) Die();
@@ -345,11 +348,11 @@ public class BossController : EnemyTarget
         RunManager.Instance.EndRun(true);
     }
 
-    // The body and the bar always show the same thing. HitFlash returns to this color after every hit.
+    // The body and the bar always show the same thing. HitFlash returns to this look after every hit.
     private void ShowCondition()
     {
-        hitFlash.SetRestColor(RestColor(lane));
-        if (partner != null) partner.HitFlash.SetRestColor(RestColor(1 - lane));
+        hitFlash.SetRest(RestState(lane));
+        if (partner != null) partner.HitFlash.SetRest(RestState(1 - lane));
 
         // While a barricade stands or a cast can be stopped, the bar shows that instead, so breaking it reads as progress.
         if (HasBarricade) ui.UpdateBoss(barricadeHealth / barricadeMaxHealth, BossBarState.Barricaded);
@@ -357,11 +360,11 @@ public class BossController : EnemyTarget
         else ui.UpdateBoss(currentHealth / maxHealth, IsVulnerable ? BossBarState.Vulnerable : BossBarState.Armored);
     }
 
-    private Color? RestColor(int bodyLane)
+    private FlashState RestState(int bodyLane)
     {
-        if (HasBarricade || bodyLane == ShieldedLane) return BARRICADED_COLOR;
-        if (IsVulnerable) return VULNERABLE_COLOR;
-        return IsChanneling ? CHANNEL_COLOR : (Color?)null;
+        if (HasBarricade || bodyLane == ShieldedLane) return FlashState.Barricaded;
+        if (IsVulnerable) return FlashState.Vulnerable;
+        return IsChanneling ? FlashState.Channeling : FlashState.None;
     }
     #endregion
 }

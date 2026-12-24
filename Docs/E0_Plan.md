@@ -28,6 +28,39 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
    - E4: the yellow Overdrive gate (`#F0E442`) gets a dark recessed backing behind its icon.
    - E5: the real roster Specialists sit at the Campfire from Rank 1 onward, not only at Rank 4.
 
+**Decided on 2026-12-24, when E0 started. These win over everything else in this file:**
+
+5. **Gate colors.** The colorblind-safe palette is dropped. E4 picks colors for the greatest difference between gates, and from the road and enemies.
+6. **Blood instead of a hit flash.** Every bullet that hurts an enemy or boss throws a burst of stylized blood, more on a kill. A shield or barricade throws sparks and still flashes. Gates keep their hit flash.
+7. **Muzzle flashes** look like real ones: a white-hot core, a tongue of flame along the barrel and side spikes.
+8. **Graphics presets** in Settings on phones: Low (0.7 scale, 2x MSAA), Medium (0.8, 4x, the default), High (1.0, 2x) and Ultra (1.0, 4x, sharper soft shadows). They replace the choice between two settings in adjustment 4.
+
+**E0 passed its playtest on 2026-12-24.** Medium stays the default graphics preset. The Frame Debugger check of zombie batching is still open and blocks nothing.
+
+**Narrative-driven art direction, decided on 2026-12-24 for E1 onward. These win over the old rules for dusk, type colors, 25 L* and triangles anywhere below:**
+
+9. **Story over formulas.** The 25 L* difference is no longer pass or fail, and uniform color-coding is gone. `ArtReview` contrast and grayscale sheets are an informal readability check. `Last Mile Retention and Design.md` is a break-glass reference, not a rulebook. Threats and rewards must still read at a glance, and gates stay as distinct as possible (adjustment 5).
+10. **Varied sectors, grounds and times of day.** No more dusk in every biome. Each campaign sector has its own named place, ground, light and time of day, and changes from stage to stage on the way to its boss.
+11. **Riflemen evolve with Sanctuary Rank (E2).** Four Rifleman meshes, from desperate civilians in shredded clothes at Rank 1 to the armored Sanctuary Guard at Rank 4. Specialists still change by Tier 1 to 3, male or female from `survivorName`. The E0 models stay until E2.
+12. **Turned civilians and mutations (E2).** No uniform type-colored shirts on Shamblers. Male and female Shamblers wear 3 or 4 torn civilian palettes in vertex colors, with one shared material and batch. Runners are an agile mutation, Heavies a bloated one, and Spitters are gaunt with a glowing, swollen throat.
+13. **Relaxed triangle targets**, as a guide:
+
+| Item | Triangles |
+| :--- | :--- |
+| Rifleman, Shambler, Runner | 900 to 1,200 |
+| Leader, Specialists, Heavy, Spitter | 1,500 to 2,200 |
+| Gates | up to 3,500 |
+| Bosses | 3,500 to 7,000 |
+| Roadside in view | up to 30,000 in 12 draw calls |
+
+**Logged for later (not part of E1):**
+- **E2, zombie hit reactions:** a quick recoil or flinch on `Visual` when a bullet lands, on top of the blood. Visual only: no effect on colliders or movement, 0 B per frame, off under `SWARM_SIM`. `HitPunch` already swells and holds `Visual` for 0.04 s, but `ZombieLogic` only calls it for Heavies. The two must share `Visual` cleanly and reset when a zombie returns to the pool.
+- **E2, background Rifleman tracers:** subtle pooled tracers, staggered and sparse so they never compete with the Leader's and Specialists' shots. 0 B per frame, off under `SWARM_SIM`. Specialist tracers already use `PoolManager` and `PooledEffect`. Never add or remove a `UnityEngine.Random` call for them, because spawns share it.
+- **Post-4E / Phase 5A (Gameplay & Campaign Rework), Rifleman squad cap:** Rifleman spawning stays frozen through 4E to preserve `D3_30stage`. Afterwards, cap visible Riflemen at about 5, through their own upgrade or gate, or 1 Rifleman per 3 to 5 damage upgrades, so the squad never becomes an overcrowded swarm. `maxVisualSurvivors` is 20 today, and each shown Rifleman's collider affects physics order, so even a visual cap needs a new golden batch.
+- **Sequencing:** once E1 Outskirts passes, E2 may run before Industrial and Quarantine. Nothing in E1 blocks it. Each later sector gate then rechecks how well the figures read.
+
+**Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
+
 **Standing rules:** you run every git command that changes something. No scene YAML by hand. `SAVE_VERSION` stays 1. A golden mismatch stops the work.
 
 ---
@@ -117,11 +150,25 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | Step | Work | You check |
 | :--- | :--- | :--- |
 | **E0 Shader and craft contract** | Section 5: shader, mesh kit, review tools, and one Shambler, one Rifleman and one barrier on a dusk Outskirts road | Is this the game's look? Is the phone smooth? |
-| **E1 Biomes and roadside** | Cracked asphalt, shoulders, worn dashes, six dusk palettes. A recycled ring of roadside chunks: **Outskirts** (barriers, wrecks, broken homes), **Industrial** (containers, tanks, pipes), **Quarantine** (tents and floodlights, hospital wards, burned ground). One district first, then the rest | Mood, speed, clutter |
+| **E1 Biomes and roadside** | Three gates, one sector each: **Outskirts** (Stages 1-5), then **Industrial** (6-15), then **Quarantine** (16-30). Every stage gets its own ground, divider, light and about 8 roadside pieces. Details below | Mood, speed, clutter, and each stage feeling like a new place |
 | **E2 Characters and zombies** | Leader, Rifleman, 3 Specialists by 3 Tiers in male and female variants, the stranded survivor, 4 zombies. Walk and lunge motion | Name every class, Tier and zombie from its silhouette |
 | **E3 Bosses and convoy** | Six bosses with towering, uneven shapes and readable states. New lane warnings. 2 to 3 second supply truck intro that never delays input or the clock | Every attack readable with sound off |
 | **E4 Gates and Vault** | See below | Best-feeling Vault yet, shutter feel unchanged |
 | **E5 Sanctuary and cohesion** | See below | Does each Rank feel earned? |
+
+**E1 details, Outskirts: a day's journey away from Sanctuary**
+
+| Stage | Place | Ground | Light |
+| :--- | :--- | :--- | :--- |
+| 1 | Camp road: fields, wire fences, scarecrow, water tank, farmhouse | Packed dirt, grass strip divider | Clear, cool morning |
+| 2 | First houses: picket fences, mailboxes, boarded homes, parked car | Old patched asphalt, dirt edges | Pale late morning |
+| 3 | The neighborhood: broken roofs, crashed cars, painted X marks, dropped luggage. Also the Endless look | Same asphalt, kerbs and sidewalks | Hard midday sun |
+| 4 | The strip: gas station, motel, shuttered shops, storage units | Stained, littered street | Hot late afternoon, long shadows |
+| 5 | The on-ramp: jersey barriers, wrecks, jackknifed truck. Roadblock | Wide highway | Red sunset, asphalt kept cool gray for the lane warnings |
+
+- Radio lines stay as they are, and stage banners get no place names yet.
+- Industrial and Quarantine keep their single old look until their own gates.
+- All scenery meshes load with the campaign, in the menu too. Above 60 MB projected for 30 stages, per-stage loading comes first in the Industrial gate.
 
 **E2 details**
 - **Squad shapes:** Sniper tall and hooded with a long barrel, Engineer boxy with backpack and mast, Grenadier broad with a drum launcher. Tier 1 bare, Tier 2 vest and pack, Tier 3 full armor with a gold accent.

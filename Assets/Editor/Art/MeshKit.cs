@@ -1,0 +1,524 @@
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+/// <summary>
+/// Builds one low-poly model from beveled boxes, tapered limbs, turned shapes and torn cloth. Bakes occlusion, height,
+/// glow and limb weights into the mesh for the Stylized shader. The same calls always give the same mesh.
+/// Build in meters, with the feet at 0 and the face toward +Z, then place it with the matrix given to Bake.
+/// </summary>
+public class MeshKit
+{
+    private const int AO_RAYS = 40;
+    private const float AO_DARKEST = 0.38f;
+
+    private struct Face
+    {
+        public Vector3 a, b, c;
+        public Vector3 normal;
+        public Color color;
+        public float glow;
+        public Vector4 limb;
+    }
+
+    private readonly List<Face> faces = new List<Face>();
+    private readonly System.Random random;
+    private Color paint = Color.gray;
+    private float glow;
+    private Vector4 limb;
+    private Matrix4x4 place = Matrix4x4.identity;
+
+    /// <summary>How much single facets differ in brightness, so large surfaces look worn instead of flat.</summary>
+    public float Wear = 0.05f;
+
+    /// <summary>How far away something can be and still darken a corner. More for buildings than for figures.</summary>
+    public float ShadeReach = 0.55f;
+
+    public int TriangleCount => faces.Count;
+
+    public MeshKit(int seed)
+    {
+        random = new System.Random(seed);
+    }
+
+    public float Range(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
+
+    // What the next shapes get
+    #region
+    /// <summary>An sRGB color, as in the Inspector.</summary>
+    public MeshKit Paint(float r, float g, float b, float glowMask = 0f)
+    {
+        paint = new Color(r, g, b);
+        glow = glowMask;
+        return this;
+    }
+
+    public MeshKit Paint(Color color, float glowMask = 0f) => Paint(color.r, color.g, color.b, glowMask);
+
+    /// <summary>The next shapes swing around this height while walking. 1 and -1 are opposite legs, 0 stays still.</summary>
+    public MeshKit Limb(float swing, float pivotY = 0f, float pivotZ = 0f)
+    {
+        limb = new Vector4(swing, pivotY, pivotZ, 0f);
+        return this;
+    }
+
+    /// <summary>Moves and turns the next shapes as a group.</summary>
+    public MeshKit At(Vector3 position, Vector3 angles = default)
+    {
+        place = Matrix4x4.TRS(position, Quaternion.Euler(angles), Vector3.one);
+        return this;
+    }
+
+    /// <summary>Where a point of the group ends up in the model, for Push.</summary>
+    public Vector3 ToWorld(Vector3 point) => place.MultiplyPoint3x4(point);
+
+    public Vector3 ToWorldDirection(Vector3 direction) => place.MultiplyVector(direction);
+    #endregion
+
+    // Shapes
+    #region
+    /// <summary>A box with every edge cut. The top can be narrower or wider than the bottom, and pushed off center.</summary>
+    public MeshKit Box(Vector3 center, Vector3 size, float bevel, Vector3 angles = default, float topX = 1f, float topZ = 1f, Vector2 lean = default)
+    {
+        Matrix4x4 turn = Matrix4x4.TRS(center, Quaternion.Euler(angles), Vector3.one);
+        Vector3 half = size * 0.5f;
+        bevel = Mathf.Min(bevel, Mathf.Min(half.x, Mathf.Min(half.y, half.z)) * 0.9f);
+
+        Vector3[] Ring(float y, float inset)
+        {
+            float share = Mathf.InverseLerp(-half.y, half.y, y);
+            float x = half.x * Mathf.Lerp(1f, topX, share) - inset, z = half.z * Mathf.Lerp(1f, topZ, share) - inset;
+            Vector2 shift = lean * share;
+            float cut = inset > 0f ? 0f : bevel;
+            // Four corners at the caps, eight around the sides, so caps stay cheap.
+            if (cut == 0f) return Move(turn, new Vector3(shift.x + x, y, shift.y + z), new Vector3(shift.x + x, y, shift.y + z), new Vector3(shift.x - x, y, shift.y + z), new Vector3(shift.x - x, y, shift.y + z),
+                new Vector3(shift.x - x, y, shift.y - z), new Vector3(shift.x - x, y, shift.y - z), new Vector3(shift.x + x, y, shift.y - z), new Vector3(shift.x + x, y, shift.y - z));
+            return Move(turn, new Vector3(shift.x + x, y, shift.y + z - cut), new Vector3(shift.x + x - cut, y, shift.y + z), new Vector3(shift.x - x + cut, y, shift.y + z), new Vector3(shift.x - x, y, shift.y + z - cut),
+                new Vector3(shift.x - x, y, shift.y - z + cut), new Vector3(shift.x - x + cut, y, shift.y - z), new Vector3(shift.x + x - cut, y, shift.y - z), new Vector3(shift.x + x, y, shift.y - z + cut));
+        }
+        return Loft(false, Ring(-half.y, bevel), Ring(-half.y + bevel, 0f), Ring(half.y - bevel, 0f), Ring(half.y, bevel));
+    }
+
+    /// <summary>A cheap box for small parts: only the top edges are cut, and nobody sees that it has no bottom.</summary>
+    public MeshKit Brick(Vector3 center, Vector3 size, float bevel, Vector3 angles = default, float topX = 1f, float topZ = 1f, Vector2 lean = default)
+    {
+        Matrix4x4 turn = Matrix4x4.TRS(center, Quaternion.Euler(angles), Vector3.one);
+        Vector3[] Ring(float y, float share, float inset)
+        {
+            float x = size.x * 0.5f * Mathf.Lerp(1f, topX, share) - inset, z = size.z * 0.5f * Mathf.Lerp(1f, topZ, share) - inset;
+            Vector2 shift = lean * share;
+            return Move(turn, new Vector3(shift.x + x, y, shift.y + z), new Vector3(shift.x - x, y, shift.y + z), new Vector3(shift.x - x, y, shift.y - z), new Vector3(shift.x + x, y, shift.y - z));
+        }
+        float half = size.y * 0.5f;
+        bevel = Mathf.Min(bevel, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * 0.4f);
+        return Loft(false, false, true, Ring(-half, 0f, 0f), Ring(half - bevel, 1f, 0f), Ring(half, 1f, bevel));
+    }
+
+    /// <summary>A tapered limb whose ends are hidden inside other parts.</summary>
+    public MeshKit Bone(Vector3 from, Vector3 to, float fromRadius, float toRadius, int sides = 5)
+    {
+        Quaternion turn = Quaternion.FromToRotation(Vector3.up, to - from);
+        Vector3[] Ring(Vector3 center, float radius)
+        {
+            var ring = new Vector3[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = (i + 0.5f) * 2f * Mathf.PI / sides;
+                ring[i] = center + turn * new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            }
+            return ring;
+        }
+        return Loft(false, false, false, Ring(from, fromRadius), Ring(to, toRadius));
+    }
+
+    /// <summary>A tapered limb with rounded ends. Flat is how deep it is compared to its width.</summary>
+    public MeshKit Tube(Vector3 from, Vector3 to, float fromRadius, float toRadius, int sides = 6, float flat = 1f, bool isSmooth = false, float middle = 0f)
+    {
+        Quaternion turn = Quaternion.FromToRotation(Vector3.up, to - from);
+        float length = (to - from).magnitude;
+        Vector3[] Ring(float along, float radius)
+        {
+            var ring = new Vector3[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = (i + 0.5f) * 2f * Mathf.PI / sides;
+                ring[i] = from + turn * new Vector3(Mathf.Cos(angle) * radius, along, Mathf.Sin(angle) * radius * flat);
+            }
+            return ring;
+        }
+        var rings = new List<Vector3[]> { Ring(-fromRadius * 0.25f, fromRadius * 0.6f), Ring(fromRadius * 0.2f, fromRadius) };
+        if (middle > 0f) rings.Add(Ring(length * 0.45f, middle));
+        rings.Add(Ring(length - toRadius * 0.2f, toRadius));
+        rings.Add(Ring(length + toRadius * 0.25f, toRadius * 0.6f));
+        return Loft(isSmooth, rings.ToArray());
+    }
+
+    /// <summary>Turned around its own Y axis. Each point of the profile is a radius and a height, from the bottom up.</summary>
+    public MeshKit Lathe(Vector3 center, Vector3 angles, Vector3 stretch, int sides, bool isSmooth, params Vector2[] profile)
+    {
+        Matrix4x4 turn = Matrix4x4.TRS(center, Quaternion.Euler(angles), stretch);
+        var rings = new Vector3[profile.Length][];
+        for (int i = 0; i < profile.Length; i++)
+        {
+            rings[i] = new Vector3[sides];
+            for (int side = 0; side < sides; side++)
+            {
+                float angle = (side + 0.5f) * 2f * Mathf.PI / sides;
+                rings[i][side] = turn.MultiplyPoint3x4(new Vector3(Mathf.Cos(angle) * profile[i].x, profile[i].y, Mathf.Sin(angle) * profile[i].x));
+            }
+        }
+        return Loft(isSmooth, rings);
+    }
+
+    /// <summary>A ragged edge of cloth hanging from a ring, seen from both sides.</summary>
+    public MeshKit Tatters(Vector3 center, float radiusX, float radiusZ, float drop, int flaps, float flare = 1.12f, float missing = 0.15f)
+    {
+        for (int i = 0; i < flaps; i++)
+        {
+            if (Range(0f, 1f) < missing) continue;
+            float a = i * 2f * Mathf.PI / flaps, b = (i + 1.08f) * 2f * Mathf.PI / flaps, middle = Mathf.Lerp(a, b, Range(0.25f, 0.75f));
+            Vector3 On(float angle, float reach, float down) => center + new Vector3(Mathf.Cos(angle) * radiusX * reach, -down, Mathf.Sin(angle) * radiusZ * reach);
+            float length = drop * Range(0.45f, 1.15f);
+            Vector3 left = On(a, 1f, 0f), right = On(b, 1f, 0f), tip = On(middle, flare, length), side = On(Mathf.Lerp(b, middle, 0.35f), flare * 0.98f, length * Range(0.35f, 0.7f));
+            Vector3 outward = (left + right) * 0.5f - center;
+            Triangle(left, right, side, outward, true);
+            Triangle(left, side, tip, outward, true);
+        }
+        return this;
+    }
+
+    /// <summary>One flat piece, such as a patch or a wound. Facing decides which side is seen.</summary>
+    public MeshKit Patch(Vector3 facing, params Vector3[] corners)
+    {
+        for (int i = 1; i < corners.Length - 1; i++) Triangle(corners[0], corners[i], corners[i + 1], facing, false);
+        return this;
+    }
+
+    /// <summary>Joins rings that all have the same number of points, and closes both ends.</summary>
+    public MeshKit Loft(bool isSmooth, params Vector3[][] rings) => Loft(isSmooth, true, true, rings);
+
+    private MeshKit Loft(bool isSmooth, bool hasBottom, bool hasTop, params Vector3[][] rings)
+    {
+        int first = faces.Count, sides = rings[0].Length;
+        Vector3 middle = Vector3.zero;
+        foreach (Vector3[] ring in rings) middle += Average(ring) / rings.Length;
+
+        for (int r = 0; r < rings.Length - 1; r++)
+        {
+            Vector3 axis = (Average(rings[r]) + Average(rings[r + 1])) * 0.5f;
+            Color shade = paint;
+            for (int i = 0; i < sides; i++)
+            {
+                int next = (i + 1) % sides;
+                paint = Worn(shade);
+                Vector3 outward = (rings[r][i] + rings[r][next] + rings[r + 1][i] + rings[r + 1][next]) * 0.25f - axis;
+                // A nearly flat band faces along the axis, not away from it.
+                Vector3 along = Average(rings[r + 1]) - Average(rings[r]);
+                float narrower = Radius(rings[r]) - Radius(rings[r + 1]);
+                if (along.sqrMagnitude > 1e-8f) outward = outward.normalized * along.magnitude + along.normalized * narrower;
+                Triangle(rings[r][i], rings[r][next], rings[r + 1][next], outward, false);
+                Triangle(rings[r][i], rings[r + 1][next], rings[r + 1][i], outward, false);
+            }
+            paint = shade;
+        }
+        Vector3 down = Average(rings[0]) - Average(rings[1]), up = Average(rings[rings.Length - 1]) - Average(rings[rings.Length - 2]);
+        if (hasBottom) Cap(rings[0], down.sqrMagnitude > 1e-8f ? down : Average(rings[0]) - middle);
+        if (hasTop) Cap(rings[rings.Length - 1], up.sqrMagnitude > 1e-8f ? up : Average(rings[rings.Length - 1]) - middle);
+
+        if (isSmooth) Smooth(first);
+        return this;
+    }
+
+    private void Cap(Vector3[] ring, Vector3 facing)
+    {
+        for (int i = 1; i < ring.Length - 1; i++) Triangle(ring[0], ring[i], ring[i + 1], facing, false);
+    }
+
+    private void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 outward, bool isTwoSided)
+    {
+        a = place.MultiplyPoint3x4(a);
+        b = place.MultiplyPoint3x4(b);
+        c = place.MultiplyPoint3x4(c);
+        outward = place.MultiplyVector(outward);
+        Vector3 cross = Vector3.Cross(b - a, c - a);
+        if (cross.sqrMagnitude < 1e-12f) return; // Two corners fell together.
+        if (Vector3.Dot(cross, outward) < 0f)
+        {
+            (b, c) = (c, b);
+            cross = -cross;
+        }
+        var face = new Face { a = a, b = b, c = c, normal = cross.normalized, color = paint, glow = glow, limb = limb };
+        faces.Add(face);
+        if (!isTwoSided) return;
+        face.b = c;
+        face.c = b;
+        face.normal = -face.normal;
+        face.color = paint * 0.6f;
+        faces.Add(face);
+    }
+
+    private Color Worn(Color color)
+    {
+        float shade = 1f + Range(-Wear, Wear);
+        return new Color(color.r * shade, color.g * shade, color.b * shade);
+    }
+
+    private readonly Dictionary<int, Vector3[]> smoothNormals = new Dictionary<int, Vector3[]>();
+
+    // Rounds the shading over every face of the last shape. Edges sharper than 50 degrees stay hard.
+    private void Smooth(int first)
+    {
+        for (int i = first; i < faces.Count; i++)
+        {
+            var corners = new[] { faces[i].a, faces[i].b, faces[i].c };
+            var normals = new Vector3[3];
+            for (int corner = 0; corner < 3; corner++)
+            {
+                for (int other = first; other < faces.Count; other++)
+                {
+                    Face face = faces[other];
+                    bool isShared = Near(face.a, corners[corner]) || Near(face.b, corners[corner]) || Near(face.c, corners[corner]);
+                    if (isShared && Vector3.Dot(face.normal, faces[i].normal) > 0.64f) normals[corner] += face.normal;
+                }
+                normals[corner].Normalize();
+            }
+            smoothNormals[i] = normals;
+        }
+    }
+
+    private static bool Near(Vector3 a, Vector3 b) => (a - b).sqrMagnitude < 1e-8f;
+
+    private static Vector3 Average(Vector3[] ring)
+    {
+        Vector3 sum = Vector3.zero;
+        foreach (Vector3 point in ring) sum += point;
+        return sum / ring.Length;
+    }
+
+    private static float Radius(Vector3[] ring)
+    {
+        Vector3 center = Average(ring);
+        float sum = 0f;
+        foreach (Vector3 point in ring) sum += (point - center).magnitude;
+        return sum / ring.Length;
+    }
+
+    private static Vector3[] Move(Matrix4x4 turn, params Vector3[] points)
+    {
+        for (int i = 0; i < points.Length; i++) points[i] = turn.MultiplyPoint3x4(points[i]);
+        return points;
+    }
+    #endregion
+
+    // Baking
+    #region
+    /// <summary>Pushes every corner near a point, to chip an edge or dent a surface.</summary>
+    public MeshKit Push(Vector3 point, float reach, Vector3 by)
+    {
+        Vector3 Moved(Vector3 corner)
+        {
+            float share = 1f - Mathf.Clamp01((corner - point).magnitude / reach);
+            return corner + by * share;
+        }
+        for (int i = 0; i < faces.Count; i++)
+        {
+            Face face = faces[i];
+            face.a = Moved(face.a);
+            face.b = Moved(face.b);
+            face.c = Moved(face.c);
+            face.normal = Vector3.Cross(face.b - face.a, face.c - face.a).normalized;
+            faces[i] = face;
+        }
+        return this;
+    }
+
+    /// <summary>One mesh with one material slot. The matrix takes it from meters to the space of its renderer.</summary>
+    public Mesh Bake(Matrix4x4 toLocal, bool hasGround = true)
+    {
+        var mesh = new Mesh();
+        Bake(mesh, toLocal, hasGround, false);
+        return mesh;
+    }
+
+    /// <summary>
+    /// Into a mesh that may exist already. Scenery never walks, so it leaves out the limbs and packs the rest into 28 bytes
+    /// per corner instead of 64.
+    /// </summary>
+    public void Bake(Mesh mesh, Matrix4x4 toLocal, bool hasGround, bool isScenery)
+    {
+        float low = float.MaxValue, high = float.MinValue;
+        foreach (Face face in faces)
+        {
+            low = Mathf.Min(low, Mathf.Min(face.a.y, Mathf.Min(face.b.y, face.c.y)));
+            high = Mathf.Max(high, Mathf.Max(face.a.y, Mathf.Max(face.b.y, face.c.y)));
+        }
+
+        var points = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var colors = new List<Color>();
+        var details = new List<Vector2>();
+        var limbs = new List<Vector4>();
+        var triangles = new List<int>();
+        var shared = new Dictionary<(Vector3, Vector3, Color, float, Vector4), int>();
+        Dictionary<(Vector3, Vector3), float> occlusion = Occlusion(hasGround ? low : float.NegativeInfinity);
+
+        void Corner(Vector3 point, Vector3 normal, in Face face)
+        {
+            var key = (point, normal, face.color, face.glow, face.limb);
+            if (!shared.TryGetValue(key, out int index))
+            {
+                float open = occlusion[(point, normal)];
+                index = points.Count;
+                shared[key] = index;
+                points.Add(toLocal.MultiplyPoint3x4(point));
+                normals.Add(toLocal.MultiplyVector(normal).normalized);
+                Color color = face.color.linear;
+                color.a = Mathf.Lerp(open, 1f, face.glow);
+                colors.Add(color);
+                details.Add(new Vector2(Mathf.InverseLerp(low, high, point.y), face.glow));
+                Vector3 pivot = toLocal.MultiplyPoint3x4(new Vector3(0f, face.limb.y, face.limb.z));
+                // Turned to face the other way, the same swing runs backward.
+                float swing = face.limb.x * Mathf.Sign(toLocal.MultiplyVector(Vector3.right).x);
+                limbs.Add(new Vector4(swing, pivot.y, pivot.z, 0f));
+            }
+            triangles.Add(index);
+        }
+
+        for (int i = 0; i < faces.Count; i++)
+        {
+            Face face = faces[i];
+            Corner(face.a, NormalAt(i, 0), face);
+            Corner(face.b, NormalAt(i, 1), face);
+            Corner(face.c, NormalAt(i, 2), face);
+        }
+
+        mesh.Clear();
+        mesh.indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+        if (isScenery)
+        {
+            var corners = new SceneryCorner[points.Count];
+            for (int i = 0; i < corners.Length; i++) corners[i] = new SceneryCorner(points[i], normals[i], colors[i], details[i]);
+            mesh.SetVertexBufferParams(corners.Length, SCENERY_LAYOUT);
+            mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return;
+        }
+        mesh.SetVertices(points);
+        mesh.SetNormals(normals);
+        mesh.SetColors(colors);
+        mesh.SetUVs(1, details);
+        mesh.SetUVs(2, limbs);
+        mesh.SetTriangles(triangles, 0);
+    }
+
+    private static readonly VertexAttributeDescriptor[] SCENERY_LAYOUT =
+    {
+        new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+        new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
+        new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float16, 4),
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 2)
+    };
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SceneryCorner
+    {
+        public Vector3 position;
+        public sbyte normalX, normalY, normalZ, normalW;
+        public ushort red, green, blue, open;
+        public ushort height, glow;
+
+        public SceneryCorner(Vector3 position, Vector3 normal, Color color, Vector2 detail)
+        {
+            this.position = position;
+            normalX = Pack(normal.x);
+            normalY = Pack(normal.y);
+            normalZ = Pack(normal.z);
+            normalW = 0;
+            red = Mathf.FloatToHalf(color.r);
+            green = Mathf.FloatToHalf(color.g);
+            blue = Mathf.FloatToHalf(color.b);
+            open = Mathf.FloatToHalf(color.a);
+            height = Mathf.FloatToHalf(detail.x);
+            glow = Mathf.FloatToHalf(detail.y);
+        }
+
+        private static sbyte Pack(float value) => (sbyte)Mathf.RoundToInt(Mathf.Clamp(value, -1f, 1f) * 127f);
+    }
+
+    private Vector3 NormalAt(int face, int corner) => smoothNormals.TryGetValue(face, out Vector3[] round) ? round[corner] : faces[face].normal;
+
+    // Every corner once, on all cores. Corners do not depend on each other, so the result is always the same.
+    private Dictionary<(Vector3, Vector3), float> Occlusion(float ground)
+    {
+        var result = new Dictionary<(Vector3, Vector3), float>();
+        for (int i = 0; i < faces.Count; i++)
+        {
+            result[(faces[i].a, NormalAt(i, 0))] = 1f;
+            result[(faces[i].b, NormalAt(i, 1))] = 1f;
+            result[(faces[i].c, NormalAt(i, 2))] = 1f;
+        }
+        var corners = new List<(Vector3 point, Vector3 normal)>(result.Keys);
+        var open = new float[corners.Count];
+        Vector3[] rays = Rays();
+        Parallel.For(0, corners.Count, i => open[i] = Openness(corners[i].point, corners[i].normal, rays, ground));
+        for (int i = 0; i < open.Length; i++) result[corners[i]] = open[i];
+        return result;
+    }
+
+    // Evenly spread over the upper half, in a fixed pattern.
+    private static Vector3[] Rays()
+    {
+        var rays = new Vector3[AO_RAYS];
+        for (int i = 0; i < AO_RAYS; i++)
+        {
+            float up = Mathf.Sqrt((i + 0.5f) / AO_RAYS); // More of them straight up, where most light comes from.
+            float around = i * 2.399963f, flat = Mathf.Sqrt(1f - up * up);
+            rays[i] = new Vector3(Mathf.Cos(around) * flat, Mathf.Sin(around) * flat, up);
+        }
+        return rays;
+    }
+
+    private float Openness(Vector3 point, Vector3 normal, Vector3[] rays, float ground)
+    {
+        Quaternion turn = Quaternion.FromToRotation(Vector3.forward, normal);
+        Vector3 origin = point + normal * 0.012f;
+        var near = new List<Face>();
+        foreach (Face face in faces)
+        {
+            Vector3 center = (face.a + face.b + face.c) / 3f;
+            float size = Mathf.Max((face.a - center).magnitude, Mathf.Max((face.b - center).magnitude, (face.c - center).magnitude));
+            if ((center - origin).magnitude < ShadeReach + size) near.Add(face);
+        }
+
+        float blocked = 0f;
+        foreach (Vector3 ray in rays)
+        {
+            Vector3 direction = turn * ray;
+            float closest = ShadeReach;
+            if (direction.y < 0f) closest = Mathf.Min(closest, Mathf.Max(0f, (ground - origin.y) / direction.y));
+            foreach (Face face in near) closest = Mathf.Min(closest, Hit(origin, direction, face));
+            blocked += 1f - closest / ShadeReach;
+        }
+        return Mathf.Lerp(1f, AO_DARKEST, Mathf.Clamp01(blocked / rays.Length * 1.35f));
+    }
+
+    private static float Hit(Vector3 origin, Vector3 direction, in Face face)
+    {
+        Vector3 edge1 = face.b - face.a, edge2 = face.c - face.a, p = Vector3.Cross(direction, edge2);
+        float determinant = Vector3.Dot(edge1, p);
+        if (determinant > -1e-7f && determinant < 1e-7f) return float.MaxValue;
+        float inverse = 1f / determinant;
+        Vector3 t = origin - face.a;
+        float u = Vector3.Dot(t, p) * inverse;
+        if (u < 0f || u > 1f) return float.MaxValue;
+        Vector3 q = Vector3.Cross(t, edge1);
+        float v = Vector3.Dot(direction, q) * inverse;
+        if (v < 0f || u + v > 1f) return float.MaxValue;
+        float distance = Vector3.Dot(edge2, q) * inverse;
+        return distance > 0f ? distance : float.MaxValue;
+    }
+    #endregion
+}

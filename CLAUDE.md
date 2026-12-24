@@ -20,7 +20,7 @@ Always read both files before planning or refactoring systems.
 
 \- Single Currency: \*\*Scrap\*\* only. No real-time recovery clocks or idle timers.
 
-\- Greybox First (Phases 0–4): Use color-coded primitives (cylinders, capsules, cubes) and clean UI text. Do NOT import, model, or wire final 3D art until Phase 5. Exception, Phase 4E only: greybox-plus models, meaning low-poly meshes generated in the project, with no bought or imported art packs.
+\- In-House Art Is Final: from Phase 4E on, low-poly meshes generated in the project are the game's real look, at commercial quality. No bought or imported art packs, and no asset swap in Phase 5. Greybox primitives remain only until their own 4E checkpoint replaces them. Plan: `/Docs/E0\_Plan.md`.
 
 \- Mobile Performance: Minimize GC allocations in `Update` loops, pool zombies/bullets/VFX, and keep draw calls low.
 
@@ -30,11 +30,11 @@ Always read both files before planning or refactoring systems.
 
 Details: GDD section 2.
 
-\- Moody, tense zombie survival in clean, stylized low-poly. Strong silhouettes, dusk and night, warm amber and headlight highlights against dark backdrops.
+\- Moody, tense zombie survival in clean, stylized low-poly. Strong silhouettes. Every sector has its own place, ground, light and time of day, from clear morning to night, and tells the story stage by stage.
 
 \- Not cartoony: no sunbursts, confetti, bouncy toy motion or glossy plastic colors.
 
-\- Not drab mil-sim: no brown-and-olive mud and no realistic gore. A broad mobile audience must read threats and rewards at a glance.
+\- Not drab mil-sim: no brown-and-olive mud and no realistic gore. Stylized blood is wanted: a burst off an enemy for every bullet that lands. No wounds, no body parts. A broad mobile audience must read threats and rewards at a glance.
 
 \- Gameplay color belongs to the prop: painted wood, painted steel, cloth, light. Never a flat colored block stuck onto it.
 
@@ -42,7 +42,9 @@ Details: GDD section 2.
 
 \- Always pull the player into the next run: show the next goal, and draw the eye to the button that continues. Only with real progress, never false urgency.
 
-\- Test for new art: would it look at home next to the Main Menu backdrop?
+\- Test for new art: does it tell the story of its place, and does it belong to the same world as the Main Menu backdrop, whatever the time of day?
+
+\- Story comes before formulas. `/Docs/Last Mile Retention and Design.md` is a break-glass reference, not a rulebook.
 
 
 

@@ -198,6 +198,8 @@ MonoBehaviour:
   hitsToBreak: 5
   damagePerScrap: 40
   vaultCapacity: 40
+  effectColor: {r: 0.95, g: 0.38, b: 0.05, a: 1}
+  ringMaterial: {fileID: 2100000, guid: d4dcbf3695c784a4883aafb63d983333, type: 2}
   visual: {fileID: 4240166365886114414}
   hitFlash: {fileID: 4670950100129382885}
   hitCollider: {fileID: 133588663998784543}

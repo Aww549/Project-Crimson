@@ -14,11 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BiomeData
   locationName: Industrial Corridor
   locationNumber: 2
-  roadMaterial: {fileID: 2100000, guid: 1d2a8ffc2d014a4458416a021a3c8f0a, type: 2}
-  dashMaterial: {fileID: 2100000, guid: 3e035f0583515c045bb88a5c01ca695d, type: 2}
-  fogColor: {r: 0.47, g: 0.41, b: 0.27, a: 1}
-  fogStart: 75
-  fogEnd: 125
-  lightColor: {r: 1, g: 0.86, b: 0.7, a: 1}
-  lightIntensity: 1.9
-  ambientColor: {r: 0.56, g: 0.48, b: 0.42, a: 1}
+  looks:
+  - firstStage: 6
+    groundMesh: {fileID: 0}
+    groundMaterial: {fileID: 2100000, guid: 1d2a8ffc2d014a4458416a021a3c8f0a, type: 2}
+    dividerMesh: {fileID: 0}
+    dividerMaterial: {fileID: 2100000, guid: 3e035f0583515c045bb88a5c01ca695d, type: 2}
+    fogColor: {r: 0.47, g: 0.41, b: 0.27, a: 1}
+    fogStart: 75
+    fogEnd: 125
+    lightColor: {r: 1, g: 0.86, b: 0.7, a: 1}
+    lightIntensity: 1.9
+    lightAngles: {x: 50, y: 330, z: 0}
+    ambientColor: {r: 0.56, g: 0.48, b: 0.42, a: 1}
+    rimColor: {r: 0.3, g: 0.35, b: 0.4, a: 1}
+    roadside: []
+    roadsideMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    roadsideLength: 25
+  endlessStage: 6

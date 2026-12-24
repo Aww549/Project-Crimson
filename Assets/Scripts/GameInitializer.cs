@@ -18,6 +18,7 @@ public class GameInitializer : MonoBehaviour
 #if !SWARM_SIM
         // Phones run at 30 unless told otherwise.
         if (Application.isMobilePlatform) Application.targetFrameRate = MOBILE_FRAME_RATE;
+        if (Application.isMobilePlatform) GraphicsPresets.Apply();
 
         // Immediately load the main menu scene to start the game.
         // In a swarm build, SwarmDriver takes over from here.

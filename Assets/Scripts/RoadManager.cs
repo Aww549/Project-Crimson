@@ -22,11 +22,11 @@ public class RoadManager : MonoBehaviour
 
     void Start()
     {
-        BiomeData biome = RunManager.Instance.Biome;
+        BiomeLook look = RunManager.Instance.Look;
         for (int i = 0; i < numberOfTiles; i++)
         {
             Transform tile = Instantiate(roadPrefab, transform.position, Quaternion.identity).transform;
-            if (biome != null) Paint(tile, biome);
+            if (look != null) Dress(tile, look);
             Place(tile);
         }
     }
@@ -40,11 +40,20 @@ public class RoadManager : MonoBehaviour
         }
     }
 
-    // The road is the root of the prefab, and the dashes are its only child.
-    private static void Paint(Transform tile, BiomeData biome)
+    /// <summary>
+    /// Gives a road tile its ground and divider. The road is the root of the prefab, and the divider its only child.
+    /// The collider has a mesh of its own, so nothing here changes what anyone walks on.
+    /// </summary>
+    public static void Dress(Transform tile, BiomeLook look)
     {
-        tile.GetComponent<MeshRenderer>().sharedMaterial = biome.roadMaterial;
-        tile.GetChild(0).GetComponent<MeshRenderer>().sharedMaterial = biome.dashMaterial;
+        Show(tile, look.groundMesh, look.groundMaterial);
+        Show(tile.GetChild(0), look.dividerMesh, look.dividerMaterial);
+    }
+
+    private static void Show(Transform part, Mesh mesh, Material material)
+    {
+        if (mesh != null) part.GetComponent<MeshFilter>().sharedMesh = mesh;
+        part.GetComponent<MeshRenderer>().sharedMaterial = material;
     }
 
     private void Place(Transform tile)

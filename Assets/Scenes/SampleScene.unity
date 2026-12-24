@@ -344,6 +344,7 @@ GameObject:
   - component: {fileID: 36135673}
   - component: {fileID: 36135675}
   - component: {fileID: 36135676}
+  - component: {fileID: 36135677}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -449,6 +450,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BiomeApplier
   targetCamera: {fileID: 330585545}
   sun: {fileID: 410087040}
+--- !u!114 &36135677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 36135672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a74f11b37cb9264aa6f54e1497219c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoadsideManager
+  squad: {fileID: 1689133616}
+  recycleDistance: 15
 --- !u!1 &72946489
 GameObject:
   m_ObjectHideFlags: 0
@@ -3606,6 +3621,8 @@ MonoBehaviour:
   muzzleFlashPrefab: {fileID: 463960546562622243, guid: 0c22449d5af34854e86acd519e3ce83a, type: 3}
   popupPrefab: {fileID: 5430371044420969096, guid: 3366a42ae70e5a040b962e5c38113ae5, type: 3}
   ringPrefab: {fileID: 1677873146179930798, guid: e1b0dbb3ad860b9468e4bab378576d6c, type: 3}
+  scrapRingMaterial: {fileID: 2100000, guid: 3036e78e906202647a303f798798aae6, type: 2}
+  screamRingMaterial: {fileID: 2100000, guid: 18a82233106b16c4ca0e598bc2d665aa, type: 2}
   uiManager: {fileID: 905533388}
 --- !u!4 &1976162402
 Transform:

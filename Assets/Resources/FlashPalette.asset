@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ac4fa13c4187fa40ae25fe46b060115, type: 3}
+  m_Name: FlashPalette
+  m_EditorClassIdentifier: Assembly-CSharp::FlashPalette
+  entries:
+  - state: 1
+    material: {fileID: 2100000, guid: c8c0c3ed9c1bbcc429e7aa6770a7aa14, type: 2}
+    softMaterial: {fileID: 2100000, guid: b36f71ca8964a9440b00bddb1d255795, type: 2}
+  - state: 2
+    material: {fileID: 2100000, guid: 3cebc5b53ca9aaf408e4b2788b566888, type: 2}
+    softMaterial: {fileID: 2100000, guid: 5f69a13262ed91045bfe01f10cdca221, type: 2}
+  - state: 3
+    material: {fileID: 2100000, guid: 740160996f2c6d84c87e1ef9f610a19d, type: 2}
+    softMaterial: {fileID: 2100000, guid: 216c688aeb1346c4b89c40f06fbfd59f, type: 2}
+  - state: 4
+    material: {fileID: 2100000, guid: 8ab59a0d4e0ef734a9d008850133b5d8, type: 2}
+    softMaterial: {fileID: 2100000, guid: 6c11dd64c1363004dae2acc4e6480904, type: 2}
+  - state: 5
+    material: {fileID: 2100000, guid: 88870e67768b8ca4d9effdc81be1fdf3, type: 2}
+    softMaterial: {fileID: 0}
+  - state: 6
+    material: {fileID: 2100000, guid: bf586310cbd22c3438a68711f7c31261, type: 2}
+    softMaterial: {fileID: 0}
+  - state: 7
+    material: {fileID: 2100000, guid: 74b3160e948f3e44e9b50dab589d1ba4, type: 2}
+    softMaterial: {fileID: 0}
+  - state: 8
+    material: {fileID: 2100000, guid: ed8fda8d122a9a54491222acaa05e600, type: 2}
+    softMaterial: {fileID: 0}
+  - state: 9
+    material: {fileID: 2100000, guid: 749684156ba430842a191cbd45755c40, type: 2}
+    softMaterial: {fileID: 0}
+  - state: 10
+    material: {fileID: 2100000, guid: 3826ce48cd45d044ab42c1f81484e161, type: 2}
+    softMaterial: {fileID: 0}
+  bloodMaterial: {fileID: 2100000, guid: aced58279e6736041b98a659b60e4fde, type: 2}
+  sparkMaterial: {fileID: 2100000, guid: 5d59757f9bf4a6d418e01cb01c80fcd9, type: 2}

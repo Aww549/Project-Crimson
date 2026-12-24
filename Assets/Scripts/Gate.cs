@@ -16,14 +16,12 @@ public class Gate : MonoBehaviour
     private const float SHUTTER_SECONDS = 0.24f;
     private const float SHUTTER_LANDS = 0.65f; // The share of that time it takes to come down. The rest is the bounce.
     private const float SHUTTER_BOUNCE = 0.07f;
-    private const float ABOUT_TO_BREAK_TINT = 0.35f;
     private const string LONGEST_VAULT = "+000";
     private const float FULL_VAULT_SCALE = 1.6f;
     private const float PAYOUT_KICK = 0.25f;
     private const float FULL_GLOW = 0.75f;
     private static readonly Color VAULT_COLOR = new Color(1f, 0.82f, 0.35f);
     private static readonly Color FULL_VAULT_COLOR = new Color(1f, 0.97f, 0.7f);
-    private static readonly Color LOCKED_COLOR = new Color(0.25f, 0.25f, 0.27f, 0.85f);
 
     [Header("Gate Settings")]
     public GateType type;
@@ -38,6 +36,12 @@ public class Gate : MonoBehaviour
     public float damagePerScrap = 25f;
     [Tooltip("Scrap held before the Scavenging bonus.")]
     public int vaultCapacity = 20;
+
+    [Header("Claimed")]
+    [Tooltip("The color of the words that say what the squad got.")]
+    [SerializeField] private Color effectColor = Color.white;
+    [Tooltip("The rings when it is claimed. Unused by the Vault.")]
+    [SerializeField] private Material ringMaterial;
 
     [Header("References")]
     [SerializeField] private Transform visual;
@@ -66,7 +70,6 @@ public class Gate : MonoBehaviour
     private Vector3 shutterScale;
     private float? shutterStartTime;
     private int damageStage;
-    private Color materialColor;
     private float punchEndTime;
     private Gate partner;
     private bool isClosed; // Claimed or locked.
@@ -81,8 +84,6 @@ public class Gate : MonoBehaviour
     {
         visualScale = visual.localScale;
         shutterScale = shutter.localScale;
-        // Now, because the first read of each material allocates, and would otherwise land on the first claim.
-        materialColor = hitFlash.MaterialColor;
     }
 
     // Runs on every spawn, because gates are pooled.
@@ -96,7 +97,7 @@ public class Gate : MonoBehaviour
         isBankShown = false;
         hitCollider.enabled = true;
         visual.localScale = visualScale;
-        hitFlash.SetRestColor(null);
+        hitFlash.SetRest(FlashState.None);
         if (isLabelReady) labels.SetActive(false);
         reward.SetActive(true);
         shutter.gameObject.SetActive(false);
@@ -157,7 +158,6 @@ public class Gate : MonoBehaviour
         AudioManager.Play(SoundId.GateHit);
 
         float progress = type == GateType.ScrapVault ? FillVault(damage) : (float)hits / hitsToBreak;
-        hitFlash.SetRestColor(Color.Lerp(materialColor, Color.white, progress * ABOUT_TO_BREAK_TINT));
         if (progress >= 1f) Claim();
         else if (damageStages.Length > 0) WearDown();
     }
@@ -223,7 +223,7 @@ public class Gate : MonoBehaviour
         if (damageStages.Length > 0) CombatFx.GateBroken(this, hitFlash.Material);
         AudioManager.Play(SoundId.GateBreak);
         HapticsManager.Play(HapticCue.GateClaimed);
-        CombatFx.GateClaimed(this, materialColor);
+        CombatFx.GateClaimed(this, effectColor, ringMaterial);
     }
 
     private void ShowBanked()
@@ -247,7 +247,7 @@ public class Gate : MonoBehaviour
         isClosed = true;
         partner = null;
         hitCollider.enabled = false;
-        hitFlash.SetRestColor(LOCKED_COLOR);
+        hitFlash.SetRest(FlashState.GateLocked);
         reward.SetActive(false);
         if (chevrons != null) chevrons.SetActive(false);
         shutterStartTime = Time.time;

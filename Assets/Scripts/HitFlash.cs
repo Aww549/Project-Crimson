@@ -1,44 +1,64 @@
 using UnityEngine;
 
 /// <summary>
-/// Briefly tints a visual without copying its materials.
+/// Briefly swaps the materials of a visual for one from the FlashPalette, and can keep one as its resting look.
+/// Only ever assigns shared materials, so everything stays in the SRP Batcher and nothing is copied.
 /// Only runs while a flash is showing, so leave the component disabled on prefabs.
 /// </summary>
 public class HitFlash : MonoBehaviour
 {
     private const float HIT_DURATION = 0.06f;
+    private const float REDUCED_HIT_GAP = 0.3f;
 
-    // URP's color property. The built-in pipeline's _Color does nothing here.
-    private static readonly int BASE_COLOR = Shader.PropertyToID("_BaseColor");
-    private static MaterialPropertyBlock block;
-
-    [Tooltip("The main part. Its material is the one the rest of the game reads the color from.")]
+    [Tooltip("The main part.")]
     [SerializeField] private Renderer targetRenderer;
     [Tooltip("Other parts of the same visual, tinted together with the main one.")]
     [SerializeField] private Renderer[] extraRenderers;
 
+    private Renderer[] parts;
+    private Material[][] ownMaterials;
+    private Material[][] tintMaterials; // Reused for every tint, one slot per submesh.
+
+    private FlashState restState;
+    private FlashState shownState;
     private float endTime;
-    private Color? restColor;
+    private float nextHitTime;
 
-    /// <summary>The material's own color, before any tint.</summary>
-    public Color MaterialColor => targetRenderer.sharedMaterial.GetColor(BASE_COLOR);
-
-    public Material Material => targetRenderer.sharedMaterial;
-
-    public void Flash() => Flash(Color.white, HIT_DURATION);
-
-    public void Flash(Color color, float duration)
+    /// <summary>The main part's own material, whatever is showing now.</summary>
+    public Material Material
     {
-        Tint(color);
+        get
+        {
+            Prepare();
+            return ownMaterials[0][0];
+        }
+    }
+
+    void Awake() => Prepare();
+
+    /// <summary>A bullet landed.</summary>
+    public void Flash()
+    {
+        if (GameSettings.IsFlashReduced)
+        {
+            if (Time.time < nextHitTime) return;
+            nextHitTime = Time.time + REDUCED_HIT_GAP;
+        }
+        Flash(FlashState.Hit, HIT_DURATION);
+    }
+
+    public void Flash(FlashState state, float duration)
+    {
+        Show(state);
         endTime = Time.time + duration;
         enabled = true;
     }
 
-    /// <summary>Sets the color to return to after a flash. Null means the material's own color.</summary>
-    public void SetRestColor(Color? color)
+    /// <summary>Sets the look to return to after a flash. None means its own materials.</summary>
+    public void SetRest(FlashState state)
     {
-        restColor = color;
-        if (!enabled) Tint(restColor);
+        restState = state;
+        if (!enabled) Show(state);
     }
 
     void Update()
@@ -49,21 +69,44 @@ public class HitFlash : MonoBehaviour
     // Also runs when a pooled object is released mid-flash, so it never respawns white.
     void OnDisable()
     {
-        Tint(restColor);
+        nextHitTime = 0f;
+        Show(restState);
     }
 
-    private void Tint(Color? color)
+    // On first use, because another script on the same object may ask before Awake has run here.
+    private void Prepare()
     {
-        MaterialPropertyBlock tint = null;
-        if (color != null)
-        {
-            if (block == null) block = new MaterialPropertyBlock();
-            block.SetColor(BASE_COLOR, color.Value);
-            tint = block;
-        }
+        if (parts != null || targetRenderer == null) return;
 
-        targetRenderer.SetPropertyBlock(tint);
-        if (extraRenderers == null) return; // Added at runtime, before Unity has filled it in.
-        foreach (Renderer part in extraRenderers) part.SetPropertyBlock(tint);
+        int extras = extraRenderers != null ? extraRenderers.Length : 0;
+        parts = new Renderer[extras + 1];
+        ownMaterials = new Material[parts.Length][];
+        tintMaterials = new Material[parts.Length][];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            parts[i] = i == 0 ? targetRenderer : extraRenderers[i - 1];
+            ownMaterials[i] = parts[i].sharedMaterials;
+            tintMaterials[i] = new Material[ownMaterials[i].Length];
+        }
+    }
+
+    private void Show(FlashState state)
+    {
+        Prepare();
+        if (parts == null || state == shownState) return;
+
+        Material tint = state == FlashState.None ? null : FlashPalette.Instance.MaterialFor(state, GameSettings.IsFlashReduced);
+        shownState = tint != null ? state : FlashState.None;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (parts[i] == null) continue; // The scene is closing.
+            if (tint == null)
+            {
+                parts[i].sharedMaterials = ownMaterials[i];
+                continue;
+            }
+            for (int slot = 0; slot < tintMaterials[i].Length; slot++) tintMaterials[i][slot] = tint;
+            parts[i].sharedMaterials = tintMaterials[i];
+        }
     }
 }

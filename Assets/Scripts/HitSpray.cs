@@ -1,0 +1,145 @@
+using UnityEngine;
+
+/// <summary>
+/// The blood and sparks that fly off whatever a bullet hits. CombatFx owns the only one. Three particle systems with a
+/// fixed size, each drawn in one call, so any number of hits costs the same and allocates nothing.
+/// </summary>
+public class HitSpray : MonoBehaviour
+{
+    private const int MAX_DROPS = 260;
+    private const int MAX_SPARKS = 80;
+    private const int MAX_STAINS = 24;
+    private const float GRAVITY = 1.5f; // Times the normal one.
+    private const float STAIN_HEIGHT = 0.03f; // On the road, under the lane warnings.
+
+    private const int HIT_DROPS = 7;
+    private const int BIG_HIT_DROPS = 14;
+    private const int KILL_DROPS = 22;
+    private const int SPARKS = 6;
+
+    // Dark and matte, and never as bright as a warning.
+    private static readonly Color FRESH = new Color(0.5f, 0.012f, 0.016f);
+    private static readonly Color DARK = new Color(0.2f, 0.004f, 0.01f);
+    private static readonly Color STAIN = new Color(0.12f, 0.004f, 0.008f, 0.8f);
+
+    private ParticleSystem drops;
+    private ParticleSystem stains;
+    private ParticleSystem sparks;
+    // Never UnityEngine.Random: spawns share that.
+    private readonly System.Random random = new System.Random();
+
+    public static HitSpray Create(Transform parent)
+    {
+        var spray = new GameObject("HitSpray").AddComponent<HitSpray>();
+        spray.transform.SetParent(parent, false);
+        FlashPalette palette = FlashPalette.Instance;
+        spray.drops = spray.AddSystem("Blood", palette.bloodMaterial, MAX_DROPS, GRAVITY, ParticleSystemRenderMode.Stretch);
+        spray.sparks = spray.AddSystem("Sparks", palette.sparkMaterial, MAX_SPARKS, GRAVITY, ParticleSystemRenderMode.Stretch);
+        spray.stains = spray.AddSystem("Stains", palette.bloodMaterial, MAX_STAINS, 0f, ParticleSystemRenderMode.HorizontalBillboard);
+        return spray;
+    }
+
+    private ParticleSystem AddSystem(string title, Material material, int max, float gravity, ParticleSystemRenderMode mode)
+    {
+        var child = new GameObject(title);
+        child.transform.SetParent(transform, false);
+        var system = child.AddComponent<ParticleSystem>();
+        system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        ParticleSystem.MainModule main = system.main;
+        main.playOnAwake = false;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = max;
+        main.gravityModifier = gravity;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.enabled = false; // Only what Emit asks for.
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.enabled = false;
+
+        // Drops shrink away. Stains keep their size and soak in.
+        if (mode == ParticleSystemRenderMode.Stretch)
+        {
+            ParticleSystem.SizeOverLifetimeModule size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.6f, 0.85f), new Keyframe(1f, 0f)));
+        }
+        else
+        {
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime;
+            color.enabled = true;
+            color.color = fade;
+        }
+
+        var view = child.GetComponent<ParticleSystemRenderer>();
+        view.sharedMaterial = material;
+        view.renderMode = mode;
+        view.velocityScale = 0.035f;
+        view.lengthScale = 1.1f;
+        view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        view.receiveShadows = false;
+        system.Play();
+        return system;
+    }
+
+    /// <summary>Blood from a wound, mostly back toward the shooter and to both sides. Size is 1 for a zombie.</summary>
+    public void Blood(Vector3 at, float size, bool isBigHit)
+    {
+        Burst(at, size, isBigHit ? BIG_HIT_DROPS : HIT_DROPS, isBigHit ? 1.25f : 1f);
+    }
+
+    /// <summary>A bigger burst, and a stain that stays on the road for a moment.</summary>
+    public void Kill(Vector3 at, float size)
+    {
+        Burst(at, size, KILL_DROPS, 1.4f);
+        for (int i = 0; i < 2; i++)
+        {
+            var stain = new ParticleSystem.EmitParams
+            {
+                position = new Vector3(at.x + Range(-0.5f, 0.5f) * size, STAIN_HEIGHT + i * 0.005f, at.z + Range(-0.4f, 0.7f) * size),
+                velocity = Vector3.zero,
+                startSize = (i == 0 ? Range(1.1f, 1.5f) : Range(0.4f, 0.7f)) * size,
+                startLifetime = Range(1.6f, 2.2f),
+                startColor = STAIN
+            };
+            stains.Emit(stain, 1);
+        }
+    }
+
+    /// <summary>A bullet stopped by steel.</summary>
+    public void Sparks(Vector3 at)
+    {
+        for (int i = 0; i < SPARKS; i++)
+        {
+            var spark = new ParticleSystem.EmitParams
+            {
+                position = at,
+                velocity = new Vector3(Range(-6f, 6f), Range(1f, 7f), Range(-7f, 1f)),
+                startSize = Range(0.08f, 0.14f),
+                startLifetime = Range(0.15f, 0.35f),
+                startColor = Color.white
+            };
+            sparks.Emit(spark, 1);
+        }
+    }
+
+    private void Burst(Vector3 at, float size, int count, float force)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            var drop = new ParticleSystem.EmitParams
+            {
+                position = at + new Vector3(Range(-0.15f, 0.15f), Range(-0.2f, 0.2f), 0f) * size,
+                velocity = new Vector3(Range(-3.2f, 3.2f), Range(0.5f, 5f), Range(-4f, 2f)) * force,
+                startSize = Range(0.1f, 0.26f) * Mathf.Lerp(1f, size, 0.5f),
+                startLifetime = Range(0.3f, 0.6f),
+                startColor = Color.Lerp(DARK, FRESH, Range(0f, 1f))
+            };
+            drops.Emit(drop, 1);
+        }
+    }
+
+    private float Range(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
+}

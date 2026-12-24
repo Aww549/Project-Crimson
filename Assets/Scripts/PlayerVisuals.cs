@@ -3,10 +3,13 @@ using System.Collections.Generic;
 
 public class PlayerVisuals : MonoBehaviour
 {
-    private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0f, 1.5f, 1f);
+    private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0.12f, 1.09f, 1.6f);
     private static readonly Vector3 LEADER_MUZZLE_OFFSET = new Vector3(0f, 0.6f, 1f);
     private const float MAX_LEAN = 12f;
     private const float LEAN_SPEED = 160f;
+    private const float BRACE_SPEED = 4f; // Settles into a stand in a quarter of a second.
+    private static readonly int ROAD_SCROLL_DIST = Shader.PropertyToID("_RoadScrollDist");
+    private static readonly int SQUAD_POSE = Shader.PropertyToID("_SquadPose");
 
     [Header("Visual Settings")]
     public GameObject survivorPrefab;
@@ -27,6 +30,8 @@ public class PlayerVisuals : MonoBehaviour
     // Visuals only, because leaning a whole unit would tilt its hitbox and the fire point with it.
     private readonly List<Transform> leaning = new List<Transform>();
     private float lean;
+    private float stride;
+    private float lastZ;
 
     void Awake()
     {
@@ -40,8 +45,26 @@ public class PlayerVisuals : MonoBehaviour
     }
 
 #if !SWARM_SIM
-    // Most while the other lane is still far away, and upright again on arrival.
     void LateUpdate()
+    {
+        ShowWalk();
+        ShowLean();
+    }
+
+    // The shader walks everyone from the distance really travelled, and braces them once it stops growing.
+    private void ShowWalk()
+    {
+        if (Time.deltaTime <= 0f) return;
+        float z = transform.position.z;
+        float share = Mathf.Clamp01((z - lastZ) / (movement.moveSpeed * Time.deltaTime));
+        lastZ = z;
+        stride = Mathf.MoveTowards(stride, share, BRACE_SPEED * Time.deltaTime);
+        Shader.SetGlobalFloat(ROAD_SCROLL_DIST, z);
+        Shader.SetGlobalVector(SQUAD_POSE, new Vector4(stride, 0f, 0f, 0f));
+    }
+
+    // Most while the other lane is still far away, and upright again on arrival.
+    private void ShowLean()
     {
         float toLane = Mathf.Clamp((movement.LaneX - transform.position.x) / (movement.laneDistance * 0.5f), -1f, 1f);
         float newLean = Mathf.MoveTowards(lean, -toLane * MAX_LEAN, LEAN_SPEED * Time.deltaTime);

@@ -9,13 +9,18 @@ public static class GameSettings
     private const string SFX_MUTED = "TheLastMile.SfxMuted";
     private const string MUSIC_MUTED = "TheLastMile.MusicMuted";
     private const string SHAKE_REDUCED = "TheLastMile.ShakeReduced";
+    private const string FLASH_REDUCED = "TheLastMile.FlashReduced";
     private const string VIBRATION_OFF = "TheLastMile.VibrationOff";
+    private const string GRAPHICS = "TheLastMile.Graphics";
 
     private const float DEFAULT_SFX_VOLUME = 0.8f;
     private const float DEFAULT_MUSIC_VOLUME = 0.6f;
 
     /// <summary>Raised after any setting changes.</summary>
     public static event Action Changed;
+
+    // Read on every hit, and PlayerPrefs is slow.
+    private static bool? isFlashReduced;
 
     public static float SfxVolume
     {
@@ -48,6 +53,32 @@ public static class GameSettings
         set => SetFlag(SHAKE_REDUCED, value);
     }
 
+    /// <summary>For players who are sensitive to flashing. Softer colors, and fewer flashes in a row.</summary>
+    public static bool IsFlashReduced
+    {
+        get
+        {
+            if (!isFlashReduced.HasValue) isFlashReduced = PlayerPrefs.GetInt(FLASH_REDUCED, 0) == 1;
+            return isFlashReduced.Value;
+        }
+        set
+        {
+            isFlashReduced = value;
+            SetFlag(FLASH_REDUCED, value);
+        }
+    }
+
+    /// <summary>One of GraphicsPresets. Only phones use it.</summary>
+    public static int Graphics
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt(GRAPHICS, GraphicsPresets.DEFAULT), 0, GraphicsPresets.COUNT - 1);
+        set
+        {
+            PlayerPrefs.SetInt(GRAPHICS, value);
+            Save();
+        }
+    }
+
     public static bool IsVibrationOn
     {
         get => PlayerPrefs.GetInt(VIBRATION_OFF, 0) == 0;
@@ -56,7 +87,11 @@ public static class GameSettings
 
     // Statics outlive Play Mode when the Editor skips its domain reload.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void Reset() => Changed = null;
+    private static void Reset()
+    {
+        Changed = null;
+        isFlashReduced = null;
+    }
 
     private static void SetVolume(string key, float value)
     {

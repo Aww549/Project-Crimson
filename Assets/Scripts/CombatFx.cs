@@ -21,6 +21,7 @@ public class CombatFx : MonoBehaviour
 
     private const float FLASH_DURATION = 0.06f;
     private const float REDUCED_SHAKE = 0.2f;
+    private const float REDUCED_FLASH = 0.55f;
     private const float POPUP_SPREAD = 0.7f;
     private const float POPUP_SECONDS = 0.7f;
     private const float REWARD_SECONDS = 1.3f; // Long enough to read a few words while fighting.
@@ -33,7 +34,6 @@ public class CombatFx : MonoBehaviour
     private static readonly Color SCRAP_COLOR = new Color(1f, 0.75f, 0.2f);
     private static readonly Color BLOCKED_COLOR = new Color(0.45f, 0.9f, 1f);
     private static readonly Color HURT_COLOR = new Color(1f, 0.3f, 0.25f);
-    private static readonly Color SCREAM_COLOR = new Color(1f, 0.1f, 0.6f);
 
     // Beside the leader, clear of the riflemen behind.
     private static readonly Vector3 SQUAD_POPUP_OFFSET = new Vector3(0f, 2.5f, 1.5f);
@@ -50,6 +50,13 @@ public class CombatFx : MonoBehaviour
     private const float SCREAM_PULSE_RADIUS = 9f;
     private const float SCREAM_BLAST_RADIUS = 26f;
 
+    // Where a bullet finds a boss: chest height, on the side that faces the squad.
+    private const float BOSS_WOUND_SIZE = 2f;
+    private const float BOSS_WOUND_HEIGHT = 2.2f;
+    private const float BOSS_WOUND_SPREAD = 0.9f;
+    private const float BOSS_FRONT = 1.3f;
+    private const float ZOMBIE_FRONT = 0.45f;
+
     // Direction and distance the camera is knocked, in meters.
     private static readonly Vector3 HURT_KICK = new Vector3(0f, 0f, -0.6f);
     private static readonly Vector3 BLOCKED_KICK = new Vector3(0f, 0f, -0.25f);
@@ -62,16 +69,20 @@ public class CombatFx : MonoBehaviour
     [SerializeField] private GameObject muzzleFlashPrefab;
     [SerializeField] private FloatingText popupPrefab;
     [SerializeField] private PulseRing ringPrefab;
+    [SerializeField] private Material scrapRingMaterial;
+    [SerializeField] private Material screamRingMaterial;
     [SerializeField] private UIManager uiManager;
 
     private readonly Flash[] flashes = new Flash[MAX_FLASHES];
     private readonly FloatingText[] popups = new FloatingText[MAX_POPUPS];
     private readonly PulseRing[] rings = new PulseRing[MAX_RINGS];
     private GateDebris debris;
+    private HitSpray spray;
     private int nextRing;
     private int nextFlash;
     private int nextPopup;
     private float shakeScale;
+    private float flashScale;
 
     // Never UnityEngine.Random: spawns share that.
     private readonly System.Random random = new System.Random();
@@ -101,6 +112,7 @@ public class CombatFx : MonoBehaviour
             rings[i].gameObject.SetActive(false);
         }
         debris = GateDebris.Create(transform);
+        spray = HitSpray.Create(transform);
         ReadSettings();
         GameSettings.Changed += ReadSettings;
 #endif
@@ -115,6 +127,7 @@ public class CombatFx : MonoBehaviour
     private void ReadSettings()
     {
         shakeScale = GameSettings.IsShakeReduced ? REDUCED_SHAKE : 1f;
+        flashScale = GameSettings.IsFlashReduced ? REDUCED_FLASH : 1f;
     }
     #endregion
 
@@ -140,6 +153,30 @@ public class CombatFx : MonoBehaviour
         instance.ShowHit(boss, Vector3.up * 3.5f, boss.transform, damage, isBigHit);
     }
 
+    /// <summary>A bullet landed in a zombie. Size is 1 for a normal one.</summary>
+    public static void Blood(Vector3 wound, float size, bool isBigHit, bool isKill)
+    {
+        if (instance == null) return;
+        wound.z -= ZOMBIE_FRONT * size;
+        if (isKill) instance.spray.Kill(wound, size);
+        else instance.spray.Blood(wound, size, isBigHit);
+    }
+
+    /// <summary>A hit that got through to a boss.</summary>
+    public static void BossBlood(Component body, bool isBigHit, bool isKill)
+    {
+        if (instance == null) return;
+        Vector3 wound = instance.BossWound(body);
+        if (isKill) instance.spray.Kill(wound, BOSS_WOUND_SIZE);
+        else instance.spray.Blood(wound, BOSS_WOUND_SIZE, isBigHit);
+    }
+
+    /// <summary>A hit that a barricade or shield took.</summary>
+    public static void BossSparks(Component body)
+    {
+        if (instance != null) instance.spray.Sparks(instance.BossWound(body));
+    }
+
     /// <summary>A hit that a boss's shield stopped.</summary>
     public static void BossBlocked(Component body)
     {
@@ -150,25 +187,25 @@ public class CombatFx : MonoBehaviour
     /// <summary>A ring around a boss that is building up a scream.</summary>
     public static void ScreamPulse(Transform boss)
     {
-        if (instance != null) instance.ShowRing(boss, Vector3.zero, SCREAM_COLOR, SCREAM_PULSE_RADIUS, 0f);
+        if (instance != null) instance.ShowRing(boss, Vector3.zero, instance.screamRingMaterial, SCREAM_PULSE_RADIUS, 0f);
     }
 
     /// <summary>The scream itself: rings that reach the squad, and a kick.</summary>
     public static void ScreamBlast(Transform boss)
     {
         if (instance == null) return;
-        instance.ShowRing(boss, Vector3.zero, SCREAM_COLOR, SCREAM_BLAST_RADIUS, 0f);
-        instance.ShowRing(boss, Vector3.zero, SCREAM_COLOR, SCREAM_BLAST_RADIUS, RING_GAP);
+        instance.ShowRing(boss, Vector3.zero, instance.screamRingMaterial, SCREAM_BLAST_RADIUS, 0f);
+        instance.ShowRing(boss, Vector3.zero, instance.screamRingMaterial, SCREAM_BLAST_RADIUS, RING_GAP);
         instance.Kick(HURT_KICK);
     }
 
     /// <summary>A ring in the color of the gate, where it stood and around the squad, and what the squad got.</summary>
-    public static void GateClaimed(Gate gate, Color color)
+    public static void GateClaimed(Gate gate, Color color, Material ring)
     {
         if (instance == null) return;
         Transform squad = PlayerManager.Instance.transform;
-        instance.ShowRing(null, gate.transform.position, color, GATE_RING_RADIUS, 0f);
-        instance.ShowRing(squad, Vector3.zero, color, SQUAD_RING_RADIUS, 0f);
+        instance.ShowRing(null, gate.transform.position, ring, GATE_RING_RADIUS, 0f);
+        instance.ShowRing(squad, Vector3.zero, ring, SQUAD_RING_RADIUS, 0f);
         color = Color.Lerp(color, Color.white, 0.5f); // The gate colors are too dark for text.
         color.a = 1f;
         instance.ShowPopup(gate, REWARD_POPUP_OFFSET, squad, RewardFormat(gate.type), gate.value, color, REWARD_SIZE, REWARD_SECONDS);
@@ -203,8 +240,8 @@ public class CombatFx : MonoBehaviour
     {
         if (instance == null) return;
         Transform squad = PlayerManager.Instance.transform;
-        instance.ShowRing(squad, Vector3.zero, SCRAP_COLOR, VAULT_RING_RADIUS, 0f);
-        instance.ShowRing(squad, Vector3.zero, SCRAP_COLOR, VAULT_RING_RADIUS, RING_GAP);
+        instance.ShowRing(squad, Vector3.zero, instance.scrapRingMaterial, VAULT_RING_RADIUS, 0f);
+        instance.ShowRing(squad, Vector3.zero, instance.scrapRingMaterial, VAULT_RING_RADIUS, RING_GAP);
         instance.ShowPopup(vault, REWARD_POPUP_OFFSET, squad, "VAULT +{0}", scrap, SCRAP_COLOR, REWARD_SIZE, REWARD_SECONDS);
         instance.uiManager.FlashScrap();
     }
@@ -245,7 +282,9 @@ public class CombatFx : MonoBehaviour
         flash.shooter = shooter;
         flash.offset = offset;
         flash.endTime = Time.time + FLASH_DURATION;
-        flash.visual.SetPositionAndRotation(shooter.TransformPoint(offset), cameraFollow.transform.rotation * Quaternion.Euler(0f, 0f, (float)random.NextDouble() * 360f));
+        // Along the barrel, rolled and sized differently every time, so no two in a row look alike.
+        flash.visual.SetPositionAndRotation(shooter.TransformPoint(offset), Quaternion.Euler(0f, 0f, (float)random.NextDouble() * 360f));
+        flash.visual.localScale = Vector3.one * (flashScale * Mathf.Lerp(0.75f, 1.2f, (float)random.NextDouble()));
         flash.visual.gameObject.SetActive(true);
     }
 
@@ -268,14 +307,25 @@ public class CombatFx : MonoBehaviour
 
     // Pop-ups and camera
     #region
+    private Vector3 BossWound(Component body)
+    {
+        Vector3 wound = body.transform.position;
+        wound.x += Offset() * BOSS_WOUND_SPREAD;
+        wound.y = BOSS_WOUND_HEIGHT + Offset() * BOSS_WOUND_SPREAD;
+        wound.z -= BOSS_FRONT;
+        return wound;
+    }
+
+    private float Offset() => (float)random.NextDouble() * 2f - 1f;
+
     private void ShowHit(Component target, Vector3 position, Transform anchor, float damage, bool isBigHit)
     {
         ShowPopup(target, position, anchor, "{0:0}", damage, isBigHit ? BIG_HIT_COLOR : HIT_COLOR, isBigHit ? BIG_HIT_SIZE : HIT_SIZE);
     }
 
-    private void ShowRing(Transform anchor, Vector3 position, Color color, float radius, float delay)
+    private void ShowRing(Transform anchor, Vector3 position, Material material, float radius, float delay)
     {
-        rings[nextRing].Show(anchor, position, color, radius, delay);
+        rings[nextRing].Show(anchor, position, material, radius, delay);
         nextRing = (nextRing + 1) % MAX_RINGS;
     }
 

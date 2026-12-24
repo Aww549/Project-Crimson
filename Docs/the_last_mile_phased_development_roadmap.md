@@ -5,7 +5,7 @@
 This roadmap defines the build order for both you and **Claude Code**. Rather than prescribing exact script edits, Claude Code should scan the existing repository first, map existing systems to these milestones, and work strictly **one phase at a time**.
 
 * **Preserve What Works:** Keep the existing Bootstrapper initialization flow, persistent data/manager lifecycle, additive camp-to-overlay UI scene split, and procedural Main Menu intact rather than rewriting working infrastructure.
-* **Greybox Until Fun:** Do not import, model, or rig final 3D art during Phases 0–4. Use color-coded primitives (cylinders, capsules, cubes) and clear UI text until the game is genuinely fun to replay. **One exception, in Phase 4E only:** greybox-plus models, meaning low-poly meshes generated in the project, with no bought or imported art packs.
+* **Greybox Until Fun:** Do not import, model, or rig final 3D art during Phases 0–4. Use color-coded primitives (cylinders, capsules, cubes) and clear UI text until the game is genuinely fun to replay. **From Phase 4E on,** low-poly meshes generated in the project replace them and are the final art. No bought or imported art packs.
 * **Portrait-First Framing:** Configure primary camera framing, lane width, and HUD layout for **9:16 Portrait (mobile)** first, with clean keyboard bindings (`A`/`D` or Arrows + ability hotkey) so desktop playtesting stays effortless.
 * **Hard Playtest Gates:** Never advance to the next phase until the current phase passes its **Exit Gate** in actual playtesting.
 
@@ -20,7 +20,7 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 | **Phase 2** | Specialists & Bosses | Sniper/Engineer/Grenadier + Traits, rescues, modular Boss (Stages 1–15) | Locations 1 & 2 playable with staggered boss & biome transition |
 | **Phase 3** | Sanctuary & Permadeath | 4-building Sanctuary tabs, Squad Loadout, Hospital Recovery & `Scarred` rule | Complete closed loop: Raid → Scrap/Rescue → Upgrade → Raid |
 | **Phase 4** | Juice, Audio & Balance | Existing SFX/music integrated, combat feedback, 30-stage curve & economy tuning | Playtesters want to hit "Next Stage" without 3D art |
-| **Phase 5** | Art, Endgame & Release | Final Grounded Stylized 3D assets (3 biomes, 4 camp ranks), Hard Mode, live Ad SDK | Release-candidate mobile (and optional PC) build |
+| **Phase 5** | Endgame & Release | Hard Mode, live Ad SDK, final sound effects, device profiling | Release-candidate mobile (and optional PC) build |
 
 ---
 
@@ -111,26 +111,31 @@ This roadmap defines the build order for both you and **Claude Code**. Rather th
 **Checkpoints:**
 * **4A Audio:** done.
 * **4B Combat juice, Second Wind and the fire-rate fix:** done. `SwarmOutput\B4_cooldown` was the golden swarm batch until D3.
-* **4C UI polish, radio and Main Menu:** done. The menu backdrop and title are greybox stand-ins in `Assets/MenuBackdrop`, to be swapped for final art in Phase 5.
+* **4C UI polish, radio and Main Menu:** done. The menu backdrop and title live in `Assets/MenuBackdrop` and get their last pass in 4E, step E5.
 * **4C.5 Mobile playtest polish:** built, awaiting playtest. Hold-and-drag steering, Android haptics, the Extract offer in the timer slot, clearer ways out of a run, one button per roster card, the About page, gate and Vault pulses, a new greybox Heavy, and 60 fps on phones.
-* **4D Gameplay freeze:** in progress. The world and the models wait for 4E, so one golden check can prove that art never touched combat.
+* **4D Gameplay freeze:** done. The world and the models wait for 4E, so one golden check can prove that art never touched combat.
     * **D0 Foundations:** done. Hitboxes split from visuals, prebuilt riflemen and shield, no 15-stage limits in the tools.
     * **D1 Economy:** done. The 2x ad doubles only collected and kill Scrap, a lower kill cap in the campaign, one of each class deployed, unique names, and rescues that favour missing classes.
     * **D2 Quarantine:** done. Stages 16 to 30 in three biomes (colors only), the Spitter from Stage 17, the Siren, the Wardens and Patient Zero, and the radio story for all 30 stages. Balance numbers were a first pass.
     * **D3 Baseline:** done. The Engineer hits bosses only in the squad's own lane, late upgrades cost more, and Stages 8, 9, 11, 17 to 19 and 21 to 29 are retuned. The Sniper does 20% less and the Engineer 15% more damage at Tiers 2 and 3. `SwarmOutput\D3_30stage` is the golden batch. Balance stops here on purpose, because power-ups and new Specialists may change it later: squads with a Sniper still win more than others, and ads-on players rarely lose.
     * **D4 Menu and results:** done. One button stack with a gold finished Campaign, one results screen with a slim row per casualty and tap again to confirm, a Medevac from the first Downed, barricades that visibly fall apart, steel shutters on locked gates, embers for wins, blood for defeats, a next goal on every results screen, and icons instead of text. Sanctuary progress is now called Rank.
-    * **D5 Tutorial:** built, awaiting playtest. Seven just-in-time beats that never stop the game: a ghost hand for lanes, a light behind the button that matters, and one-line radio tips. Words and timing are in `TutorialConfig`. Until Stage 1 is cleared, a defeat hurts nobody. The About page of development builds can reset the tutorial or start a new save.
-* **4E Living world, greybox-plus:** after 4D. **E0** character contract, **E1** roadside, plus unique models for the Shield, Overdrive and Reset arches and the Vault, **E2** characters, **E3** bosses and convoy, **E4** Sanctuary: the low-poly camp with four Rank looks (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold), tappable buildings and restyled building screens, with its own plan and playtest gate, **E5** asset-pack swap test. All of it follows the tone rules in `CLAUDE.md` and GDD section 2. No checkpoint may change the `D3_30stage` CSVs.
+    * **D5 Tutorial:** done. Seven just-in-time beats that never stop the game: a ghost hand for lanes, a light behind the button that matters, and one-line radio tips. Words and timing are in `TutorialConfig`. Until Stage 1 is cleared, a defeat hurts nobody. The About page of development builds can reset the tutorial or start a new save.
+* **4E Living world:** in progress. In-house low-poly art that is the final look. The full plan is `Docs/E0_Plan.md`. Each step ends at its own playtest gate, follows the tone rules in `CLAUDE.md` and GDD section 2, and must leave the `D3_30stage` CSVs unchanged.
+    * **E0 Shader and craft contract:** done. One shader, the mesh kit and the review tools, blood and muzzle flashes, graphics presets, and one Shambler, one Rifleman and one barrier on a dusk Outskirts road.
+    * **E1 Biomes and roadside:** in progress. Each stage gets its own place, ground, light and roadside, in three gates: **Outskirts** (Stages 1–5, morning to sunset), **Industrial**, **Quarantine**. E2 may run before the last two.
+    * **E2 Characters and zombies:** Riflemen in four Rank looks, every Specialist class and Tier, all four zombies as turned civilians and mutations, hit reactions and subtle Rifleman tracers.
+    * **E3 Bosses and convoy:** six bosses, new lane warnings and the supply truck intro.
+    * **E4 Gates and Vault:** unique arches, the armored Vault, and gate colors as distinct as possible.
+    * **E5 Sanctuary and cohesion:** the camp with four Rank looks (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold), tappable buildings, restyled building screens, and a last pass over the whole game.
 
 **Exit Gate:** Even with placeholder geometry, a 10-minute play session feels punchy, readable, fair, and genuinely addictive on a phone screen.
 
 ---
 
-## Phase 5: Grounded Stylized Visuals, Endgame & Release Prep
+## Phase 5: Endgame & Release Prep
 
-**Objective:** Replace placeholders with cohesive visuals, wire zero-art replayability, and ship.
+**Objective:** Wire zero-art replayability, and ship. The art is already final after Phase 4E, so nothing is swapped here.
 
-* **Grounded Stylized 3D Asset Pass:** Swap primitive cylinders and blocks for cohesive low-poly/tactical models (lead survivor, riflemen, distinct Specialist silhouettes, zombie variants, armored gates, bosses, and **3 distinct highway biome environments**) plus brief supply-vehicle intro/outro framing.
-* **Sanctuary Final Art:** Swap the 4E low-poly camp for final art. The four Rank looks and the tappable buildings already work by then.
+* **5A Gameplay & Campaign Rework:** cap visible Riflemen at about 5 so the squad stays readable. Options and the golden batch note are in `Docs/E0_Plan.md`.
 * **Zero-Art Replayability:** Unlock **Hard / Nightmare Mode** across Locations 1–3 upon clearing Stage 30 (higher scaling + boosted Tier 3 Specialist drop rates) alongside Endless Scavenge Mode.
 * **Live SDK & Store Readiness:** Replace Rewarded Ad stubs with a live mobile ad SDK, profile frame rate and battery/memory usage on target mobile devices, verify Portrait safe areas across aspect ratios, and package builds for mobile testing (plus optional PC build).

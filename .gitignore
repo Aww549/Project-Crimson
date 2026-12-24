@@ -8,6 +8,9 @@
 # Results of Tools/RunSwarm.ps1
 /SwarmOutput/
 
+# Review sheets from the ArtReview tool
+/ArtReview/
+
 # Unity-generated Library folder
 /Library/
 

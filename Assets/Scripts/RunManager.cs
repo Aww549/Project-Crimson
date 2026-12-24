@@ -89,6 +89,9 @@ public class RunManager : MonoBehaviour
 
     public BiomeData Biome => stage != null && stage.biome != null ? stage.biome : endlessBiome;
 
+    /// <summary>How the highway looks in this run. Null if no biome is set.</summary>
+    public BiomeLook Look => Biome != null ? Biome.Look(StageNumber) : null;
+
     // Joins the roster on Victory only.
     private Survivor pendingRescue;
     private BossController boss;

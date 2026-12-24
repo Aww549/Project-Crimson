@@ -33,8 +33,6 @@ public class PlayerManager : MonoBehaviour
 
     private const int MAX_SHIELDS = 1;
     private const float HURT_FLASH_DURATION = 0.15f;
-    private static readonly Color HURT_COLOR = new Color(1f, 0.15f, 0.1f);
-    private static readonly Color IMMUNE_COLOR = new Color(1f, 0.9f, 0.35f);
 
     private float fireCooldown = 0f;
     private float overdriveTimeLeft = 0f;
@@ -131,7 +129,7 @@ public class PlayerManager : MonoBehaviour
 #endif
         int lost = Mathf.Min(damage, CurrentHealth);
         CurrentHealth -= lost;
-        hitFlash.Flash(HURT_COLOR, HURT_FLASH_DURATION);
+        hitFlash.Flash(FlashState.Hurt, HURT_FLASH_DURATION);
         AudioManager.Play(SoundId.SquadHurt);
         HapticsManager.Play(HapticCue.SquadHit);
         CombatFx.SquadHurt(this, lost);
@@ -145,7 +143,7 @@ public class PlayerManager : MonoBehaviour
         CurrentHealth = Mathf.CeilToInt(maxHealth * REVIVE_HEALTH);
         immuneUntil = Time.time + REVIVE_IMMUNITY;
         RefreshShield();
-        hitFlash.Flash(IMMUNE_COLOR, REVIVE_IMMUNITY); // Glows for exactly as long as it lasts.
+        hitFlash.Flash(FlashState.Immune, REVIVE_IMMUNITY); // Glows for exactly as long as it lasts.
         AudioManager.Play(SoundId.RescueChime);
         HapticsManager.Play(HapticCue.SecondWind);
         if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);

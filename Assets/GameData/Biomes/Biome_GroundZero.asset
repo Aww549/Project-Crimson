@@ -14,11 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BiomeData
   locationName: 'Quarantine: Ground Zero'
   locationNumber: 3
-  roadMaterial: {fileID: 2100000, guid: 68f7ab2f84028354b8bfb6ad4728285d, type: 2}
-  dashMaterial: {fileID: 2100000, guid: b435057da53b1654280ec8c2a7d13448, type: 2}
-  fogColor: {r: 0.2, g: 0.1, b: 0.08, a: 1}
-  fogStart: 75
-  fogEnd: 125
-  lightColor: {r: 1, g: 0.85, b: 0.75, a: 1}
-  lightIntensity: 1.7
-  ambientColor: {r: 0.52, g: 0.42, b: 0.4, a: 1}
+  looks:
+  - firstStage: 26
+    groundMesh: {fileID: 0}
+    groundMaterial: {fileID: 2100000, guid: 68f7ab2f84028354b8bfb6ad4728285d, type: 2}
+    dividerMesh: {fileID: 0}
+    dividerMaterial: {fileID: 2100000, guid: b435057da53b1654280ec8c2a7d13448, type: 2}
+    fogColor: {r: 0.2, g: 0.1, b: 0.08, a: 1}
+    fogStart: 75
+    fogEnd: 125
+    lightColor: {r: 1, g: 0.85, b: 0.75, a: 1}
+    lightIntensity: 1.7
+    lightAngles: {x: 50, y: 330, z: 0}
+    ambientColor: {r: 0.52, g: 0.42, b: 0.4, a: 1}
+    rimColor: {r: 0.3, g: 0.35, b: 0.4, a: 1}
+    roadside: []
+    roadsideMaterial: {fileID: 2100000, guid: 448ca25af6b4fd841a07a08995754c80, type: 2}
+    roadsideLength: 25
+  endlessStage: 26
