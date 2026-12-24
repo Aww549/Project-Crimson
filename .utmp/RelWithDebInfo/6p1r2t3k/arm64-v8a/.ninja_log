@@ -1,10 +1,19 @@
 # ninja log v5
 37	1810	8196726651908913	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	e0c60de767b95bc2
 49	1825	8196726651995024	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	27e3c6ce02a26a0
-14	1854	8196726652381477	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	419d2c7210474d96
-75	1870	8196726652504626	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	5a2c0c678b57a1a9
-25	1941	8196726653225772	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	8f5974c90272454c
 88	2147	8196726655343241	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	83abbd301956f826
+14	1854	8196726652381477	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	419d2c7210474d96
+25	1941	8196726653225772	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	8f5974c90272454c
+75	1870	8196726652504626	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	5a2c0c678b57a1a9
 62	2203	8196726655514070	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	7d3aa8143020f40f
 1	2324	8196726656998089	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	2e0dd9791b89aad5
 2324	2509	8196726658931043	C:/Users/awska/Project Crimson/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/6p1r2t3k/obj/arm64-v8a/libgame.so	616277f0f06fb23d
+52	1714	8197731001456090	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	e0c60de767b95bc2
+36	1722	8197731001547137	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	27e3c6ce02a26a0
+27	1746	8197731001763290	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	419d2c7210474d96
+82	1749	8197731001788917	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	5a2c0c678b57a1a9
+43	1811	8197731002431495	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	8f5974c90272454c
+72	2029	8197731004605119	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	7d3aa8143020f40f
+62	2114	8197731005484023	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	83abbd301956f826
+17	2166	8197731005958173	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	2e0dd9791b89aad5
+2166	2349	8197731007819787	C:/Users/awska/Project Crimson/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/6p1r2t3k/obj/arm64-v8a/libgame.so	616277f0f06fb23d

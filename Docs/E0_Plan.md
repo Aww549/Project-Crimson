@@ -1,0 +1,217 @@
+# Phase 4E: Living World & In-House Visual Identity
+
+## Context
+
+D5 is complete and gameplay is frozen. The highway still shows cylinders, capsules and cubes on an empty road, and Sanctuary is four flat buttons on a dark background.
+
+We no longer plan to buy asset packs, so what 4E builds **is** the game's look. The bar is commercial-grade low-poly, not placeholder. Combat must not change: all 32 files in `D3_30stage` stay byte-identical at every checkpoint.
+
+**Decided by you**
+- **Zombies:** pale flesh, with the type color on torn clothing.
+- **Light:** dusk in every biome, roads at about L* 35 to 42.
+- **Gates:** meanings stay as D4 taught them, in colorblind-safe shades.
+- **Damage numbers:** all stay. This replaces rulebook point 10 for Heavies and bosses.
+
+---
+
+## Status and approved adjustments
+
+**Status:** plan approved, green light for E0 Steps 1 to 6 (section 5.6). Nothing in the project has been changed yet: Step 1 (backup) was only made in a temporary folder, so repeat it. Stop at the E0 gate with before and after review sheets and a Mobile build ready to test.
+
+**These four adjustments win over anything below that says otherwise:**
+
+1. **Walk phase and road travel (5.1).** Checked in code: `PlayerMovement` really moves the squad forward in world Z and `RoadManager` recycles 50 m tiles around it. Still drive the squad's walk from travelled distance through a global `_RoadScrollDist`, and settle into a braced stance when movement stops. Zombies use their own progress along the road.
+2. **Bloom headroom (5.1).** Cap lit *diffuse* below the 1.0 bloom threshold. The mesh's glow mask may go above 1.0 on purpose, for focal details: emitter pods, Vault inner light, Spitter glow, boss flashes.
+3. **No runtime material clones (5.2).** `HitFlash` and `PulseRing` only ever assign `sharedMaterial` or `sharedMaterials`, never `.material`, in every flash and resting-tint state.
+4. **Testing and later checkpoints.**
+   - E0 phone test: compare `0.8 render scale + 4x MSAA` with `1.0 render scale + 2x MSAA`, and pick the cleanest bevels at 60 fps.
+   - E4: the yellow Overdrive gate (`#F0E442`) gets a dark recessed backing behind its icon.
+   - E5: the real roster Specialists sit at the Campfire from Rank 1 onward, not only at Rank 4.
+
+**Standing rules:** you run every git command that changes something. No scene YAML by hand. `SAVE_VERSION` stays 1. A golden mismatch stops the work.
+
+---
+
+## 1. Audit
+
+### Rendering
+| Found | Meaning for 4E |
+| :--- | :--- |
+| URP Forward+, SRP Batcher on, HDR on, no lightmaps | Good base |
+| **The Editor renders with the PC pipeline** (full resolution, ambient occlusion, soft shadows, 4 cascades). Android uses `Mobile_RPAsset`: 0.8 scale, hard shadows, 1 cascade, no ambient occlusion | Every review shot so far flattered the game. 4E reviews run on the Mobile quality level |
+| Anti-aliasing is off in both, and at the camera | Thin bevels will shimmer. E0 tests two MSAA and render scale settings on your phone |
+| Bloom starts at 1.0, but the sun is 1.5 to 2.0 | Bright paint can bloom today. The new shader must cap lit surfaces below the threshold |
+| 65 materials, nearly all URP Lit or Unlit with one flat color | Vertex colors let most models share one material |
+| Flat ambient and fog per biome in `BiomeData`. **Six looks across three locations** | The value rules apply to all six |
+
+### `MaterialPropertyBlock` (2 uses)
+1. **`HitFlash.cs`**: zombies, bosses, gates, the rescue and the leader. It is also set *permanently* as a resting tint: damaged and locked gates, locked rescues, boss phases. Those renderers never return to the SRP Batcher.
+2. **`PulseRing.cs`**: gate, Vault and scream rings, every frame they show. Not an enemy, but easy to fix the same way.
+
+### Models
+- **Figures** are 1 m primitives, 12 to 832 triangles. The Heavy (`HeavyBrute`, 232) is the only modelled one.
+- **Bosses** are 2 to 9 primitives, with up to 10 material slots each.
+- **Barricades** (`GateMeshes`) have good shapes and three damage stages, but plain boxes with no bevels, no occlusion and hard normals everywhere.
+- **Run-through arches** are 3 stretched cubes plus chevrons. **The Vault is one scaled box** with an icon and a number.
+- **Shutter and padlock** animate in `Gate.MoveShutter`. They stay as they are.
+- **`ReadabilityArtGenerator`** already saves meshes and sprites without breaking references (`SaveMesh`, `SaveSprite`). Reused.
+- **Sanctuary hub** (`CampUI`) is UI only. The Main Menu backdrop has the closest thing to our style: vertex-colored figures, truck and camp, about 180 vertices per figure, unlit.
+- **`GateDebris`** throws plain cubes.
+
+### What the camera sees
+The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, shoulders and backs**. A 2 m figure is about 150 px tall next to the squad and 75 px at 40 m. So:
+- Silhouette features need at least 12 cm, and bevels 4 to 6 cm. Anything finer is invisible on the road.
+- Fine detail belongs to bosses, gates and Sanctuary.
+
+### Contrast today (measured on screen)
+| Actor | Road | Difference | Target |
+| :--- | :--- | :--- | :--- |
+| Shambler, L* 41 | Outskirts, 61 | 20 | 25 |
+| Shambler, L* 41 | Checkpoint Row, 45 | **4** | 25 |
+| Leader, L* 24 | Outskirts, 61 | 37 | Fails once roads are dusk, so he gets brighter |
+
+---
+
+## 2. Friction with Section 4
+
+| Rulebook | Today | Plan |
+| :--- | :--- | :--- |
+| Road L* 35 to 55, saturation up to 30% | Outskirts 61, white lane dashes 91 | Dusk roads, worn dashes at about 60 |
+| No pure flat color blocks | Red, orange, pink, magenta, lime and white bodies | Pale flesh plus cloth. Squad in muted gear with class accents |
+| All power gates blue, green means healing | Green Riflemen, blue damage | Riflemen `#009E73`, damage `#0072B2`, Shield `#56B4E9`, Overdrive `#F0E442`, Reset `#CC79A7` toward purple, Vault `#E69F00`, danger `#D55E00` |
+| Danger is vermillion with chevrons and a closing border | Pure red fill | Restyled. Infection stays magenta, with a vermillion edge on anything that hurts |
+| Telegraphs never shorten | Warnings start at 1.5 to 1.8 s, then shrink 12% per boss cycle, never under 0.7 s | **Unchanged**: it is gameplay, and still above the 680 ms floor. The final flash fits inside the existing time |
+| Hit-stop by freezing time | `HitPunch` freezes only the visual | Stay visual-only, on real time, longest request wins. A global freeze would delay the player's input |
+| Camera shake as trauma squared | Directional kick that already fades quadratically | Same strength curve, but keep the direction: a slam should push toward its lane |
+| Reduced Flashes setting | Missing | Added in E0 |
+| Numbers for special hits only | On every Heavy and boss hit | Kept, your decision |
+| Regular-width fonts | Bebas Neue is condensed | Kept, it is the brand. Gameplay relies on icons |
+| Environment never near black | Menu backdrop and hub sit at L* 8 to 16 | The budget covers the road and its edges. Sky, horizon and menu may go darker |
+
+---
+
+## 3. Rules for every checkpoint
+
+- **Combat cannot notice:** prefab roots, colliders, component order, tags and spawn calls stay as they are. New art only replaces what is under `Visual`. Where a collider appears decides physics order, and with it the swarm results.
+- **Randomness** in art uses seeded `System.Random`. Cosmetic runtime code is off under `SWARM_SIM`.
+- **Memory:** 0 B per frame. Everything is built at scene start or pooled.
+- **One figure = one mesh, one material, one draw call.**
+- **Triangle budgets, to confirm on your phone in E0:**
+
+| Item | Triangles |
+| :--- | :--- |
+| Rifleman, Shambler, Runner | 600 to 800 |
+| Leader, Specialists, Heavy, Spitter | 1,000 to 1,500 |
+| Gates | up to 3,000 |
+| Bosses | 3,000 to 6,000 |
+| Roadside in view | up to 25,000 in 12 draw calls |
+
+- **Self-review loop, per model:** three quarter close-up, back view, real 9:16 gameplay shot, grayscale, plain black silhouette, three color vision simulations, and the measured L* difference. I list what still looks like stacked boxes, fix it, and repeat. You get the before and after sheets.
+- **Contrast is measured** on the upper 60% of a figure, because boots are dark on purpose.
+- **Gate at each step:** golden check, 0 B, zero Console errors, no scene YAML by hand, then I stop for your playtest and commit.
+
+---
+
+## 4. Roadmap
+
+| Step | Work | You check |
+| :--- | :--- | :--- |
+| **E0 Shader and craft contract** | Section 5: shader, mesh kit, review tools, and one Shambler, one Rifleman and one barrier on a dusk Outskirts road | Is this the game's look? Is the phone smooth? |
+| **E1 Biomes and roadside** | Cracked asphalt, shoulders, worn dashes, six dusk palettes. A recycled ring of roadside chunks: **Outskirts** (barriers, wrecks, broken homes), **Industrial** (containers, tanks, pipes), **Quarantine** (tents and floodlights, hospital wards, burned ground). One district first, then the rest | Mood, speed, clutter |
+| **E2 Characters and zombies** | Leader, Rifleman, 3 Specialists by 3 Tiers in male and female variants, the stranded survivor, 4 zombies. Walk and lunge motion | Name every class, Tier and zombie from its silhouette |
+| **E3 Bosses and convoy** | Six bosses with towering, uneven shapes and readable states. New lane warnings. 2 to 3 second supply truck intro that never delays input or the clock | Every attack readable with sound off |
+| **E4 Gates and Vault** | See below | Best-feeling Vault yet, shutter feel unchanged |
+| **E5 Sanctuary and cohesion** | See below | Does each Rank feel earned? |
+
+**E2 details**
+- **Squad shapes:** Sniper tall and hooded with a long barrel, Engineer boxy with backpack and mast, Grenadier broad with a drum launcher. Tier 1 bare, Tier 2 vest and pack, Tier 3 full armor with a gold accent.
+- **Variants** come from the name (`survivorName`), as you decided earlier. No save change.
+- **Zombie shapes:** Shambler upright and lopsided, Runner low and leaning forward, Heavy wide with a bone shoulder plate, Spitter thin with a swollen throat.
+
+**E4 details**
+- **Arches (Shield, Overdrive, Reset):** concrete plinths, braced steel uprights, cable runs and glowing emitter pods, with a different top shape for each. Shutter, padlock and chevrons stay.
+- **Vault:** an armored supply container that opens with the payout already tracked in `Gate.FillVault`:
+  1. First hits: sparks, rattling lock bars, dents.
+  2. About 25%, 50% and 75%: a bolt pops and a bar falls, the doors pry further open, and light spills from the gap.
+  3. Emptied: the doors swing wide and Scrap parts burst out.
+  - The gate still leaves the pool at the same moment, so a separate prebuilt wreck owned by `CombatFx` plays the ending.
+- **Riflemen and damage barricades:** bevels, occlusion and new shades on the shapes you approved. Debris becomes planks, panels and bolts instead of cubes.
+
+**E5 details, in three gates**
+- **E5a Blockout:** composition, camera and tap areas for Rank 1 and Rank 4 only, so you can redirect it cheaply.
+- **E5b Build:** all four Ranks. Each building has four states:
+
+| Building | Rank 1 Ruins | Rank 4 Stronghold |
+| :--- | :--- | :--- |
+| Armory | Tarp over crates | Armored workshop, weapon racks, floodlight |
+| Hospital | Torn tent, one lamp | Clean field hospital, lit cross |
+| Workshop | Broken garage | Running shop with crane and sparks |
+| Campfire | Barrel fire in rubble, roster Specialists around it | Warm square with banners, roster Specialists around it |
+
+- **E5c Screens and cohesion:** tappable buildings replace the four buttons, with name plates and touch areas kept low on the screen. Building screens are restyled. Then a last pass over the whole game, including the Main Menu.
+- **Alerts:** pulsing vermillion only for FINAL CHANCE, amber glow on one building at a time, white dots for information.
+
+---
+
+## 5. E0 in detail
+
+**Goal:** prove the whole look and every technical rule on a tiny slice, inside the real Stage 1.
+
+### 5.1 Shader: `Assets/Shaders/Stylized.shader`
+- Hand-written URP shader for every opaque model. SRP Batcher compatible, with very few variants.
+- Half-Lambert light, cool shadows, biome fog, and lit diffuse capped below the bloom threshold. The glow mask may exceed it.
+- **Data in the mesh:** color, ambient occlusion, height from 0 to 1, glow mask and limb weights.
+- **Bottom-to-top gradient** from the stored height, adjustable on the material without rebuilding meshes.
+- **Upward rim light:** `saturate(dot(N, up)) * pow(1 - NdotV, 4)`. Its color is set once per biome.
+- **Walk motion in the vertex stage**, driven by `_RoadScrollDist` for the squad and by each zombie's own road progress, so feet do not slide. The squad braces when it stops, and a standing zombie stands still. No Animators.
+
+### 5.2 Hit flash without property blocks
+- `HitFlash` swaps shared materials: `Mat_HitFlash_White` (2 to 4 frames), a lunge cue, hurt, immune and locked. Same shader, so walking continues through a flash.
+- **Every existing use moves over:** resting tints become authored materials. A gate's effect color becomes a field on `Gate` instead of being read from its material. The slow whitening of damaged barricades goes, because their three damage stages already show it.
+- `PulseRing` gets one prebuilt material per ring, six in all.
+- **Reduced Flashes** joins the Settings page: softer color and a minimum gap between flashes.
+
+### 5.3 Mesh kit: `Assets/Editor/Art/MeshKit.cs`
+- Beveled boxes, tapered limbs, lathed and extruded shapes, plates with bolts, and cloth edges, with hard or smooth normals per part.
+- Bakes ambient occlusion and height with a fixed pattern, so the same code always gives the same mesh.
+- Saves through `ReadabilityArtGenerator.SaveMesh`. `GateMeshes` moves onto it in E4.
+
+### 5.4 Review tools: `Assets/Editor/Art/ArtReview.cs`
+- One menu command makes the full review sheet from Section 3 on the Mobile quality level, with the L* table for each biome.
+- Files go outside `Assets`. The Editor returns to its own quality level afterwards.
+
+### 5.5 The slice
+- **Shambler:** pale head and arms, one shoulder dropped, torn rust-red shirt, one bare foot.
+- **Rifleman:** helmet, vest, backpack, rifle held forward. Most often seen from behind and above.
+- **Concrete jersey barrier:** tapered profile, chipped edge, one stripe of worn paint, placed along both shoulders by a small recycled ring (`RoadsideManager`, which E1 extends).
+- **Outskirts at golden dusk:** road, dashes, fog and light in `Biome_Outskirts`.
+- Everything else stays greybox until its own checkpoint. It will look mixed for a while.
+
+### 5.6 Order
+1. Back up the save and the files I will touch.
+2. Docs: `CLAUDE.md` (in-house art is final, no packs, no Phase 5 swap), GDD section 2 and philosophy line, roadmap (new E0 to E5, D5 done, Phase 5 art lines), and the decisions above.
+3. Shader and `HitFlash`, still on the old shapes. **Golden check.**
+4. Mesh kit and review tools.
+5. Barrier and dusk road, then Rifleman, then Shambler. Each goes through the review loop until it passes.
+6. Full verification, then stop at the E0 gate.
+
+### 5.7 Files
+- **New:** the shader, `MeshKit`, `ArtReview`, one generator per model group, `RoadsideManager.cs`, materials and generated meshes.
+- **Changed:** `HitFlash.cs`, `PulseRing.cs`, `Gate.cs`, `HelplessSurvivorPickup.cs`, `BossController.cs`, `PlayerManager.cs`, `ZombieLogic.cs`, `BiomeData.cs`, `BiomeApplier.cs`, `GameSettings.cs`, `SettingsPanel.cs`.
+- **Prefabs, through the Editor:** `Zombie`, `Survivor_Prefab_New`, `Road`, and the flash materials on every prefab that has `HitFlash`.
+- **Scene, through the Editor:** `RoadsideManager` on `GameManager` in `SampleScene`.
+
+### 5.8 Verification
+- **Golden check** twice: after step 3 and on the final code. All 32 files match, all workers `ok`. Any mismatch stops the work.
+- **Contrast:** Shambler and Rifleman at least 25 L* from the Outskirts road, plus test shots on the other five looks.
+- **Batching:** no property block left in `Assets/Scripts`. Frame Debugger shows zombies in one SRP batch, also during flashes.
+- **Flash cases:** hit, lunge, hurt, revive glow, locked gate and rescue, boss phases, and a zombie that returns to the pool mid-flash.
+- **Performance:** 0 B per frame with 20 Riflemen and a full wave, zero Console errors.
+- **On your phone:** a development build, comparing 0.8 render scale with 4x MSAA against 1.0 render scale with 2x MSAA. This fixes the budgets for E1 to E5.
+
+---
+
+## Out of scope
+- Every gameplay, economy, ad, Daily Run, Doctrine, Threat Board and telemetry idea in the research doc.
+- The D5 copy and the starter Grenadier stay as built.
+- Audio stays as is.
