@@ -91,7 +91,6 @@ public static class QuarantineArt
         {
             case 16:
                 Lanes(kit, ASPHALT * 0.92f, 0.97f, 1.05f, 24, 0.17f);
-                for (int i = 0; i < 12; i++) Crack(kit, ASPHALT * 0.55f);
                 for (int i = 0; i < 2; i++) for (int part = 0; part < 14; part++) if (kit.Range(0f, 1f) > 0.3f) kit.Paint(kit.Vary(CREAM * 0.85f, 0.1f)).Panel(new Vector3(-4.55f + part * 0.7f, 0.006f, -2.5f + i * 5f), Vector3.up, 0.6f, 0.07f);
                 break;
             case 17: // Whatever they spat here, it ate into the surface.
@@ -108,7 +107,6 @@ public static class QuarantineArt
                 Lanes(kit, new Color(0.29f, 0.3f, 0.325f), 0.95f, 1.04f, 24, 0.12f);
                 for (int i = 0; i < 14; i++) Drag(kit, new Color(0.235f, 0.24f, 0.26f));
                 for (int i = 0; i < 30; i++) Flat(kit, kit.Range(-4.8f, 4.8f), kit.Range(-4.8f, 4.8f), kit.Range(0.08f, 0.17f), kit.Vary(PAPER * 0.72f, 0.15f));
-                for (int i = 0; i < 8; i++) Crack(kit, ASPHALT * 0.55f);
                 break;
             case 20:
                 Slabs(kit, new Color(0.31f, 0.33f, 0.335f), 0.6f, 0.1f);
@@ -125,7 +123,6 @@ public static class QuarantineArt
                 break;
             case 23:
                 Slabs(kit, new Color(0.35f, 0.365f, 0.39f), 0.6f, 0.13f);
-                for (int i = 0; i < 9; i++) Crack(kit, CONCRETE * 0.5f);
                 break;
             case 24:
                 Lanes(kit, new Color(0.3f, 0.32f, 0.35f), 0.97f, 1.04f, 24, 0.1f);
@@ -139,11 +136,9 @@ public static class QuarantineArt
             case 26: // The road is slowly giving up.
                 Lanes(kit, new Color(0.31f, 0.31f, 0.29f), 0.98f, 1.03f, 24, 0.12f);
                 Stains(kit, 10, 0.2f, 0.6f, new Color(0.27f, 0.3f, 0.2f));
-                for (int i = 0; i < 14; i++) Crack(kit, i % 3 == 0 ? ASPHALT * 0.5f : new Color(0.25f, 0.3f, 0.17f));
                 break;
             case 27:
                 Slabs(kit, new Color(0.35f, 0.355f, 0.38f), 0.7f, 0.16f);
-                for (int i = 0; i < 7; i++) Crack(kit, PALE * 0.5f);
                 break;
             case 28:
                 Slabs(kit, new Color(0.315f, 0.325f, 0.34f), 0.66f, 0.22f);
@@ -154,7 +149,6 @@ public static class QuarantineArt
                 break;
             default:
                 Slabs(kit, new Color(0.345f, 0.345f, 0.35f), 0.74f, 0.08f);
-                for (int i = 0; i < 20; i++) Crack(kit, new Color(0.2f, 0.2f, 0.21f));
                 Stains(kit, 9, 0.3f, 0.8f, new Color(0.395f, 0.395f, 0.39f)); // Ash.
                 break;
         }

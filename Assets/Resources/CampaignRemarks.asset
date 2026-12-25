@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b3541727a2f9af4aab1609ebc5e780d, type: 3}
+  m_Name: CampaignRemarks
+  m_EditorClassIdentifier: Assembly-CSharp::CampaignRemarks
+  remarks:
+  - stage: 2
+    text: Still alive.
+    at: {x: 815.44, y: 760.46}
+    note: {fileID: 21300000, guid: 0ba06ee54ac181643ab1c1198f468a0e, type: 3}
+  - stage: 5
+    text: Finally!
+    at: {x: 904.08, y: 971.08}
+    note: {fileID: 21300000, guid: 1b887c47986eef847ae8d63254f1cd23, type: 3}
+  - stage: 7
+    text: 'Fuel smells
+
+      like hope.'
+    at: {x: 844.82, y: 1729.92}
+    note: {fileID: 21300000, guid: a60effc438f73e7478f1a1e1c37d4687, type: 3}
+  - stage: 10
+    text: That was close.
+    at: {x: 287.3, y: 2058.46}
+    note: {fileID: 21300000, guid: c88a59bf431972c418d31725f0a09112, type: 3}
+  - stage: 12
+    text: 'Who turns off
+
+      the lights?'
+    at: {x: 818.88, y: 2673.16}
+    note: {fileID: 21300000, guid: 4c3e526d1249a154cb3cc0ff6fc73ba2, type: 3}
+  - stage: 15
+    text: Never again.
+    at: {x: 243.44, y: 3032.46}
+    note: {fileID: 21300000, guid: a251e06ebc0a57c4ea1679eb745554cc, type: 3}
+  - stage: 18
+    text: 'Empty tents.
+
+      All of them.'
+    at: {x: 837.44, y: 3561.92}
+    note: {fileID: 21300000, guid: 9f4e845700382964c9e1f75936ba2506, type: 3}
+  - stage: 20
+    text: We did that?!
+    at: {x: 258.06, y: 3922.46}
+    note: {fileID: 21300000, guid: 072481b1a5be0204eba5479dfc756f3c, type: 3}
+  - stage: 22
+    text: 'Don''t look
+
+      inside.'
+    at: {x: 852.2, y: 4469.92}
+    note: {fileID: 21300000, guid: 3bb1c1f0335729d4b8999174b7012e91, type: 3}
+  - stage: 25
+    text: Sleep. Please.
+    at: {x: 272.68, y: 5022.46}
+    note: {fileID: 21300000, guid: bccf905a6fffc7c44aa79be0a5a70c35, type: 3}
+  - stage: 28
+    text: Almost there.
+    at: {x: 258.06, y: 5738.46}
+    note: {fileID: 21300000, guid: 1a55dffbe8d4fa1408d57bbd4bc83154, type: 3}
+  - stage: 30
+    text: We made it.
+    at: {x: 228.82, y: 5898.46}
+    note: {fileID: 21300000, guid: 093df6683b8e1734c91111f7e50e3b08, type: 3}

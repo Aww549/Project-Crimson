@@ -99,11 +99,9 @@ public static class IndustrialArt
         switch (stage)
         {
             case 6:
-                for (int i = 0; i < 9; i++) Crack(kit, SLAB * 0.5f);
                 break;
             case 7: // The old siding, filled in with asphalt. Only the tops of its rails still show.
                 foreach (float x in new[] { -4.75f, -4.05f, 4.05f, 4.75f }) kit.Paint(STEEL * 0.95f).Panel(new Vector3(x, 0.006f, 0f), Vector3.up, 0.09f, 10f);
-                for (int i = 0; i < 12; i++) Crack(kit, ASPHALT * 0.55f);
                 break;
             case 8:
                 Stains(kit, 14, 0.35f, 0.9f, SLAB * 0.68f);
@@ -111,18 +109,14 @@ public static class IndustrialArt
                 break;
             case 9:
                 Stains(kit, 12, 0.3f, 0.9f, new Color(0.365f, 0.345f, 0.325f)); // Dust in the dips.
-                for (int i = 0; i < 10; i++) Crack(kit, ASPHALT * 0.6f);
                 break;
             case 10:
                 Stains(kit, 16, 0.5f, 1.3f, new Color(0.215f, 0.225f, 0.25f));
-                for (int i = 0; i < 8; i++) Crack(kit, SOOT);
                 break;
             case 11: // Someone braked hard, more than once.
                 for (int i = 0; i < 4; i++) Skid(kit, kit.Range(-3.6f, 3.6f), kit.Range(-4.6f, 2.2f));
-                for (int i = 0; i < 6; i++) Crack(kit, ASPHALT * 0.55f);
                 break;
             case 12:
-                for (int i = 0; i < 16; i++) Crack(kit, ASPHALT * 0.55f);
                 Stains(kit, 8, 0.3f, 0.7f, ASPHALT * 0.82f);
                 break;
             case 13:

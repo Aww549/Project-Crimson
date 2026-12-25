@@ -306,7 +306,17 @@ public static class MenuArt
             Object.DestroyImmediate(root.transform.Find("Mile").gameObject);
             var article = the.GetComponentInChildren<TextMeshProUGUI>();
             article.alignment = TextAlignmentOptions.Left;
-            article.margin = new Vector4(12f, 0f, 0f, 0f);
+            article.fontSharedMaterial = worn; // The same paint, and the same weather.
+            article.horizontalMapping = TextureMappingOptions.Line;
+            article.verticalMapping = TextureMappingOptions.Line;
+            article.margin = Vector4.zero;
+            // From where the L really begins, not from where its box does.
+            float Begins(TextMeshProUGUI label)
+            {
+                label.ForceMeshUpdate(true, true);
+                return whole.InverseTransformPoint(label.transform.TransformPoint(label.textInfo.characterInfo[0].bottomLeft)).x;
+            }
+            article.margin = new Vector4(Begins(words) - Begins(article), 0f, 0f, 0f);
 
             var motto = tagline.GetComponentInChildren<TextMeshProUGUI>();
             motto.color = new Color(1f, 0.87f, 0.7f, 1f);

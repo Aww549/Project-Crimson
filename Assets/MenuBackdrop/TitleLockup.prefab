@@ -413,7 +413,7 @@ MonoBehaviour:
   m_text: THE
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 09f87ba687420b44c848224a773875ba, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 87de6cffc41edb643b7df7d600202457, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 8b8b17a802e145c4ba77844cc5803597, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -468,15 +468,15 @@ MonoBehaviour:
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
-  m_horizontalMapping: 0
-  m_verticalMapping: 0
+  m_horizontalMapping: 1
+  m_verticalMapping: 1
   m_uvLineOffset: 0
   m_geometrySortingOrder: 0
   m_IsTextObjectScaleStatic: 0
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 12, y: 0, z: 0, w: 0}
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0

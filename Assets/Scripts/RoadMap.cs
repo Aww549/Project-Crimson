@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -32,11 +33,13 @@ public class RoadMap : MonoBehaviour
     private ScrollRect scroll;
     private RectTransform area, screen, sheet, veil, mark, vehicle;
     private Image[] pictures;
-    private Image glow, piece;
+    private Image glow, piece, loop, way;
+    private Image[] notes;
     private Button endless;
     private MapLine line;
     private Place[] places;
-    private int next = 1, chosen = 1;
+    private int next = 1, chosen = 1, first = 1, last = MapRoute.STAGES;
+    private bool isPart;
     private Vector2 shapedFor;
     private float along, driven = -1f; // Not driving while it is below 0.
     private float from;
@@ -51,12 +54,25 @@ public class RoadMap : MonoBehaviour
         return map;
     }
 
+    /// <summary>Only the part around one stage, to look at and not to touch. MapStrip moves it.</summary>
+    public static RoadMap CreatePart(MenuFactory factory, RectTransform window, int stage)
+    {
+        RectTransform area = MenuFactory.FullScreen(window, "Map");
+        var map = area.gameObject.AddComponent<RoadMap>();
+        map.area = area;
+        map.isPart = true;
+        map.first = Mathf.Max(1, stage - 3);
+        map.last = Mathf.Min(MapRoute.STAGES, stage + 3);
+        map.Build(factory, null, null);
+        return map;
+    }
+
     // Building
     #region
     private void Build(MenuFactory factory, Action<int> onStage, Action onEndless)
     {
         gameObject.AddComponent<RectMask2D>();
-        MenuFactory.Plate(area, null, PAPER * 0.55f).raycastTarget = true; // Drags may start anywhere.
+        MenuFactory.Plate(area, null, PAPER * 0.55f).raycastTarget = !isPart; // Drags may start anywhere.
         sheet = MenuFactory.FullScreen(area, "Sheet");
         sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(0.5f, 0f);
         sheet.sizeDelta = new Vector2(MapRoute.WIDTH, MapRoute.HEIGHT);
@@ -79,25 +95,39 @@ public class RoadMap : MonoBehaviour
         veil.anchorMax = new Vector2(1f, 0f);
         MenuFactory.Plate(veil, FOLDER + "Veil", new Color(PAPER.r, PAPER.g, PAPER.b, FAINT));
 
-        RectTransform mode = At(sheet, "Endless", EndlessAt, new Vector2(300f, 170f));
-        MenuFactory.Plate(mode, null, Color.clear).raycastTarget = true;
-        endless = Tappable(mode, () => onEndless());
+        // The way there is only drawn once it is open.
+        (Vector2 at, Vector2 size) = EndlessWay;
+        way = MenuFactory.Plate(At(sheet, "Endless Way", at, size), null, Color.white);
+        loop = MenuFactory.Plate(At(sheet, "Endless", EndlessAt, ENDLESS_SIZE), null, Color.white);
+        loop.raycastTarget = !isPart;
+        if (!isPart) endless = Tappable(loop.rectTransform, () => onEndless());
+
+        // What the squad wrote beside the road.
+        CampaignRemarks.Remark[] remarks = CampaignRemarks.Loaded != null ? CampaignRemarks.Loaded.remarks : new CampaignRemarks.Remark[0];
+        notes = new Image[remarks.Length];
+        for (int i = 0; i < notes.Length; i++)
+        {
+            if (remarks[i].note != null) notes[i] = MenuFactory.Plate(At(sheet, "Remark " + remarks[i].stage, remarks[i].at, remarks[i].note.rect.size / NOTE_PIXELS), null, Color.white);
+        }
 
         glow = MenuFactory.Plate(At(sheet, "Glow", Vector2.zero, Vector2.one * 260f), "UI/ButtonGlowRound", new Color(1f, 0.55f, 0.12f, 0f));
         mark = At(sheet, "Chosen", Vector2.zero, Vector2.one * STOP * 1.5f);
         MenuFactory.Plate(mark, FOLDER + "Mark", INK);
 
         places = new Place[MapRoute.STAGES + 1];
-        for (int i = 1; i < places.Length; i++)
+        for (int i = first; i <= last; i++)
         {
             int number = i;
             bool isBoss = CampaignRules.IsBossStage(number);
             // The number stands over the cross, so a cleared stage can still be found.
             RectTransform stop = At(sheet, "Stage " + number, MapRoute.Stop(number), Vector2.one * (isBoss ? BOSS : STOP));
             Image ring = MenuFactory.Plate(stop, FOLDER + (isBoss ? "Boss" : "Stop"), Color.white);
-            ring.raycastTarget = true;
-            ring.raycastPadding = -TOUCH * Vector4.one;
-            Tappable(stop, () => onStage(number));
+            if (!isPart)
+            {
+                ring.raycastTarget = true;
+                ring.raycastPadding = -TOUCH * Vector4.one;
+                Tappable(stop, () => onStage(number));
+            }
             Image cross = MenuFactory.Plate(MenuFactory.FullScreen(stop, "Cross"), FOLDER + "Cross", new Color(1f, 1f, 1f, 0.8f));
             TextMeshProUGUI label = factory.Label(stop, "Number", Vector2.zero, new Vector2(80f, 60f), isBoss ? 60f : 50f);
             label.font = factory.TitleFont;
@@ -107,6 +137,7 @@ public class RoadMap : MonoBehaviour
 
         vehicle = At(sheet, "Vehicle", Vector2.zero, Vector2.one * 176f);
         piece = MenuFactory.Plate(vehicle, null, Color.white);
+        if (isPart) return;
 
         scroll = gameObject.AddComponent<ScrollRect>();
         scroll.viewport = area;
@@ -124,6 +155,20 @@ public class RoadMap : MonoBehaviour
         {
             Vector2 road = MapRoute.Point(CampaignRules.ENDLESS_STAGE + 0.5f);
             return new Vector2(road.x < MapRoute.WIDTH * 0.5f ? 850f : 230f, road.y);
+        }
+    }
+
+    /// <summary>The size of the loop with its name, and how many pixels a unit has on everything written by hand.</summary>
+    public static readonly Vector2 ENDLESS_SIZE = new Vector2(300f, 200f);
+    public const float NOTE_PIXELS = 1.25f;
+
+    /// <summary>The middle and the size of the drawing that leads from the road to the loop.</summary>
+    public static (Vector2 at, Vector2 size) EndlessWay
+    {
+        get
+        {
+            Vector2 road = MapRoute.Point(CampaignRules.ENDLESS_STAGE + 0.5f), loop = EndlessAt;
+            return (new Vector2((road.x + loop.x) * 0.5f, loop.y + 40f), new Vector2(Mathf.Abs(road.x - loop.x), 240f));
         }
     }
 
@@ -156,36 +201,8 @@ public class RoadMap : MonoBehaviour
     public void Show(GameData data, int stage, bool isOpening)
     {
         // Only once somebody looks at it, so the menu itself starts as fast as before.
-        for (int i = 0; i < pictures.Length; i++) if (pictures[i].sprite == null) pictures[i].sprite = Resources.Load<Sprite>($"{FOLDER}Sheet_{i + 1}");
-
-        next = Mathf.Clamp(data.currentStage, 1, MapRoute.STAGES);
-        chosen = stage;
-        for (int i = 1; i < places.Length; i++)
-        {
-            bool isCleared = CampaignRules.IsCleared(data, i), isUnlocked = CampaignRules.IsUnlocked(data, i), isNext = i == data.currentStage;
-            Color fill = isNext ? NEXT : isCleared ? CLEARED : OPEN;
-            fill.a = isUnlocked ? 1f : FAINT + 0.15f;
-            places[i].ring.color = fill;
-            places[i].cross.gameObject.SetActive(isCleared);
-            places[i].number.color = new Color(INK.r, INK.g, INK.b, isCleared ? 0.92f : isUnlocked ? 1f : FAINT);
-        }
-        veil.gameObject.SetActive(data.currentStage < MapRoute.STAGES);
-        float start = MapRoute.Stop(next).y + 110f;
-        veil.offsetMin = new Vector2(0f, start);
-        veil.offsetMax = new Vector2(0f, MapRoute.HEIGHT);
-        endless.interactable = CampaignRules.IsEndlessUnlocked(data);
-
-        bool isBoss = CampaignRules.IsBossStage(chosen);
-        mark.anchoredPosition = MapRoute.Stop(chosen);
-        mark.sizeDelta = Vector2.one * (isBoss ? BOSS : STOP) * 1.42f;
-        glow.gameObject.SetActive(data.currentStage <= MapRoute.STAGES);
-        glow.rectTransform.anchoredPosition = MapRoute.Stop(next);
-
-        string name = null;
-#if !SWARM_SIM
-        name = Convoy.NameOf(next);
-#endif
-        piece.sprite = Resources.Load<Sprite>(FOLDER + (name != null ? "Vehicle_" + name : "Pin"));
+        Load(0f, MapRoute.HEIGHT);
+        Draw(data, stage);
         if (!isOpening) return;
 
         int before = Mathf.Min(stoodAt ?? next, next);
@@ -198,6 +215,139 @@ public class RoadMap : MonoBehaviour
         Fit();
         LookAt(before < next ? before : chosen);
     }
+
+    /// <summary>Reads the part around a stage before it is needed, so nothing stutters when the results come up.</summary>
+    public static void Prepare(int stage)
+    {
+        float y = MapRoute.Stop(stage).y;
+        ahead.Clear();
+        for (int i = 0; i + 1 < MapRoute.CUTS.Length; i++)
+        {
+            if (MapRoute.CUTS[i] < y + 500f && MapRoute.CUTS[i + 1] > y - 300f) ahead.Add(Resources.LoadAsync<Sprite>($"{FOLDER}Sheet_{i + 1}"));
+        }
+    }
+
+    // Keeps them loaded until somebody shows them.
+    private static readonly List<ResourceRequest> ahead = new List<ResourceRequest>();
+
+    // The sheets that reach into this part of the map.
+    private void Load(float low, float high)
+    {
+        for (int i = 0; i < pictures.Length; i++)
+        {
+            bool isSeen = MapRoute.CUTS[i] < high && MapRoute.CUTS[i + 1] > low;
+            if (isSeen && pictures[i].sprite == null) pictures[i].sprite = Resources.Load<Sprite>($"{FOLDER}Sheet_{i + 1}");
+        }
+    }
+
+    private void Draw(GameData data, int stage)
+    {
+        if (loop.sprite == null)
+        {
+            loop.sprite = Resources.Load<Sprite>(FOLDER + "EndlessLoop");
+            way.sprite = Resources.Load<Sprite>(FOLDER + "EndlessWay");
+            for (int i = 0; i < notes.Length; i++) if (notes[i] != null) notes[i].sprite = CampaignRemarks.Loaded.remarks[i].note;
+        }
+        bool isEndlessOpen = CampaignRules.IsEndlessUnlocked(data);
+        way.gameObject.SetActive(isEndlessOpen);
+        loop.color = new Color(1f, 1f, 1f, isEndlessOpen ? 1f : 0.4f);
+        for (int i = 0; i < notes.Length; i++) if (notes[i] != null) notes[i].gameObject.SetActive(CampaignRules.IsCleared(data, CampaignRemarks.Loaded.remarks[i].stage));
+
+        next = Mathf.Clamp(data.currentStage, 1, MapRoute.STAGES);
+        chosen = stage;
+        for (int i = first; i <= last; i++)
+        {
+            bool isCleared = CampaignRules.IsCleared(data, i), isUnlocked = CampaignRules.IsUnlocked(data, i), isNext = i == data.currentStage;
+            Color fill = isNext ? NEXT : isCleared ? CLEARED : OPEN;
+            fill.a = isUnlocked ? 1f : FAINT + 0.15f;
+            places[i].ring.color = fill;
+            places[i].cross.gameObject.SetActive(isCleared);
+            places[i].number.color = new Color(INK.r, INK.g, INK.b, isCleared ? 0.92f : isUnlocked ? 1f : FAINT);
+        }
+        veil.gameObject.SetActive(data.currentStage < MapRoute.STAGES);
+        float start = MapRoute.Stop(next).y + 110f;
+        veil.offsetMin = new Vector2(0f, start);
+        veil.offsetMax = new Vector2(0f, MapRoute.HEIGHT);
+        if (endless != null) endless.interactable = isEndlessOpen;
+
+        bool isBoss = CampaignRules.IsBossStage(chosen);
+        mark.anchoredPosition = MapRoute.Stop(chosen);
+        mark.sizeDelta = Vector2.one * (isBoss ? BOSS : STOP) * 1.42f;
+        glow.gameObject.SetActive(data.currentStage <= MapRoute.STAGES);
+        glow.rectTransform.anchoredPosition = MapRoute.Stop(next);
+
+        string name = null;
+#if !SWARM_SIM
+        name = Convoy.NameOf(next);
+#endif
+        piece.sprite = Resources.Load<Sprite>(FOLDER + (name != null ? "Vehicle_" + name : "Pin"));
+    }
+
+    // A part of it
+    #region
+    /// <summary>As the save says. A stage that was only just cleared still looks as it did before.</summary>
+    public void ShowPart(GameData data, int stage, bool isNewClear, bool isDefeat)
+    {
+        Draw(data, stage);
+        stoodAt = next; // Already seen here, so the map itself does not show it again.
+        mark.gameObject.SetActive(isDefeat);
+        mark.GetComponent<Image>().color = PENCIL;
+        if (isDefeat || !isNewClear)
+        {
+            // A replay is told where it was played.
+            Drive(isDefeat && stage == next ? stage : next);
+            return;
+        }
+        Cross(stage, 0f);
+        Write(stage, 0f);
+        if (stage < MapRoute.STAGES) DriveOn(stage, 0f);
+        else Drive(stage);
+    }
+
+    /// <summary>Draws the cross over a stage, from 0 to 1.</summary>
+    public void Cross(int stage, float share)
+    {
+        Reveal(places[stage].cross, share);
+        if (share >= 1f) places[stage].ring.color = CLEARED;
+    }
+
+    /// <summary>Writes the remark beside a stage, from 0 to 1.</summary>
+    public void Write(int stage, float share)
+    {
+        for (int i = 0; i < notes.Length; i++) if (notes[i] != null && CampaignRemarks.Loaded.remarks[i].stage == stage) Reveal(notes[i], share);
+    }
+
+    /// <summary>Drives from a stage to the next one, from 0 to 1. That one lights up on arrival.</summary>
+    public void DriveOn(int stage, float share)
+    {
+        Drive(stage + Mathf.SmoothStep(0f, 1f, share));
+        bool isThere = share >= 1f;
+        places[stage + 1].ring.color = isThere ? NEXT : OPEN;
+        glow.gameObject.SetActive(isThere);
+        glow.rectTransform.anchoredPosition = MapRoute.Stop(stage + 1);
+    }
+
+    /// <summary>Moves this part of the sheet into the window, as large as it fits. No edge of the paper ever shows.</summary>
+    public void Frame(Rect part, float closest)
+    {
+        Vector2 window = area.rect.size;
+        float least = window.x / MapRoute.WIDTH, scale = Mathf.Clamp(Mathf.Min(window.x / part.width, window.y / part.height), least, Mathf.Max(least, closest));
+        sheet.localScale = Vector3.one * scale;
+        float aside = Mathf.Max(0f, (MapRoute.WIDTH * scale - window.x) * 0.5f), hidden = Mathf.Max(0f, MapRoute.HEIGHT * scale - window.y);
+        float low = Mathf.Clamp(part.center.y * scale - window.y * 0.5f, 0f, hidden);
+        sheet.anchoredPosition = new Vector2(Mathf.Clamp((MapRoute.WIDTH * 0.5f - part.center.x) * scale, -aside, aside), -low);
+        Load(low / scale, (low + window.y) / scale);
+    }
+
+    // As a pencil goes, from left to right.
+    private static void Reveal(Image drawing, float share)
+    {
+        drawing.gameObject.SetActive(share > 0f);
+        drawing.type = share < 1f ? Image.Type.Filled : Image.Type.Simple;
+        drawing.fillMethod = Image.FillMethod.Horizontal;
+        drawing.fillAmount = share;
+    }
+    #endregion
 
     private void Drive(float newAlong)
     {

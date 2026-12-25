@@ -7,7 +7,9 @@ using UnityEngine;
 public static class MapRoute
 {
     public const int STAGES = 30;
-    public const float WIDTH = 1080f, HEIGHT = 6240f;
+    /// <summary>Stops that are drawn beyond the last stage, where the road is out for now.</summary>
+    public const int BEYOND = 2;
+    public const float WIDTH = 1080f, HEIGHT = 6800f;
     /// <summary>The sheet is cut into three pictures here, always between two stops.</summary>
     public static readonly float[] CUTS = { 0f, 1200f, 3120f, HEIGHT };
 
@@ -22,14 +24,14 @@ public static class MapRoute
         return new Vector2(WIDTH * 0.5f + across, FIRST + (number - 1) * STEP + (number - 1) / PER_BOSS * AFTER_BOSS);
     }
 
-    /// <summary>A place on the road. 7.5 is halfway from stage 7 to stage 8.</summary>
+    /// <summary>A place on the road. 7.5 is halfway from stage 7 to stage 8. It goes on a little after the last stage.</summary>
     public static Vector2 Point(float along)
     {
-        along = Mathf.Clamp(along, 0f, STAGES);
-        int from = Mathf.Min((int)along, STAGES - 1);
+        along = Mathf.Clamp(along, 0f, STAGES + BEYOND + 1);
+        int from = Mathf.Min((int)along, STAGES + BEYOND);
         float t = along - from;
         // Catmull-Rom: through every stop, without a corner.
-        Vector2 a = Stop(from - 1), b = Stop(from), c = Stop(from + 1), d = Stop(Mathf.Min(from + 2, STAGES));
+        Vector2 a = Stop(from - 1), b = Stop(from), c = Stop(from + 1), d = Stop(from + 2);
         if (from == 0) a = b - (c - b) * 0.5f;
         return 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * (t * t) + (3f * b - a - 3f * c + d) * (t * t * t));
     }

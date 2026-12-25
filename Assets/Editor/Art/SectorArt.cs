@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>What every sector of the campaign shares: how its stages become meshes and looks, and the ground they stand on.</summary>
-public static class SectorArt
+public static partial class SectorArt
 {
     public const float LENGTH = 25f, HALF = LENGTH * 0.5f, ROAD = 5f, TILE = 50f;
     public const int PIECES = 8;
@@ -42,8 +42,10 @@ public static class SectorArt
             if (onlyStage != 0 && stage != onlyStage) continue;
             BiomeLook look = sector.light(stage);
             look.firstStage = stage;
-            look.groundMesh = Save(log, $"{sector.name}{stage}_Ground", sector.ground(stage));
-            look.dividerMesh = Save(log, $"{sector.name}{stage}_Divider", sector.divider(stage));
+            MeshKit ground = sector.ground(stage), lines = sector.divider(stage);
+            Damage(lines, stage, ground.Tone);
+            look.groundMesh = Save(log, $"{sector.name}{stage}_Ground", ground);
+            look.dividerMesh = Save(log, $"{sector.name}{stage}_Divider", lines);
             look.groundMaterial = look.dividerMaterial = Plain();
             look.roadsideMaterial = sector.roadside(stage);
             look.roadsideLength = LENGTH;
@@ -133,19 +135,6 @@ public static class SectorArt
             rim[i] = new Vector3(x + Mathf.Cos(angle) * reach, 0.005f, z + Mathf.Sin(angle) * reach / 5f);
         }
         kit.Paint(color).Patch(Vector3.up, rim);
-    }
-
-    public static void Crack(MeshKit kit, Color color)
-    {
-        float x = kit.Range(-4.4f, 4.4f), z = kit.Range(-4.7f, 4.2f);
-        kit.Paint(color);
-        for (int part = 0; part < 4; part++)
-        {
-            float nextX = x + kit.Range(-0.55f, 0.55f), nextZ = z + kit.Range(0.05f, 0.14f), wide = 0.05f * (1f - part * 0.2f);
-            kit.Patch(Vector3.up, new Vector3(x - wide, 0.008f, z), new Vector3(nextX - wide * 0.8f, 0.008f, nextZ), new Vector3(nextX + wide * 0.8f, 0.008f, nextZ), new Vector3(x + wide, 0.008f, z));
-            x = nextX;
-            z = nextZ;
-        }
     }
 
     /// <summary>Paint that has worn off in places, in meters. A double line, or dashes.</summary>

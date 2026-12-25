@@ -710,22 +710,84 @@ public static partial class CampArt
         Text(kit, "SANCTUARY", at + facing * 0.04f, facing, 0.62f, ink, missing);
     }
 
-    // By hand, with a wide brush, over the old letters. The paint runs.
+    // Four letters the crew built from what the road left them, bolted to the old board on two rails, with light behind them.
     private static void Home(MeshKit kit, float high)
     {
-        Vector3 facing = new Vector3(0f, 0.7f, -1f).normalized, across = Vector3.right, up = Vector3.Cross(across, -facing).normalized;
-        if (up.y < 0f) up = -up;
-        Vector3 middle = new Vector3(0f, high, -0.85f) + facing * 0.13f;
-        Vector2[][] strokes =
+        const float TALL = 0.84f, HALF = TALL * 0.5f, DEEP = 0.13f;
+        Quaternion lean = Quaternion.Euler(TIP, 0f, 0f);
+        // From here X runs along the board, Y up its slope, and -Z toward whoever reads it.
+        kit.At(new Vector3(GATE_X, 0f, WALL_Z) + new Vector3(0f, high, -0.85f) + lean * new Vector3(0f, 0f, -0.27f), new Vector3(TIP, 0f, 0f));
+        foreach (float rail in new[] { -0.24f, 0.24f }) kit.Paint(STEEL * 0.5f).Slab(0f, rail, 0.1f, 4.62f, 0.07f, 0.07f);
+        for (int side = -1; side <= 1; side += 2) foreach (float rail in new[] { -0.24f, 0.24f }) kit.Paint(STEEL * 0.6f).Slab(side * 2.15f, rail, 0.17f, 0.12f, 0.12f, 0.12f);
+
+        // A bar between two points of a letter, with the glow that shows around its edges.
+        void Bar(Vector2 from, Vector2 to, float wide, Color color, float deep = DEEP, float front = 0f)
         {
-            new[] { new Vector2(-2f, 0.56f), new Vector2(-2.06f, -0.52f) }, new[] { new Vector2(-1.32f, 0.6f), new Vector2(-1.3f, -0.56f) }, new[] { new Vector2(-2.08f, -0.02f), new Vector2(-1.24f, 0.07f) },
-            new[] { new Vector2(-0.62f, 0.55f), new Vector2(-0.93f, 0.2f), new Vector2(-0.9f, -0.28f), new Vector2(-0.58f, -0.53f), new Vector2(-0.24f, -0.28f), new Vector2(-0.22f, 0.24f), new Vector2(-0.56f, 0.57f) },
-            new[] { new Vector2(0.18f, -0.55f), new Vector2(0.24f, 0.56f), new Vector2(0.58f, -0.1f), new Vector2(0.94f, 0.6f), new Vector2(1f, -0.52f) },
-            new[] { new Vector2(2.06f, 0.54f), new Vector2(1.4f, 0.57f), new Vector2(1.38f, -0.53f), new Vector2(2.1f, -0.5f) }, new[] { new Vector2(1.36f, 0.03f), new Vector2(1.94f, 0.05f) }
-        };
-        Color white = CREAM * 1.7f;
-        foreach (Vector2[] stroke in strokes) Brush(kit, middle, across, up, facing, stroke, 0.2f, white);
-        foreach (Vector3 run in new[] { new Vector3(-2.05f, -0.5f, 0.26f), new Vector3(-0.55f, -0.5f, 0.34f), new Vector3(0.99f, -0.5f, 0.2f), new Vector3(1.5f, -0.5f, 0.3f) }) Brush(kit, middle, across, up, facing, new[] { new Vector2(run.x, run.y), new Vector2(run.x + 0.01f, run.y - run.z) }, 0.05f, white * 0.9f);
+            Vector2 way = to - from, middle = (from + to) * 0.5f;
+            float angle = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg;
+            kit.Paint(color).Slab(new Vector3(middle.x, middle.y, -front), new Vector3(way.magnitude, wide, deep), new Vector3(0f, 0f, angle));
+        }
+        void Glow(Vector2 from, Vector2 to, float wide)
+        {
+            Vector2 way = to - from, middle = (from + to) * 0.5f;
+            kit.Paint(HOT_GLASS, 0.85f).Slab(new Vector3(middle.x, middle.y, 0.13f), new Vector3(way.magnitude + 0.1f, wide + 0.12f, 0.02f), new Vector3(0f, 0f, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg));
+        }
+        void Bolt(float x, float y, float front = DEEP * 0.5f) => kit.Paint(STEEL * 0.35f).Slab(x, y, -front - 0.012f, 0.05f, 0.05f, 0.03f);
+
+        // H: planks from three different fences.
+        float left = -1.98f, right = -1.28f;
+        foreach (float x in new[] { left, right }) Glow(new Vector2(x, -HALF), new Vector2(x, HALF), 0.24f);
+        Glow(new Vector2(left, 0f), new Vector2(right, 0.02f), 0.2f);
+        Color wood = new Color(0.82f, 0.62f, 0.38f);
+        Bar(new Vector2(left - 0.06f, -HALF), new Vector2(left - 0.055f, HALF + 0.04f), 0.12f, wood);
+        Bar(new Vector2(left + 0.065f, -HALF - 0.03f), new Vector2(left + 0.06f, HALF - 0.03f), 0.115f, wood * 0.86f);
+        Bar(new Vector2(right - 0.06f, -HALF + 0.02f), new Vector2(right - 0.065f, HALF), 0.115f, wood * 0.92f);
+        Bar(new Vector2(right + 0.065f, -HALF - 0.02f), new Vector2(right + 0.06f, HALF + 0.03f), 0.12f, wood * 1.06f);
+        Bar(new Vector2(left - 0.1f, -0.03f), new Vector2(right + 0.1f, 0.03f), 0.18f, new Color(0.62f, 0.72f, 0.7f), 0.07f, 0.09f);
+        foreach (float x in new[] { left, right }) Bolt(x, x < -1.6f ? -0.02f : 0.02f, 0.125f);
+
+        // O: a pipe somebody bent, with the flange where it closes.
+        const int SIDES = 12;
+        const float ROUND = 0.36f;
+        var center = new Vector2(-0.52f, 0f);
+        for (int i = 0; i < SIDES; i++)
+        {
+            float a = (i + 0.5f) * Mathf.PI * 2f / SIDES, b = (i + 1.5f) * Mathf.PI * 2f / SIDES;
+            Vector2 from = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a) * 1.06f) * ROUND, to = center + new Vector2(Mathf.Cos(b), Mathf.Sin(b) * 1.06f) * ROUND;
+            Glow(from, to, 0.18f);
+            kit.Paint(i % 5 == 2 ? new Color(0.62f, 0.34f, 0.2f) : new Color(0.86f, 0.5f, 0.22f)).Bone(new Vector3(from.x, from.y, 0f), new Vector3(to.x, to.y, 0f), 0.092f, 0.092f, 6);
+        }
+        kit.Paint(STEEL * 1.2f).Slab(new Vector3(center.x + 0.02f, -ROUND * 1.06f, 0f), new Vector3(0.07f, 0.26f, 0.26f), Vector3.zero).Slab(new Vector3(center.x + 0.11f, -ROUND * 1.06f, 0f), new Vector3(0.05f, 0.26f, 0.26f), Vector3.zero);
+
+        // M: the doors and the hood of two cars, with a number plate nobody took off.
+        float first = 0.2f, last = 1.04f, tip = 0.62f;
+        Color white = new Color(0.86f, 0.84f, 0.76f), teal = new Color(0.38f, 0.62f, 0.62f);
+        foreach (float x in new[] { first, last }) Glow(new Vector2(x, -HALF), new Vector2(x, HALF), 0.17f);
+        Glow(new Vector2(first, HALF - 0.05f), new Vector2(tip, -0.1f), 0.17f);
+        Glow(new Vector2(last, HALF - 0.05f), new Vector2(tip, -0.1f), 0.17f);
+        Bar(new Vector2(first, -HALF), new Vector2(first, HALF), 0.18f, white, 0.06f);
+        Bar(new Vector2(last, -HALF - 0.02f), new Vector2(last - 0.01f, HALF + 0.01f), 0.18f, teal, 0.06f);
+        Bar(new Vector2(first - 0.02f, HALF - 0.04f), new Vector2(tip + 0.03f, -0.13f), 0.17f, teal * 1.05f, 0.05f, 0.05f);
+        Bar(new Vector2(last + 0.02f, HALF - 0.04f), new Vector2(tip - 0.03f, -0.13f), 0.17f, white * 0.92f, 0.05f, 0.08f);
+        kit.Paint(new Color(0.9f, 0.74f, 0.3f)).Slab(new Vector3(first, -0.24f, -0.045f), new Vector3(0.24f, 0.1f, 0.02f), new Vector3(0f, 0f, 6f)).Paint(DARK).Slab(new Vector3(first, -0.24f, -0.056f), new Vector3(0.17f, 0.03f, 0.01f), new Vector3(0f, 0f, 6f));
+        foreach (Vector2 bolt in new[] { new Vector2(first, HALF - 0.1f), new Vector2(last, HALF - 0.1f), new Vector2(tip, -0.08f), new Vector2(last, -HALF + 0.08f) }) Bolt(bolt.x, bolt.y, 0.1f);
+
+        // E: steel beams, cut and welded. The lowest one is still in warning paint.
+        float spine = 1.5f, reach = 2.06f;
+        Color steel = new Color(0.68f, 0.72f, 0.76f);
+        Glow(new Vector2(spine, -HALF), new Vector2(spine, HALF), 0.18f);
+        foreach (float y in new[] { -HALF + 0.08f, 0f, HALF - 0.08f }) Glow(new Vector2(spine, y), new Vector2(reach - (y == 0f ? 0.1f : 0f), y), 0.15f);
+        void Beam(Vector2 from, Vector2 to, Color color)
+        {
+            Bar(from, to, 0.17f, color, 0.05f, 0.05f);
+            Bar(from, to, 0.07f, color * 0.62f, 0.1f);
+            Bar(from, to, 0.17f, color * 0.85f, 0.04f, -0.05f);
+        }
+        Beam(new Vector2(spine, -HALF), new Vector2(spine, HALF), steel);
+        Beam(new Vector2(spine, HALF - 0.085f), new Vector2(reach, HALF - 0.075f), steel * 1.06f);
+        Beam(new Vector2(spine, 0f), new Vector2(reach - 0.1f, 0.01f), steel * 0.95f);
+        for (int i = 0; i < 4; i++) Beam(new Vector2(Mathf.Lerp(spine, reach, i / 4f), -HALF + 0.085f), new Vector2(Mathf.Lerp(spine, reach, (i + 1) / 4f), -HALF + 0.085f), i % 2 == 0 ? new Color(0.92f, 0.7f, 0.22f) : DARK * 3.4f);
+        kit.At(Vector3.zero);
     }
 
     // One pull of a brush through some points on a flat surface, uneven in width.
@@ -827,7 +889,7 @@ public static partial class CampArt
         kit.Paint(STEEL * 0.6f).Slab(0f, 4.7f, 0f, GATE * 2f + 1f, 0.5f, 0.7f);
         // Somebody no longer thinks of it as a shelter.
         Color board = isStrongest ? TEAL * 0.8f : new Color(0.33f, 0.4f, 0.42f);
-        Name(kit, 4.3f, board, isStrongest ? Color.Lerp(board, CREAM, 0.75f) : CREAM * 1.5f, isStrongest ? 0.22f : 0f);
+        Name(kit, 4.3f, board, isStrongest ? Color.Lerp(board, CREAM, 0.42f) : CREAM * 1.5f, isStrongest ? 0.3f : 0f);
         if (isStrongest) Home(kit, 4.3f);
         for (int side = isStrongest ? -1 : 1; side <= 1; side += 2)
         {

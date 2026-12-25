@@ -81,7 +81,6 @@ public static class OutskirtsArt
             for (int i = 0; i < 70; i++) Flat(kit, kit.Range(-4.8f, 4.8f), kit.Range(-4.9f, 4.9f), kit.Range(0.05f, 0.13f), kit.Vary(DIRT * (i % 3 == 0 ? 0.7f : 1.18f), 0.08f));
             return kit;
         }
-        for (int i = 0; i < (stage == 5 ? 9 : 15); i++) Crack(kit, road * 0.6f);
         if (stage == 4)
         {
             for (int i = 0; i < 16; i++) Flat(kit, kit.Range(-4.3f, 4.3f), kit.Range(-4.6f, 4.6f), kit.Range(0.3f, 0.75f), road * kit.Range(0.58f, 0.75f));

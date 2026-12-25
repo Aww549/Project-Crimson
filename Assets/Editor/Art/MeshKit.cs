@@ -61,6 +61,25 @@ public class MeshKit
 
     public int TriangleCount => faces.Count;
 
+    /// <summary>The color of everything built so far, on average. Large faces count more.</summary>
+    public Color Tone
+    {
+        get
+        {
+            Color sum = Color.clear;
+            float all = 0f;
+            foreach (Face face in faces)
+            {
+                float size = Vector3.Cross(face.b - face.a, face.c - face.a).magnitude;
+                sum += face.color * size;
+                all += size;
+            }
+            sum /= Mathf.Max(all, 1e-6f);
+            sum.a = 1f;
+            return sum;
+        }
+    }
+
     public MeshKit(int seed)
     {
         random = new System.Random(seed);
