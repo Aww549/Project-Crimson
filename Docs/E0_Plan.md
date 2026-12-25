@@ -84,7 +84,7 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
   - `Assets/Materials/`, each ending in `_Mat.mat`: `Green_Gate`, `Gold_Vault`, `Cyan_Shield_Gate`, `Orange_Overdrive_Gate`, `Violet_Reset_Gate`, `Cyan_RunThrough`, `Orange_RunThrough`, `Violet_RunThrough`, `Gate_DarkSteel`, `Gate_Steel`, `Gate_Sand`, `Gate_Timber`, `Yellow_Scrap`, `Orange_Blast`, `Sniper_Tracer`, `Engineer_Tracer`, `Overdrive_Tracer`, `Pale_Tracer`, `Olive_Grenadier`, `Road_Dash`. Also `GatePaint.png`.
   - `Assets/Prefabs/GreyboxMeshes/`: `Gate_Checkpoint0` to `2` and `Gate_Roadblock0` to `2`, each `_Paint` and `_Trim`, `Gate_Shutter`, `Chevrons`.
   - `Assets/Prefabs/GateIcons/Bolt.png`.
-  - Since step 4b: the 18 old portraits in `Assets/Resources/UI/Portraits/` (`Sniper1_F.png` and so on), `UI/Ring.png` and `UI/Disc.png`. They are in Resources, so they still go into every build: clean these up before the next APK.
+  - Since step 4b: the 18 old portraits in `Assets/Resources/UI/Portraits/` (`Sniper1_F.png` and so on), `UI/Ring.png` and `UI/Disc.png`. Since step 5a, `Camp1_CampfireSign.asset` to `Camp4_CampfireSign.asset` `TitleRoad.png` and `TitleHorizon.png`, which are not in a build. They are in Resources, so they still go into every build: clean these up before the next APK.
   - Also since step 4b, in `Assets/Prefabs/Camp/`: `RankLamp.asset` and `Camp1_Signs.asset` to `Camp4_Signs.asset`. Nothing loads them, so they do not go into a build.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
 - **5A, hero customization (noted on 2026-12-26):** the hero's own corner in the camp, built in step 4b part B, becomes the way in. The haircuts, beards, skin tones and small features of `PeopleArt.cs` are separate pieces on a separate head, so the hero can choose from the same ones.
@@ -304,8 +304,8 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling (done, passed on 2026-12-25) | No |
 | 4b. The people, part A | A face for each of the 44 names, off duty in the camp. Square portraits with a broken, bloody frame for Scarred. Effects under each deployed Specialist. Patients in beds (done, passed on 2026-12-26) | No |
 | 4b. The life, part B | The hero's own corner, breathing, vendors at work, short talks at the fire, a gardener, a zombie outside, a guard, HOME over the gate at Rank 4 (done, passed on 2026-12-26) | No |
-| 5a. Camp fixes and main menu | The Campfire sign goes, the fire and the hero's corner get more room. A new menu background with the player's own squad, vehicle and gate, and a new title on one line (in progress) | No |
-| 5b. Road map | The campaign as a worn paper map with all 30 stages, and one shared launch part for Campaign and Endless. Only after 5a passes | No |
+| 5a. Camp fixes and main menu | The Campfire sign goes, the fire and the hero's corner get more room. A new menu background with the player's own squad, vehicle and gate, and a new title on one line (done, passed on 2026-12-26 with changes: no road under the title, a larger camp, people inside the gate, no bubble over the hero) | No |
+| 5b. Road map | The campaign as a worn paper map with all 30 stages, and one shared launch part for Campaign and Endless (in progress) | No |
 | 5c. During and after the run | HUD on one line, the vehicle drives off into the mist, new results with a 2x LOOT button without a number. Only after 5b passes | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
 | 7. Phone build | The next APK, only once the pacing is tested | |
@@ -359,11 +359,22 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Visitors** come one at a time, with 18 to 38 seconds in between. Rank 1 has no gardener and no guard yet.
 - **Cost:** with the phone's settings about 91 draw calls in the hub and 102 at the fire, with six people. With the PC settings 155 to 176, and up to 213 at the fire. No memory per frame.
 
+**Step 5a, as built**
+- **Camp:** no sign at the Campfire. The fire stands 1.5 meters lower (`FIRE` in `CampArt.cs`), the hero sits further forward in the light, and whatever stands behind them is at `HERO_ROOM`. A phone sees 6.3 meters to each side there, so no roof may reach further. Water tank and plant beds moved toward the Armory.
+- **Menu scene:** `MenuArt.cs` (menu *Generate Main Menu*) builds `MenuBackdrop.prefab` from the road and houses of Outskirts stage 2, extras of its own, and `CampArt.Front` for the gate of each Rank. Sky, city, searchlights and mist stay from the first version, which is kept as `MenuBackdrop_First.prefab` and is the source of those parts.
+- **Who walks there:** `MenuBackdrop` puts in the hero, `RosterRules.GetDeployed` and `Convoy.Show` for the vehicle of the next stage. None from stage 26 to 29, the ambulance once the campaign is won. Run Generate Camp and Generate Main Menu again after a change to a gate.
+- **The gate stands far away and is almost three times as large**, so houses and trees can come out of the mist in front of it. `_Fogged` on its material lets it show through the mist.
+- **Inside the open gate** (`CampArt.Front`): a fire, two or three people, one of them waving, and the first house. Behind the wall the camp climbs a hill, with more houses, lights and height at every Rank.
+- **Speech bubbles** stay clear of the hero (`CampTalk` leaves out the part of the screen they take) and cover whoever sits beside them instead.
+- **Framing:** the same width on every phone. On a wide screen the menu takes 940 units on the left (`MenuBackdrop.WIDE_MENU`), and the road leads to the middle of the rest.
+- **Title:** `TitleLockup.prefab`, also from `MenuArt`. THE at the left, above LAST MILE in one line with worn paint (`Title_Worn.mat`), and the motto as wide as the name.
+- **Cost:** 81 draw calls with the phone's settings, 4.3 MB of meshes, no memory per frame.
+
 **Decided after step 4b (2026-12-26)**
 - **Draw calls:** the limit is 200 now, measured with the phone's settings (`Mobile_RPAsset`). The Editor counts about twice as many with the PC settings.
 - **The guard never shoots.** The noise would bring more of them. Step 8 makes that visible: on tablets and PC, many more zombies stand in the distance, and nobody wants to wake them.
 - **The talks** keep their frequency. Their tone comes with the story pass in 5A.
-- **The hero** becomes the way to their own screen in 5A. Until then they only get more room and light.
+- **The hero** becomes the way to their own screen in 5A. Until then they only get more room and light. Then a ring of light under them, like the ones around the buildings, shows that they can be tapped.
 
 **Steps 5 and 6 in detail**
 - **Step 5, campaign:** a road that winds through the sectors with all 30 stages, the vehicle at the current one, bosses as larger stops, squad portraits below. HUD on one line: health, progress bar, Scrap, with meters instead of the bar in Endless. The vehicle speeds off into the mist in about 2.5 s, a tap skips it, and the results fade in without a freeze.

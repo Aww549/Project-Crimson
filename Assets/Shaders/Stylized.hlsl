@@ -18,6 +18,7 @@ CBUFFER_START(UnityPerMaterial)
     half _Sway;
     half _GlowPaint;
     half4 _SkinColor;
+    half _Fogged;
 CBUFFER_END
 
 // Set once per frame by PlayerVisuals. X is how far the squad is into its stride: 0 braced, 1 running.

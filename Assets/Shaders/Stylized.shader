@@ -8,6 +8,7 @@ Shader "The Last Mile/Stylized"
         [HDR] _GlowColor("Glow (times the glow mask)", Color) = (0, 0, 0, 1)
         [Toggle] _GlowPaint("Glow in the mesh's own color", Float) = 0
         _SkinColor("Skin, on Specialists", Color) = (1, 1, 1, 1)
+        _Fogged("How much the fog covers it", Range(0, 1)) = 1
         _Gradient("Darker toward the ground", Range(0, 1)) = 0
 
         _Rim("Rim light (0 for the ground)", Range(0, 1)) = 1
@@ -94,7 +95,7 @@ Shader "The Last Mile/Stylized"
                 color *= min(1.0h, LIT_LIMIT / max(brightest, 0.001h));
                 color += _GlowColor.rgb * lerp(1.0h, input.color.rgb, _GlowPaint) * max(input.detail.y, 0.0h); // Wires have a mask below 0.
 
-                return half4(MixFog(color, InitializeInputDataFog(float4(input.positionWS, 1.0), input.detail.z)), 1.0h);
+                return half4(lerp(color, MixFog(color, InitializeInputDataFog(float4(input.positionWS, 1.0), input.detail.z)), _Fogged), 1.0h);
             }
             ENDHLSL
         }

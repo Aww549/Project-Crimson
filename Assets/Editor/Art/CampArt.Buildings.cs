@@ -795,7 +795,7 @@ public static partial class CampArt
         shops.arraySize = plans.Count + 1;
         for (int i = 0; i < plans.Count; i++) AddShop(log, shops.GetArrayElementAtIndex(i), plans[i], rank, root, scenery, inside, vendorLook);
 
-        // The fire is open to everybody. The crew sits above the roster on an upright screen, and beside it on a wide one.
+        // The fire is open to everybody, and needs no sign. The crew sits above the roster on an upright screen, and beside it on a wide one.
         SerializedProperty fire = shops.GetArrayElementAtIndex(plans.Count);
         Vector3 focus = FIRE + new Vector3(0f, 0.8f, 0.5f);
         fire.FindPropertyRelative("building").intValue = (int)SanctuaryBuilding.Campfire;
@@ -807,17 +807,7 @@ public static partial class CampArt
         fire.FindPropertyRelative("tallView").floatValue = 46f;
         fire.FindPropertyRelative("wideView").floatValue = 48f;
         fire.FindPropertyRelative("shades").arraySize = 0;
-        // Its board sinks into the ground, or it would stand between the crew and whoever joins them.
-        var letters = new MeshKit(rank * 1000 + 60) { ShadeReach = 0.5f, Wear = 0.07f };
-        CampfireSign(letters, rank);
-        Transform board = Show(root, "Campfire sign", SectorArt.Save(log, MESHES, $"Camp{rank}_CampfireSign", letters, Matrix4x4.identity, false, true), scenery).transform;
-        board.localPosition = FIRE + new Vector3(0f, 0f, -3.3f);
-        SerializedProperty lids = fire.FindPropertyRelative("lids");
-        lids.arraySize = 1;
-        SerializedProperty sinking = lids.GetArrayElementAtIndex(0);
-        sinking.FindPropertyRelative("part").objectReferenceValue = board;
-        sinking.FindPropertyRelative("shutTurn").vector3Value = sinking.FindPropertyRelative("openTurn").vector3Value = none;
-        sinking.FindPropertyRelative("openSize").vector3Value = new Vector3(1f, 0.01f, 1f);
+        fire.FindPropertyRelative("lids").arraySize = 0;
         fire.FindPropertyRelative("inside").objectReferenceValue = null;
     }
 

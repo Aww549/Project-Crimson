@@ -199,6 +199,8 @@ Sanctuary's visual aesthetic evolves across **4 cohesive visual ranks** tied dir
 
 **The camp lives.** Nobody stands still: the crew breathes, looks around and talks a little at the fire when there is company, patients turn in their sleep, and vendors work. The player has a corner of their own that grows with the Rank, from a crate and a bedroll to a small shed, and later becomes the way to the hero's own screen. Now and then somebody waters the plants, or a zombie shuffles past outside while a guard follows it with their eyes. It never gets in. At Rank 4 somebody has painted *HOME* over the name on the gate. All of it is small and slow, and none of it needs the player.
 
+**The main menu shows the way home.** The player's own squad walks toward Sanctuary in the evening: the hero, exactly the Specialists who are equipped, and the vehicle of the next stage. The gate ahead is the one of the player's own Rank.
+
 ### Recovery & Roguelite Permadeath: One-Time Medevac (`Scarred`)
 * **No Real-Time Recovery Clocks:** Newly rescued Specialists stabilize at the Hospital and automatically become `Ready` after **1 completed run**.
 * **Downed Specialists:** Failing a raid downs all equipped Specialists, placing them in Hospital Trauma Care.

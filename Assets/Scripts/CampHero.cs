@@ -45,6 +45,9 @@ public class CampHero : MonoBehaviour
 
     private static Pose At(Vector3 right, Vector3 left, Gaze look, float seconds, bool? isHolding = null) => new Pose { right = right, left = left, look = look, seconds = seconds, isHolding = isHolding };
 
+    /// <summary>The room they take, with some air around them.</summary>
+    public Bounds Bounds => new Bounds(body.position + Vector3.up * 0.95f, new Vector3(1.5f, 2f, 1.5f));
+
     void Awake()
     {
         turn = body.localRotation;

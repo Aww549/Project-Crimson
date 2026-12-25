@@ -80,6 +80,9 @@ public class CampTalk : MonoBehaviour
                 if (head.y > hospital.yMin - REACH) free.xMax = hospital.xMin;
             }
         }
+        // Nobody talks in front of the hero. Whoever sits beside them is covered instead.
+        Rect hero = CampView.ViewRect(view, camp.Hero.Bounds);
+        if (hero.xMax > free.xMin && hero.xMax < 0.5f && hero.yMax > free.yMin) free.xMin = hero.xMax;
         bubble.Follow(head, free);
     }
 

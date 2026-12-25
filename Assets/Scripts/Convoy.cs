@@ -47,12 +47,37 @@ public class Convoy : MonoBehaviour
     private float? leavingAt;
     private bool isSkipPressed;
 
+    // Null if the squad is on its own there.
+    private static Convoy PrefabOf(int stageNumber)
+    {
+        int arc = stageNumber == LAST_STAGE ? VEHICLES.Length - 1 : Mathf.Max(0, stageNumber - 1) / STAGES_PER_ARC;
+        return arc < VEHICLES.Length ? Resources.Load<Convoy>(FOLDER + VEHICLES[arc]) : null;
+    }
+
+    /// <summary>
+    /// The same vehicle outside of a run, only to look at, with its lights on. Null if there is none. Once the campaign is won,
+    /// the last one stays.
+    /// </summary>
+    public static Convoy Show(int stageNumber, Transform place)
+    {
+        Convoy prefab = PrefabOf(Mathf.Min(stageNumber, LAST_STAGE));
+        if (prefab == null) return null;
+        Convoy shown = Instantiate(prefab, place);
+        shown.enabled = false;
+        shown.brakeLights.SetActive(true);
+        return shown;
+    }
+
+    /// <summary>What hangs on its springs.</summary>
+    public Transform Body => body;
+
+    /// <summary>The middle of the open back, on the floor.</summary>
+    public Vector3 Door => new Vector3(0f, door.y, -door.x);
+
     /// <summary>The vehicle of this stage, right behind the squad unless a boss is ahead. Null if the squad is on its own.</summary>
     public static Convoy Create(PlayerManager squad, int stageNumber, bool hasBoss)
     {
-        int arc = stageNumber == LAST_STAGE ? VEHICLES.Length - 1 : Mathf.Max(0, stageNumber - 1) / STAGES_PER_ARC;
-        if (arc >= VEHICLES.Length) return null;
-        var prefab = Resources.Load<Convoy>(FOLDER + VEHICLES[arc]);
+        Convoy prefab = PrefabOf(stageNumber);
         if (prefab == null) return null;
 
         Convoy convoy = Instantiate(prefab);

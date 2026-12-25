@@ -71,5 +71,5 @@ public class CampWalker : MonoBehaviour
     }
 
     // As Stylized.hlsl reads it: 16 bits for the way, 8 for the stride, 8 for the tool.
-    private static uint Pack(float walked, float stride, float tool) => (uint)(walked * CENTIMETER_STEPS) & 0xFFFF | (uint)(Mathf.Clamp01(stride) * 255f) << 16 | (uint)(Mathf.Clamp01(tool) * 255f) << 24;
+    public static uint Pack(float walked, float stride, float tool) => (uint)(walked * CENTIMETER_STEPS) & 0xFFFF | (uint)(Mathf.Clamp01(stride) * 255f) << 16 | (uint)(Mathf.Clamp01(tool) * 255f) << 24;
 }

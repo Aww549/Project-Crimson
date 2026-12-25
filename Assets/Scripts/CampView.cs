@@ -75,6 +75,7 @@ public class CampView : MonoBehaviour
     [SerializeField] private Vector2 fogRange;
     [SerializeField] private Building[] buildings;
     [SerializeField] private CampCrew crew;
+    [SerializeField] private CampHero hero;
     [SerializeField] private Transform[] flames;
     [Tooltip("Over the gate, one piece for each Rank: one lamp, then two together, and so on.")]
     [SerializeField] private GameObject[] rankLamps;
@@ -98,6 +99,9 @@ public class CampView : MonoBehaviour
 
     /// <summary>The building the camera has arrived in, or null.</summary>
     public SanctuaryBuilding? Inside => shop >= 0 && isEntering && way >= 1f ? shops[shop].building : (SanctuaryBuilding?)null;
+
+    /// <summary>The player, in their own corner.</summary>
+    public CampHero Hero => hero;
 
     /// <summary>The Specialists in it.</summary>
     public CampCrew Crew => crew;

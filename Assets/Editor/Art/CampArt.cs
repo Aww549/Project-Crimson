@@ -22,7 +22,7 @@ public static partial class CampArt
     private const float ARMORY_YAW = -12f, ARMORY_SCALE = 1.25f, HOSPITAL_YAW = 9f, HOSPITAL_SCALE = 1.2f, WORKSHOP_YAW = 7f, WORKSHOP_SCALE = 1.15f, FIRE_SCALE = 1.2f;
     private const int RANKS = 4;
     private const int PEOPLE = 7; // A full roster, and the rescue that can push it over its cap.
-    private static readonly Vector3 FIRE = new Vector3(0f, 0f, -5f), ARMORY = new Vector3(-4.8f, 0f, 8f), HOSPITAL = new Vector3(4.9f, 0f, 3.6f), WORKSHOP = new Vector3(4.3f, 0f, 14.9f), CROSSING = new Vector3(0.2f, 0f, 3f), LOOK_AT = new Vector3(0f, 0f, 5.2f);
+    private static readonly Vector3 FIRE = new Vector3(0f, 0f, -6.5f), ARMORY = new Vector3(-4.8f, 0f, 8f), HOSPITAL = new Vector3(4.9f, 0f, 3.6f), WORKSHOP = new Vector3(4.3f, 0f, 14.9f), CROSSING = new Vector3(0.2f, 0f, 3f), LOOK_AT = new Vector3(0f, 0f, 5.2f);
     private static int Lamps(int rank) => rank >= 3 ? 1 : 0; // How many of these are up.
     private static readonly Vector3[] LAMPS = { new Vector3(-1.4f, 0f, 13f) };
     // Where everybody walks, from one point to the next.
@@ -141,7 +141,7 @@ public static partial class CampArt
             crew.FindProperty("fire").objectReferenceValue = flame.transform;
             crew.ApplyModifiedPropertiesWithoutUndo();
             saved.FindProperty("crew").objectReferenceValue = crew.targetObject;
-            Hero(log, root.transform, rank, flame.transform, people);
+            saved.FindProperty("hero").objectReferenceValue = Hero(log, root.transform, rank, flame.transform, people);
             Visitors(log, root, rank, walker, prowler);
             Buildings(saved.FindProperty("buildings"), lights);
             saved.ApplyModifiedPropertiesWithoutUndo();
@@ -308,7 +308,10 @@ public static partial class CampArt
     }
 
     // The player's own corner, left of the fire. Laid out so it can become the way into the hero's own screen later.
-    private static readonly Vector3 HERO = new Vector3(-4.35f, 0f, -2.35f); // Out of the shadow of the wall.
+    private static readonly Vector3 HERO = new Vector3(-4.15f, 0f, -3.35f); // Out of the shadow of the wall.
+    // What stands behind them. Up there a phone sees 6.3 meters to each side, so no roof may reach further.
+    private static readonly Vector3 HERO_ROOM = new Vector3(-5.05f, 0f, -1f);
+    private const float TANK_X = -5.95f;
     private const float HERO_YAW = 138f;
 
     private static Vector3 Beside(float right, float forward, float up = 0f) => HERO + Quaternion.Euler(0f, HERO_YAW, 0f) * new Vector3(right, up, forward);
@@ -316,7 +319,7 @@ public static partial class CampArt
     // The table for the pistol stands at the right hand.
     private static float TableHigh(int rank) => rank == 1 ? 0.62f : rank == 2 ? 0.92f : 0.8f;
 
-    private static void Hero(StringBuilder log, Transform root, int rank, Transform fire, Material people)
+    private static CampHero Hero(StringBuilder log, Transform root, int rank, Transform fire, Material people)
     {
         bool isFemale = PlayerVisuals.IS_LEADER_FEMALE;
         MeshRenderer Piece(Transform parent, LeaderArt.Piece piece, Vector3 at, Vector3 pivot)
@@ -348,7 +351,8 @@ public static partial class CampArt
         held.shadowCastingMode = down.shadowCastingMode = ShadowCastingMode.Off;
         down.gameObject.SetActive(false);
 
-        var saved = new SerializedObject(body.gameObject.AddComponent<CampHero>());
+        CampHero hero = body.gameObject.AddComponent<CampHero>();
+        var saved = new SerializedObject(hero);
         saved.FindProperty("body").objectReferenceValue = body;
         saved.FindProperty("neck").objectReferenceValue = neck;
         saved.FindProperty("rightArm").objectReferenceValue = rightArm;
@@ -357,6 +361,7 @@ public static partial class CampArt
         saved.FindProperty("down").objectReferenceValue = down.gameObject;
         saved.FindProperty("fire").objectReferenceValue = fire;
         saved.ApplyModifiedPropertiesWithoutUndo();
+        return hero;
     }
 
     // Where the guard stands: on the platform right of the gate, and later on a walkway behind the wall.
@@ -404,8 +409,8 @@ public static partial class CampArt
             Mesh gardener = SectorArt.Save(log, MESHES, $"Camp{rank}_Gardener", CampFolkArt.Gardener(rank), Matrix4x4.identity, true, false);
             // Out from behind the Workshop, down the path to the plants, and back the same way.
             CampWalker.Stop[] way = rank == 2
-                ? new[] { By(4.4f, 18.9f), By(0.4f, 18.6f), By(-0.7f, 14f), By(0.3f, 8.5f), By(0f, 3f), Stay(-2f, 1.5f, 6f, -3.6f, 0.9f, true), Stay(-3.1f, -0.5f, 5f, -3.4f, 0.9f, true), By(-1.4f, 0.6f), By(0.2f, 4f), By(0.3f, 9f), By(-0.7f, 14f), By(0.4f, 18.4f), By(4.4f, 18.9f) }
-                : new[] { By(4.4f, 18.9f), By(0.4f, 18.6f), By(-0.5f, 14.5f), By(0.3f, 8.5f), By(0f, 3.4f), Stay(-1.8f, 1.7f, 5.5f, -3.4f, 1.6f, true), Stay(-2f, 0f, 5.5f, -3.6f, 0f, true), By(-0.9f, 1.4f), By(0.2f, 4f), By(0.3f, 9f), By(-0.5f, 14.5f), By(0.4f, 18.4f), By(4.4f, 18.9f) };
+                ? new[] { By(4.4f, 18.9f), By(0.4f, 18.6f), By(-0.7f, 14f), By(0.3f, 8.5f), By(-0.2f, 4.6f), Stay(-1.9f, 3f, 6f, -3.6f, 2.6f, true), Stay(-2.6f, 1.2f, 5f, -3.3f, 2.5f, true), By(-1.2f, 2.2f), By(0.2f, 5f), By(0.3f, 9f), By(-0.7f, 14f), By(0.4f, 18.4f), By(4.4f, 18.9f) }
+                : new[] { By(4.4f, 18.9f), By(0.4f, 18.6f), By(-0.5f, 14.5f), By(0.3f, 8.5f), By(-0.1f, 5f), Stay(-1.8f, 3.2f, 5.5f, -3.4f, 3.1f, true), Stay(-2f, 1.6f, 5.5f, -3.6f, 1.6f, true), By(-0.9f, 2.9f), By(0.2f, 5.4f), By(0.3f, 9f), By(-0.5f, 14.5f), By(0.4f, 18.4f), By(4.4f, 18.9f) };
             visitors.FindProperty("gardener").objectReferenceValue = Walker("Gardener", gardener, walker, 0f, 1.25f, 150f, way);
 
             MeshRenderer guard = Show(root.transform, "Guard", SectorArt.Save(log, MESHES, $"Camp{rank}_Guard", CampFolkArt.Guard(rank), Matrix4x4.identity, true, false), walker);
@@ -510,7 +515,7 @@ public static partial class CampArt
 
         // Shaders here know no lamps, so their light lies on the ground.
         kit.Lamplight(FIRE, 3.7f + rank * 0.3f, 0.38f + rank * 0.02f);
-        kit.Lamplight(HERO + new Vector3(-1.55f, 0f, 0.35f), 1.75f, 0.3f + rank * 0.02f);
+        kit.Lamplight(new Vector3(-5.1f, 0f, -2.3f), 1.75f, 0.4f + rank * 0.02f);
         // Two pools of light must not touch, or the edge of the second one shows.
         kit.Lamplight(new Vector3(isStrong ? 4.4f : 2.9f, 0f, 0.5f), isStrong ? 2.2f : 1.6f, isStrong ? 0.3f : 0.2f);
         kit.Lamplight(new Vector3(GATE_X, 0f, WALL_Z - 1.6f), isStrong ? 3.6f : 2.6f, isStrong ? 0.36f : 0.28f);
@@ -615,14 +620,6 @@ public static partial class CampArt
         float roof = rank == 2 ? 2.4f : 2.6f;
         kit.At(ARMORY, new Vector3(0f, ARMORY_YAW, 0f)).Paint(rank >= 3 ? STEEL * 0.5f : WOOD * 0.8f);
         for (int side = -1; side <= 1; side += 2) kit.Bone(new Vector3(board.at.x + side * 0.9f, roof, board.at.z + 0.25f) * ARMORY_SCALE, new Vector3(board.at.x + side * 0.9f, board.at.y - 0.25f, board.at.z) * ARMORY_SCALE, 0.08f, 0.07f, 5);
-    }
-
-    // The fire has no wall to hang one on, so it stands on two posts, built from the ground up.
-    private static void CampfireSign(MeshKit kit, int rank)
-    {
-        kit.At(Vector3.zero);
-        for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * 0.8f).Bone(new Vector3(side * 1.5f, 0f, 0.12f), new Vector3(side * 1.5f, 1.3f, 0.12f), 0.09f, 0.08f, 5);
-        Sign(kit, Vector3.up * 0.95f, 0f, "CAMPFIRE", 0.62f, PLANK * (rank >= 3 ? 0.55f : 0.7f), CREAM * 1.3f, 0);
     }
 
     private struct Board
@@ -778,7 +775,7 @@ public static partial class CampArt
         }
     }
 
-    private static void TimberGate(MeshKit kit, bool isTidy)
+    private static void TimberGate(MeshKit kit, bool isTidy, bool isOpen = false)
     {
         kit.At(new Vector3(GATE_X, 0f, WALL_Z));
         for (int side = -1; side <= 1; side += 2)
@@ -791,12 +788,13 @@ public static partial class CampArt
         Name(kit, 3.95f, isTidy ? new Color(0.3f, 0.36f, 0.35f) : PLANK * 0.7f, CREAM * 1.25f, 0f);
         for (int side = -1; side <= 1; side += 2)
         {
-            // Two doors of planks, held shut by a beam.
-            kit.At(new Vector3(GATE_X + side * GATE * 0.5f, 0f, WALL_Z), new Vector3(0f, 0f, side * -1.5f));
+            // Two doors of planks, held shut by a beam. Open, they swing inward.
+            if (isOpen) kit.At(new Vector3(GATE_X + side * GATE * 0.98f, 0f, WALL_Z + GATE * 0.5f), new Vector3(0f, side * 84f, 0f));
+            else kit.At(new Vector3(GATE_X + side * GATE * 0.5f, 0f, WALL_Z), new Vector3(0f, 0f, side * -1.5f));
             for (int i = 0; i < 5; i++) kit.Paint(kit.Vary(PLANK * 1.05f, 0.1f)).Slab((i - 2) * 0.43f, 1.55f, 0f, 0.41f, 2.9f + kit.Range(-0.12f, 0.12f), 0.12f);
             kit.Paint(WOOD * 0.75f).Slab(0f, 0.6f, -0.12f, 2.1f, 0.2f, 0.1f).Slab(0f, 2.5f, -0.12f, 2.1f, 0.2f, 0.1f).Slab(new Vector3(0f, 1.55f, -0.11f), new Vector3(2.7f, 0.18f, 0.08f), new Vector3(0f, 0f, side * 42f));
         }
-        kit.At(new Vector3(GATE_X, 0f, WALL_Z)).Paint(WOOD * 1.1f).Slab(new Vector3(0f, 1.35f, -0.28f), new Vector3(3.6f, 0.26f, 0.2f), new Vector3(0f, 0f, 2f));
+        if (!isOpen) kit.At(new Vector3(GATE_X, 0f, WALL_Z)).Paint(WOOD * 1.1f).Slab(new Vector3(0f, 1.35f, -0.28f), new Vector3(3.6f, 0.26f, 0.2f), new Vector3(0f, 0f, 2f));
 
         // Somebody keeps watch from a crooked platform, and later from two good ones.
         Lookout(kit, GATE_X + GATE + 1.9f, isTidy ? 0f : 1f, !isTidy); // No roof over the guard, or nobody would see them.
@@ -813,7 +811,7 @@ public static partial class CampArt
         for (int i = 0; i < 5; i++) kit.Paint(WOOD * 0.9f).Slab(1.35f, 0.35f + i * 0.5f, -0.4f, 0.06f, 0.08f, 0.6f);
     }
 
-    private static void SteelGate(MeshKit kit, bool isStrongest)
+    private static void SteelGate(MeshKit kit, bool isStrongest, bool isOpen = false)
     {
         kit.At(new Vector3(GATE_X, 0f, WALL_Z));
         for (int side = -1; side <= 1; side += 2)
@@ -821,6 +819,7 @@ public static partial class CampArt
             kit.Paint(SectorArt.CONCRETE * 1.05f).Slab(side * (GATE + 0.1f), 2.5f, 0f, 0.8f, 5f, 0.9f);
             kit.Paint(OCHRE).Panel(new Vector3(side * (GATE + 0.1f), 0.8f, -0.46f), Vector3.back, 0.8f, 0.35f).Panel(new Vector3(side * (GATE + 0.1f), 1.6f, -0.46f), Vector3.back, 0.8f, 0.35f);
             kit.Paint(HOT_GLASS, 0.9f).Slab(side * (GATE + 0.1f), 3.6f, -0.55f, 0.55f, 0.35f, 0.25f);
+            if (isOpen) continue; // Rolled aside, behind the wall.
             for (int i = 0; i < 4; i++) kit.Paint(kit.Vary(STEEL * 0.85f, 0.05f)).Slab(side * (0.29f + i * 0.54f), 1.75f, 0f, 0.52f, 3.3f, 0.2f);
             for (int bar = 0; bar < 3; bar++) kit.Paint(STEEL * 0.55f).Slab(side * 1.1f, 0.5f + bar * 1.2f, -0.16f, 2.1f, 0.22f, 0.12f);
             kit.Paint(OCHRE * 1.1f).Panel(new Vector3(side * 1.1f, 1.1f, -0.24f), Vector3.back, 1.9f, 0.3f);
@@ -1005,7 +1004,7 @@ public static partial class CampArt
         if (rank <= 2)
         {
             // Somewhere to sleep: in the open, then under a lean-to.
-            kit.At(new Vector3(-5.85f, 0f, -1.25f), new Vector3(0f, HERO_YAW + 74f, 0f)).Paint(new Color(0.24f, 0.36f, 0.52f)).Brick(new Vector3(0f, 0.1f, 0f), new Vector3(0.85f, 0.17f, 1.9f), 0.06f).Paint(LINEN * 0.65f).Brick(new Vector3(0f, 0.25f, 0.68f), new Vector3(0.6f, 0.17f, 0.34f), 0.05f);
+            kit.At(HERO_ROOM + new Vector3(0f, 0f, -0.2f), new Vector3(0f, HERO_YAW + 74f, 0f)).Paint(new Color(0.24f, 0.36f, 0.52f)).Brick(new Vector3(0f, 0.1f, 0f), new Vector3(0.85f, 0.17f, 1.9f), 0.06f).Paint(LINEN * 0.65f).Brick(new Vector3(0f, 0.25f, 0.68f), new Vector3(0.6f, 0.17f, 0.34f), 0.05f);
             kit.Paint(CLOTH).Brick(new Vector3(0.62f, 0.18f, 0.5f), new Vector3(0.36f, 0.36f, 0.42f), 0.08f, new Vector3(0f, 20f, 0f), 0.8f, 0.8f);
             if (rank == 1) return;
             for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * 0.9f).Bone(new Vector3(side * 0.8f, 0f, 1.15f), new Vector3(side * 0.8f, 1.75f, 1.15f), 0.06f, 0.05f, 5).Bone(new Vector3(side * 0.8f, 0f, -1.15f), new Vector3(side * 0.8f, 0.95f, -1.15f), 0.06f, 0.05f, 5);
@@ -1013,11 +1012,10 @@ public static partial class CampArt
             return;
         }
 
-        Vector3 place = new Vector3(-6f, 0f, -1.35f);
         if (rank == 3)
         {
             // Gear laid out for the next run, and a roof of canvas over it.
-            kit.At(place, new Vector3(0f, 8f, 0f)).Paint(PLANK * 0.95f).Slab(0f, 0.9f, 0f, 1.7f, 0.1f, 0.75f).Paint(WOOD * 0.75f).Slab(0f, 0.35f, 0f, 1.55f, 0.07f, 0.65f);
+            kit.At(HERO_ROOM, new Vector3(0f, 8f, 0f)).Paint(PLANK * 0.95f).Slab(0f, 0.9f, 0f, 1.7f, 0.1f, 0.75f).Paint(WOOD * 0.75f).Slab(0f, 0.35f, 0f, 1.55f, 0.07f, 0.65f);
             for (int i = 0; i < 4; i++) kit.Paint(WOOD * 0.85f).Slab((i & 1) * 1.5f - 0.75f, 0.44f, (i >> 1) * 0.6f - 0.3f, 0.1f, 0.88f, 0.1f);
             kit.Paint(CREAM * 0.95f).Slab(new Vector3(-0.35f, 0.96f, -0.05f), new Vector3(0.6f, 0.015f, 0.45f), new Vector3(0f, 9f, 0f)).Paint(RUST * 1.2f).Slab(new Vector3(-0.38f, 0.972f, -0.04f), new Vector3(0.42f, 0.01f, 0.03f), new Vector3(0f, 34f, 0f));
             kit.Paint(CLOTH).Brick(new Vector3(0.45f, 1.1f, 0.05f), new Vector3(0.4f, 0.34f, 0.32f), 0.08f, new Vector3(0f, -12f, 0f), 0.8f, 0.85f).Paint(DARK * 3f).Slab(0.02f, 0.98f, 0.22f, 0.34f, 0.07f, 0.16f);
@@ -1028,7 +1026,7 @@ public static partial class CampArt
         }
         // A room of their own.
         const float WIDE = 1.75f, DEEP = 1.35f, HIGH = 2.05f;
-        kit.At(place, new Vector3(0f, 6f, 0f));
+        kit.At(HERO_ROOM, new Vector3(0f, 6f, 0f));
         for (int i = 0; i < 6; i++) kit.Paint(kit.Vary(PLANK * 0.95f, 0.1f)).Slab((i - 2.5f) * WIDE / 6f, HIGH * 0.5f, 0f, WIDE / 6f - 0.015f, HIGH, DEEP);
         for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * 0.75f).Slab(side * WIDE * 0.5f, HIGH * 0.5f, -DEEP * 0.5f, 0.12f, HIGH, 0.12f);
         kit.Paint(new Color(0.24f, 0.4f, 0.62f)).Slab(-0.42f, 0.9f, -DEEP * 0.5f - 0.03f, 0.66f, 1.74f, 0.06f).Paint(BRASS).Slab(-0.18f, 0.9f, -DEEP * 0.5f - 0.08f, 0.06f, 0.06f, 0.05f);
@@ -1061,9 +1059,9 @@ public static partial class CampArt
             Tent(kit, 2.3f, 2.7f, CANVAS * 0.85f, false, 0.08f, 0.2f);
             kit.At(new Vector3(5f, 0f, -9.6f), new Vector3(0f, -72f, 0f));
             Tent(kit, 2.2f, 2.6f, CANVAS * 0.75f, false, 0.1f, 0.12f);
-            Bed(kit, new Vector3(-3.5f, 0f, 0.8f), 6f);
+            Bed(kit, new Vector3(-3.5f, 0f, 2.5f), 6f);
             WashingLine(kit, new Vector3(4.2f, 0f, -6.2f), new Vector3(6.6f, 0f, -5.4f));
-            for (int i = 0; i < 9; i++) kit.At(new Vector3(-6.4f, 0f, 0.2f)).Paint(kit.Vary(WOOD * 1.1f, 0.14f)).Bone(new Vector3(-0.1f + i % 3 * 0.3f, 0.15f + i / 3 * 0.26f, -0.7f), new Vector3(-0.1f + i % 3 * 0.3f, 0.15f + i / 3 * 0.26f, 0.7f), 0.14f, 0.13f, 6);
+            for (int i = 0; i < 9; i++) kit.At(new Vector3(-5.9f, 0f, 1.5f)).Paint(kit.Vary(WOOD * 1.1f, 0.14f)).Bone(new Vector3(-0.1f + i % 3 * 0.3f, 0.15f + i / 3 * 0.26f, -0.7f), new Vector3(-0.1f + i % 3 * 0.3f, 0.15f + i / 3 * 0.26f, 0.7f), 0.14f, 0.13f, 6);
             kit.At(new Vector3(-7.9f, 0f, 15.4f), new Vector3(0f, 166f, 0f));
             Car(kit, SectorArt.CARS[1], 1, true);
             kit.At(new Vector3(-5.6f, 0f, 13.2f));
@@ -1077,9 +1075,9 @@ public static partial class CampArt
             Tent(kit, 2.3f, 2.7f, CANVAS, false, 0f, 0.3f);
             kit.At(new Vector3(5f, 0f, -9.6f), new Vector3(0f, -72f, 0f));
             Tent(kit, 2.3f, 2.7f, CANVAS * 0.9f, false, 0f, 0.3f);
-            Tank(kit, new Vector3(-6.5f, 0f, 0.6f), GRAY_TEAL);
-            Bed(kit, new Vector3(-3.4f, 0f, 1.6f), 6f);
-            Bed(kit, new Vector3(-3.6f, 0f, 0f), 6f);
+            Tank(kit, new Vector3(TANK_X, 0f, 1.9f), GRAY_TEAL);
+            Bed(kit, new Vector3(-3.4f, 0f, 3.1f), 6f);
+            Bed(kit, new Vector3(-3.6f, 0f, 1.6f), 6f);
             WashingLine(kit, new Vector3(4.2f, 0f, -6.2f), new Vector3(6.6f, 0f, -5.4f));
             for (int i = 0; i < Lamps(rank); i++) Lamp(kit, LAMPS[i]);
             // Banners on both sides of the way to the gate, once there is a Guard to carry them.

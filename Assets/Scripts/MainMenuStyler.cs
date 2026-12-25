@@ -18,6 +18,7 @@ public class MainMenuStyler : MonoBehaviour
     private const float SECOND_Y = -1f;
     private const float THIRD_Y = -175f;
     private const float MARK_ALPHA = 0.55f;
+    private const float WIDE_LOWER = -64f, WIDE_TITLE = 0.8f; // On a wide screen the menu takes the left, and the road the rest.
     private static readonly Vector2 VIEW_SLIDE = new Vector2(0f, -60f);
 
     [Header("--- Core References ---")]
@@ -64,10 +65,18 @@ public class MainMenuStyler : MonoBehaviour
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
 
         RectTransform home = MenuFactory.FullScreen(safeArea, "HomeView");
-        Instantiate(titlePrefab, home);
+        RectTransform column = MenuFactory.FullScreen(home, "Column");
+        var title = (RectTransform)Instantiate(titlePrefab, column).transform;
+        if (ScreenShape.IsWide)
+        {
+            column.anchorMax = new Vector2(0f, 1f);
+            column.offsetMax = new Vector2(MenuBackdrop.WIDE_MENU, 0f);
+            title.anchoredPosition = new Vector2(0f, -14f);
+            title.localScale = Vector3.one * WIDE_TITLE;
+        }
         AddBackKey(home);
         SettingsPanel settings = SettingsPanel.Create(factory, safeArea);
-        CreateButtons(home, factory, settings);
+        CreateButtons(home, column, factory, settings);
 
         // Built inactive, so each view first refreshes when it is shown.
         RectTransform campaignView = MenuFactory.FullScreen(safeArea, "CampaignView");
@@ -84,9 +93,10 @@ public class MainMenuStyler : MonoBehaviour
     }
 
     // One stack under the thumb, so nothing covers the backdrop. The way to play that has more to give goes on top.
-    void CreateButtons(RectTransform parent, MenuFactory factory, SettingsPanel settings)
+    void CreateButtons(RectTransform parent, RectTransform column, MenuFactory factory, SettingsPanel settings)
     {
-        RectTransform strip = MenuFactory.BottomStrip(parent, "Buttons", HOME_STRIP_HEIGHT);
+        RectTransform strip = MenuFactory.BottomStrip(column, "Buttons", HOME_STRIP_HEIGHT);
+        if (ScreenShape.IsWide) strip.anchoredPosition += Vector2.up * WIDE_LOWER;
         if (IsCampaignCleared())
         {
             AddMode(factory, strip, "ENDLESS", BestRunText(), ">>>", HERO_Y, HERO_HEIGHT, ButtonLook.Endless, mainMenuLogic.ShowEndless);
