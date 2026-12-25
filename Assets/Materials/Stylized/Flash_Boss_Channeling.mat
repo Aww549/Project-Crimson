@@ -12,7 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _GLOWPAINT_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -25,18 +26,18 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Bob: 0.05
-    - _FlashAmount: 0.9
-    - _GlowPaint: 0
+    - _Bob: 0
+    - _FlashAmount: 0.08
+    - _GlowPaint: 1
     - _Gradient: 0
     - _Rim: 1
-    - _StepLength: 1
+    - _StepLength: 2.4
     - _Sway: 0
-    - _Swing: 0.5
-    - _Walk: 0
+    - _Swing: 0.6
+    - _Walk: 2
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _FlashColor: {r: 1, g: 0.1, b: 0.6, a: 1}
-    - _GlowColor: {r: 0, g: 0, b: 0, a: 1}
+    - _GlowColor: {r: 1.6, g: 1.6, b: 1.6, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

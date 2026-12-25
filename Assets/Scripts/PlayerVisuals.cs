@@ -67,7 +67,8 @@ public class PlayerVisuals : MonoBehaviour
     void LateUpdate()
     {
         ShowWalk();
-        ShowLean();
+        if (IsBoarding) ShowBoarding();
+        else ShowLean();
         ShowTracers();
     }
 
@@ -80,6 +81,71 @@ public class PlayerVisuals : MonoBehaviour
             return TestLooks.Rank(manager != null ? SanctuaryRules.Tier(manager.gameData, manager.SanctuaryConfig) : 1);
         }
     }
+
+    // The ride home
+    #region
+    private const float RUN_SPEED = 8.5f, CLIMB_FROM = 1.4f, LONGEST_WAIT = 0.35f;
+    private Transform vehicle;
+    private Vector3 door;
+    private float boardingTime;
+    private int aboard;
+
+    public bool IsBoarding => vehicle != null;
+    public bool IsAboard => IsBoarding && aboard == leaning.Count;
+
+    /// <summary>How far behind the leader the last row stands.</summary>
+    public float StartingDepth
+    {
+        get
+        {
+            int count = GameDataManager.Instance != null ? SanctuaryRules.StartingRiflemen(GameDataManager.Instance.gameData.combatTrainingLevel) - 1 : 0;
+            int rows = (Mathf.Clamp(count, 0, maxVisualSurvivors) + survivorsPerRow - 1) / survivorsPerRow;
+            return rows * rowSpacing + SpecialistSquad.Instance.FormationDepth + 0.6f;
+        }
+    }
+
+    /// <summary>Everyone runs to this door and is gone once inside. The door is measured from the vehicle.</summary>
+    public void Board(Transform vehicle, Vector3 door)
+    {
+        this.vehicle = vehicle;
+        this.door = door;
+        boardingTime = 0f;
+        aboard = 0;
+    }
+
+    private void ShowBoarding()
+    {
+        boardingTime += Time.deltaTime;
+        Vector3 goal = vehicle.TransformPoint(door);
+        aboard = 0;
+        for (int i = 0; i < leaning.Count; i++)
+        {
+            Transform figure = leaning[i];
+            if (!figure.gameObject.activeSelf)
+            {
+                aboard++;
+                continue;
+            }
+            // Not all in the same instant.
+            if (boardingTime < i * 0.618f % 1f * LONGEST_WAIT) continue;
+
+            Vector3 way = goal - figure.position;
+            way.y = 0f;
+            float left = way.magnitude, step = RUN_SPEED * Time.deltaTime;
+            if (left <= step + 0.1f)
+            {
+                figure.gameObject.SetActive(false);
+                aboard++;
+                continue;
+            }
+            Vector3 at = figure.position + way * (step / left);
+            // The feet come up onto the floor of the vehicle over the last steps.
+            float climbed = Mathf.Clamp01(1f - (left - step) / CLIMB_FROM), before = Mathf.Clamp01(1f - left / CLIMB_FROM);
+            at.y = figure.position.y + door.y * (climbed - before);
+            figure.SetPositionAndRotation(at, Quaternion.RotateTowards(figure.rotation, Quaternion.LookRotation(way), 720f * Time.deltaTime));
+        }
+    }
+    #endregion
 
     private void ShowTracers()
     {
@@ -116,6 +182,7 @@ public class PlayerVisuals : MonoBehaviour
         float z = transform.position.z;
         float share = Mathf.Clamp01((z - lastZ) / (movement.moveSpeed * Time.deltaTime));
         lastZ = z;
+        if (IsBoarding) share = 1f; // Whoever still stands takes a step in place.
         stride = Mathf.MoveTowards(stride, share, BRACE_SPEED * Time.deltaTime);
         Shader.SetGlobalFloat(ROAD_SCROLL_DIST, z);
         Shader.SetGlobalVector(SQUAD_POSE, new Vector4(stride, 0f, 0f, 0f));

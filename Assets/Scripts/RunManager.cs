@@ -92,9 +92,17 @@ public class RunManager : MonoBehaviour
     /// <summary>How the highway looks in this run. Null if no biome is set.</summary>
     public BiomeLook Look => Biome != null ? Biome.Look(StageNumber) : null;
 
+#if !SWARM_SIM
+    /// <summary>The bodies of the zombies in this run. Goes with the scene, so only one horde stays in memory.</summary>
+    public HordeData Horde { get; private set; }
+#endif
+
     // Joins the roster on Victory only.
     private Survivor pendingRescue;
     private BossController boss;
+#if !SWARM_SIM
+    private Convoy convoy;
+#endif
     private float startZ;
     private bool hasUsedSecondWind;
 
@@ -103,15 +111,23 @@ public class RunManager : MonoBehaviour
         Instance = this;
 
         int? selected = SceneTransitionManager.Instance.SelectedStage;
-        if (selected == null) return;
-        StageNumber = selected.Value;
-        stage = campaign.GetStage(StageNumber);
+        if (selected != null)
+        {
+            StageNumber = selected.Value;
+            stage = campaign.GetStage(StageNumber);
+        }
+#if !SWARM_SIM
+        if (Biome != null) Horde = HordeData.Load(Biome.horde);
+#endif
     }
 
     // Built up front and hidden, so its arrival never causes a hitch.
     void Start()
     {
         startZ = PlayerManager.Instance.transform.position.z;
+#if !SWARM_SIM
+        convoy = Convoy.Create(PlayerManager.Instance, StageNumber, stage != null && stage.boss != null);
+#endif
         if (stage == null || stage.boss == null) return;
         boss = Instantiate(stage.boss);
         boss.gameObject.SetActive(false);
@@ -193,9 +209,46 @@ public class RunManager : MonoBehaviour
             rescue = pendingRescue
         });
 
+#if !SWARM_SIM
+        if (victory && convoy != null)
+        {
+            // Everything is paid and saved by now. Only the results wait.
+            Time.timeScale = 1f;
+            isRoadToClear = true;
+            if (uiManager != null) uiManager.HideHud();
+            convoy.Arrive(IsEndless || boss != null, ShowResults);
+            return;
+        }
+#endif
+        ShowResults();
+    }
+
+    private void ShowResults()
+    {
         Time.timeScale = 0f;
         if (uiManager != null) uiManager.ShowRunEnd(Result);
     }
+
+#if !SWARM_SIM
+    private bool isRoadToClear;
+
+    // Not inside EndRun: the shot that won the run may still be going through the list of enemies.
+    void Update()
+    {
+        if (!isRoadToClear) return;
+        isRoadToClear = false;
+        spawner.enabled = false;
+        PlayerManager.Instance.StandDown();
+        LaneHazard.ReleaseAll();
+        for (int i = EnemyTarget.Active.Count - 1; i >= 0; i--)
+        {
+            if (i < EnemyTarget.Active.Count && EnemyTarget.Active[i] is ZombieLogic zombie) zombie.Collapse();
+        }
+        foreach (Gate gate in FindObjectsByType<Gate>()) gate.Clear();
+        foreach (ScrapPickup pickup in FindObjectsByType<ScrapPickup>()) PoolManager.Release(pickup.gameObject);
+        foreach (HelplessSurvivorPickup rescue in FindObjectsByType<HelplessSurvivorPickup>()) PoolManager.Release(rescue.gameObject);
+    }
+#endif
 
     // Everything changes in memory first and is saved once, so a crash cannot keep half of it.
     private RunResult Settle(RunReport report)

@@ -164,6 +164,16 @@ public class ZombieLogic : EnemyTarget
         }
     }
 
+#if !SWARM_SIM
+    /// <summary>Goes down with the end of the run. Earns nothing: the run is already paid.</summary>
+    public void Collapse()
+    {
+        if (state == State.Gone) return;
+        CombatFx.Blood(transform.position + Vector3.up * WOUND_HEIGHT, archetype == ZombieArchetype.Heavy ? HEAVY_SIZE : 1f, false, true);
+        Despawn();
+    }
+#endif
+
     private void Despawn()
     {
         state = State.Gone;

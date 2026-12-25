@@ -218,6 +218,17 @@ public class Gate : MonoBehaviour
         PoolManager.Release(gameObject);
     }
 
+#if !SWARM_SIM
+    /// <summary>Out of the way once the run is over, and gives nothing.</summary>
+    public void Clear()
+    {
+        if (!isClosed && damageStages.Length > 0) CombatFx.GateBroken(this, hitFlash.Material);
+        isClosed = true;
+        partner = null;
+        PoolManager.Release(gameObject);
+    }
+#endif
+
     private void ShowClaimed()
     {
         if (damageStages.Length > 0) CombatFx.GateBroken(this, hitFlash.Material);

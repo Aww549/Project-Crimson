@@ -25,6 +25,12 @@ public class LaneStrike : MonoBehaviour
 
     public bool IsArmed => gameObject.activeSelf;
 
+    /// <summary>How much of the warning has passed, from 0 to 1.</summary>
+    public float Progress => Mathf.Clamp01(elapsed / duration);
+
+    /// <summary>Seconds of the whole warning.</summary>
+    public float Duration => duration;
+
     /// <summary>Center of the lane under attack.</summary>
     public float LaneX => laneX;
 

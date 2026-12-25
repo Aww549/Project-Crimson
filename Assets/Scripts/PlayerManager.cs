@@ -88,6 +88,9 @@ public class PlayerManager : MonoBehaviour
     void Update()
     {
         TickOverdrive();
+#if !SWARM_SIM
+        if (RunManager.Instance.State != RunState.Running) return;
+#endif
 
         fireCooldown -= Time.deltaTime;
         if (fireCooldown <= 0f)
@@ -111,6 +114,9 @@ public class PlayerManager : MonoBehaviour
     public void TakeHit(int damage)
     {
         if (CurrentHealth <= 0 || Time.time < immuneUntil) return;
+#if !SWARM_SIM
+        if (RunManager.Instance.State != RunState.Running) return;
+#endif
 
         if (shieldCount > 0)
         {
@@ -148,6 +154,15 @@ public class PlayerManager : MonoBehaviour
         HapticsManager.Play(HapticCue.SecondWind);
         if (uiManager != null) uiManager.UpdateHealth(CurrentHealth, maxHealth);
     }
+
+#if !SWARM_SIM
+    /// <summary>The run is won: nothing on the road touches the squad any more.</summary>
+    public void StandDown()
+    {
+        GetComponent<Collider>().enabled = false;
+        if (shieldVisual != null) shieldVisual.SetActive(false);
+    }
+#endif
 
     /// <summary>Restores the shield. Shields never stack, so this does nothing if it is already up.</summary>
     public void RefreshShield()

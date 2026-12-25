@@ -102,6 +102,8 @@ public class UIManager : MonoBehaviour
     /// <summary>Lights up the Scrap counter, to show where the Scrap from a Vault went.</summary>
     public void FlashScrap() => scrapFlash.Play();
 
+    private bool isHudHidden;
+
     private IEnumerator ShowStageBanner()
     {
         RunManager run = RunManager.Instance;
@@ -116,6 +118,15 @@ public class UIManager : MonoBehaviour
 
     public void ShowRunEnd(RunResult result)
     {
+        HideHud();
+        runEndPanel.Show(result);
+    }
+
+    /// <summary>The run is over. Safe to call twice.</summary>
+    public void HideHud()
+    {
+        if (isHudHidden) return;
+        isHudHidden = true;
         ShowExtraction(0f);
         radio.Hide();
         stageBannerText.gameObject.SetActive(false);
@@ -123,7 +134,6 @@ public class UIManager : MonoBehaviour
         var hud = scrapCountText.transform.parent.gameObject.AddComponent<CanvasGroup>();
         hud.alpha = 0f;
         hud.blocksRaycasts = false;
-        runEndPanel.Show(result);
     }
 
     /// <summary>Shows time as Minutes:Seconds and fills the stage bar. Progress runs from 0 to 1.</summary>

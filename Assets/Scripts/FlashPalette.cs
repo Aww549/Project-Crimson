@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>Everything a visual can be tinted for. Append only: the palette stores these as numbers.</summary>
-public enum FlashState { None, Hit, Lunge, Hurt, Immune, GateLocked, RescueLocked, RescueLost, Vulnerable, Barricaded, Channeling, HitWalking }
+public enum FlashState { None, Hit, Lunge, Hurt, Immune, GateLocked, RescueLocked, RescueLost, Vulnerable, Barricaded, Channeling, HitWalking, HitBoss }
 
 /// <summary>
 /// The authored materials behind every flash and tint, and those of the blood and sparks. There is one asset, in

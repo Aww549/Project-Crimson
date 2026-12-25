@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class ModelArt
 {
-    private const string PREFABS = "Assets/Prefabs/", MESHES = "Assets/Prefabs/GreyboxMeshes/", FIGURES = "Assets/Prefabs/Figures/", LIBRARY = "Assets/Resources/FigureLibrary.asset", HORDES = "Assets/GameData/Hordes/";
+    private const string PREFABS = "Assets/Prefabs/", MESHES = "Assets/Prefabs/GreyboxMeshes/", FIGURES = "Assets/Prefabs/Figures/", LIBRARY = "Assets/Resources/FigureLibrary.asset", HORDES = "Assets/Resources/Hordes/";
     private const string HIGHWAY = "Assets/Scenes/SampleScene.unity";
 
     // A little wider than life, so everyone fills about as much of the lane as their hitbox.
@@ -182,8 +182,8 @@ public static class ModelArt
         EditorUtility.SetDirty(data);
 
         BiomeData biome = ArtReview.Biome(BIOMES[(int)horde]);
-        if (biome.horde == data) return;
-        biome.horde = data;
+        if (biome.horde == horde) return;
+        biome.horde = horde;
         EditorUtility.SetDirty(biome);
     }
 
@@ -250,10 +250,10 @@ public static class ModelArt
         PrefabUtility.UnloadPrefabContents(root);
     }
 
-    // What Spitters and Patient Zero throw, in the air and on the road. The magenta stays with the infected bosses themselves.
+    // The color of what Spitters throw. BossArt builds the canister and the pool.
     private static void ColorAcid()
     {
-        const string ACID_PATH = "Assets/Materials/Acid.mat", POOL = PREFABS + "InfectedPool.prefab";
+        const string ACID_PATH = "Assets/Materials/Acid.mat";
         var acid = AssetDatabase.LoadAssetAtPath<Material>(ACID_PATH);
         if (acid == null)
         {
@@ -263,11 +263,6 @@ public static class ModelArt
         acid.SetColor("_BaseColor", ACID);
         acid.SetColor("_Color", ACID);
         EditorUtility.SetDirty(acid);
-
-        GameObject root = PrefabUtility.LoadPrefabContents(POOL);
-        foreach (string part in new[] { "Canister", "Pool" }) root.transform.Find(part).GetComponent<MeshRenderer>().sharedMaterial = acid;
-        PrefabUtility.SaveAsPrefabAsset(root, POOL);
-        PrefabUtility.UnloadPrefabContents(root);
     }
     #endregion
 

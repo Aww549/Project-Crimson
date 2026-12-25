@@ -9,7 +9,8 @@ public class HitFlash : MonoBehaviour
 {
     private const float HIT_DURATION = 0.06f;
     private const float REDUCED_HIT_GAP = 0.3f;
-    private static readonly int WALK = Shader.PropertyToID("_Walk");
+    private const float BOSS_STEP = 1.5f; // Only bosses take longer ones.
+    private static readonly int WALK = Shader.PropertyToID("_Walk"), STEP_LENGTH = Shader.PropertyToID("_StepLength");
 
     [Tooltip("The main part.")]
     [SerializeField] private Renderer targetRenderer;
@@ -18,7 +19,7 @@ public class HitFlash : MonoBehaviour
 
     private Renderer[] parts;
     private Material[][] ownMaterials;
-    private bool isWalking; // Its shader moves the limbs, so the flash must too.
+    private FlashState hitState; // The shader may move the limbs, and then the flash must move them the same way.
     private Material[][] tintMaterials; // Reused for every tint, one slot per submesh.
 
     private FlashState restState;
@@ -47,7 +48,7 @@ public class HitFlash : MonoBehaviour
             nextHitTime = Time.time + REDUCED_HIT_GAP;
         }
         Prepare();
-        Flash(isWalking ? FlashState.HitWalking : FlashState.Hit, HIT_DURATION);
+        Flash(hitState, HIT_DURATION);
     }
 
     public void Flash(FlashState state, float duration)
@@ -92,7 +93,8 @@ public class HitFlash : MonoBehaviour
             tintMaterials[i] = new Material[ownMaterials[i].Length];
         }
         Material own = ownMaterials[0][0];
-        isWalking = own.HasProperty(WALK) && own.GetFloat(WALK) > 1.5f;
+        bool isWalking = own.HasProperty(WALK) && own.GetFloat(WALK) > 1.5f;
+        hitState = !isWalking ? FlashState.Hit : own.GetFloat(STEP_LENGTH) > BOSS_STEP ? FlashState.HitBoss : FlashState.HitWalking;
     }
 
     private void Show(FlashState state)

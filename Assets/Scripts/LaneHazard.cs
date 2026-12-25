@@ -20,6 +20,8 @@ public class LaneHazard : MonoBehaviour
 
     [SerializeField] private Transform canister;
     [SerializeField] private GameObject marker;
+    [Tooltip("Grows over the marker until it lands. Only for show.")]
+    [SerializeField] private Transform closing;
     [SerializeField] private GameObject pool;
     [SerializeField] private Collider hitCollider;
     [SerializeField] private int damage = 30;
@@ -63,6 +65,9 @@ public class LaneHazard : MonoBehaviour
         hasHit = false;
         SetLanded(false);
         canister.position = from;
+#if !SWARM_SIM
+        if (closing != null) closing.localScale = new Vector3(0f, 1f, 0f);
+#endif
     }
 
     void Update()
@@ -77,6 +82,9 @@ public class LaneHazard : MonoBehaviour
             AudioManager.Play(SoundId.HeavyThud);
             return;
         }
+#if !SWARM_SIM
+        if (closing != null) closing.localScale = new Vector3(progress, 1f, progress);
+#endif
         canister.position = Vector3.Lerp(start, transform.position, progress) + Vector3.up * (ARC_HEIGHT * Mathf.Sin(progress * Mathf.PI));
     }
 

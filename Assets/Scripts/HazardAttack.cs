@@ -21,6 +21,10 @@ public class HazardAttack : BossAttack
     private float currentSpacing;
     private float nextThrowTime;
 
+    /// <summary>How many it has thrown in this attack.</summary>
+    public int Thrown => thrown;
+    public bool IsThrowing => thrown < total;
+
     public override void Begin(BossController boss)
     {
         thrown = 0;

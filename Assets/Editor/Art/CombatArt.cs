@@ -31,10 +31,13 @@ public static class CombatArt
             (FlashState.GateLocked, Tint("Gate_Locked", new Color(0.25f, 0.25f, 0.27f)), null),
             (FlashState.RescueLocked, Tint("Rescue_Locked", new Color(0.45f, 0.45f, 0.48f)), null),
             (FlashState.RescueLost, Tint("Rescue_Lost", new Color(0.3f, 0.08f, 0.08f)), null),
-            (FlashState.Vulnerable, Flash("Boss_Vulnerable", new Color(1f, 0.85f, 0.2f), 0.85f), null),
-            (FlashState.Barricaded, Tint("Boss_Barricaded", new Color(0.4f, 0.5f, 0.6f)), null),
-            (FlashState.Channeling, Flash("Boss_Channeling", new Color(1f, 0.1f, 0.6f), 0.9f), null)
+            // Only a tint, so the body stays readable under it. The pose says the rest.
+            (FlashState.Vulnerable, Striding(Flash("Boss_Vulnerable", new Color(1f, 0.72f, 0.1f), 0.13f)), null),
+            (FlashState.Barricaded, Striding(Flash("Boss_Barricaded", new Color(0.3f, 0.42f, 0.55f), 0.2f)), null),
+            (FlashState.Channeling, Striding(Flash("Boss_Channeling", new Color(1f, 0.1f, 0.6f), 0.08f)), null),
+            (FlashState.HitBoss, Striding(Flash("Hit_Boss", new Color(1f, 0.93f, 0.88f), 0.7f)), Striding(Flash("Hit_Boss_Soft", new Color(0.75f, 0.74f, 0.7f), 0.35f)))
         };
+        Striding(Make("Boss", STYLIZED)).SetFloat("_Gradient", 0.25f);
 
         var palette = AssetDatabase.LoadAssetAtPath<FlashPalette>(PALETTE);
         if (palette == null)
@@ -118,6 +121,17 @@ public static class CombatArt
         material.SetFloat("_Swing", isSquad ? 0.7f : 0.6f);
         material.SetFloat("_Bob", isSquad ? 0.07f : 0.05f);
         material.SetFloat("_Sway", 0f);
+        return material;
+    }
+
+    // The stride of a giant. BossPose moves the body, so the shader leaves it alone. Eyes and embers glow in their own paint.
+    private static Material Striding(Material material)
+    {
+        Walking(material, 2);
+        material.SetFloat("_StepLength", 2.4f);
+        material.SetFloat("_Bob", 0f);
+        material.SetColor("_GlowColor", new Color(1.6f, 1.6f, 1.6f));
+        material.SetFloat("_GlowPaint", 1f);
         return material;
     }
 

@@ -31,6 +31,8 @@ public class CameraFollow : MonoBehaviour
     private Vector3 followPosition;
     private Vector3 kick;
     private float kickTime = float.NegativeInfinity;
+    private Vector3 wide;
+    private float wideStart, wideSeconds; // The start of its way back.
 
     void Awake()
     {
@@ -44,6 +46,22 @@ public class CameraFollow : MonoBehaviour
         if (distance.magnitude < kick.magnitude * KickStrength()) return;
         kick = distance;
         kickTime = Time.unscaledTime;
+    }
+
+    /// <summary>Holds this far from its place, then settles into it. Never moves the follow itself.</summary>
+    public void OpenWide(Vector3 offset, float hold, float seconds)
+    {
+        wide = offset;
+        wideStart = Time.time + hold;
+        wideSeconds = seconds;
+    }
+
+    private Vector3 WideOffset()
+    {
+        if (wideSeconds <= 0f) return Vector3.zero;
+        float progress = (Time.time - wideStart) / wideSeconds;
+        if (progress >= 1f) wideSeconds = 0f;
+        return wide * (1f - Mathf.SmoothStep(0f, 1f, progress));
     }
 
     // This is now called manually by the CameraManager.
@@ -65,7 +83,7 @@ public class CameraFollow : MonoBehaviour
         Vector3 desiredPosition = cameraTarget.position + desiredOffset;
 
         followPosition = Vector3.Lerp(followPosition, desiredPosition, followSmoothSpeed);
-        transform.position = followPosition + KickOffset();
+        transform.position = followPosition + KickOffset() + WideOffset();
 
         transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
     }

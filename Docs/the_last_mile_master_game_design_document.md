@@ -17,14 +17,14 @@
 ### Setting & Narrative Premise
 **Sanctuary** is a battered, stationary survivor stronghold clinging to survival in an overrun world. Players lead outward supply raids from Sanctuary into surrounding infected territories—pushing through *the last mile* of hostile highways to haul back Scrap, eliminate escalating infected threats, and extract stranded Specialists.
 
-A supply vehicle frames the start and end of raids as brief thematic context, while clearing regional bosses visibly strengthens Sanctuary back home—transforming makeshift ruins into a fortified stronghold as expeditions push deeper into new territory.
+The squad goes ahead on foot to clear the road for the Sanctuary vehicle behind it. It sets out behind them, holds back during the fight, and comes up the road once it is clear. Each boss arc has its own: an old camp pickup, a fuel tanker, an armored work truck, a battered medicine truck and an armored ambulance. The squad faces every boss alone, and Ground Zero without any vehicle, until the ambulance comes for them at the very end. Clearing regional bosses visibly strengthens Sanctuary back home—transforming makeshift ruins into a fortified stronghold as expeditions push deeper into new territory.
 
 ### Visual Direction: Grounded Stylized
 **"Into the Dead" meets low-poly.** The game pairs a serious survival atmosphere with instant arcade readability on small mobile screens. Moody and tense, but welcoming to a broad audience: neither a toy-like arcade runner nor a drab military simulation. Dread comes from the places themselves, in daylight as well as in the dark.
 * **World & Characters (Grounded):** Muted, weathered environments (cracked asphalt, rusted barricades, shifting regional lighting palettes) and believable tactical silhouettes rather than cartoonish hyper-casual props.
 * **Places Tell the Story:** Each sector has its own named place, ground surface and time of day, and changes from stage to stage on the way to its boss. The Outskirts run from a clear morning on the camp road to a red sunset at the on-ramp. The Industrial Corridor starts in a cold dawn, loses the sun behind the burning fuel depot, hunts the Foreman through the night and ends at first light. The Quarantine Zone follows three lost medicine convoys from a pale outer cordon into a storm, through wards that dead guards still hold, and ends in a silent white dawn where it all began. Whatever the light, threats, gates and warnings must read at a glance.
 * **Turned Civilians:** Zombies have pale flesh and torn everyday clothes, not uniforms in a type color. Their type shows in the shape of the mutation. Riflemen start as desperate civilians and become the armored Sanctuary Guard as Sanctuary's Rank rises.
-* **Combat Feedback (High-Contrast Stylized):** Muzzle flashes shaped like real ones, a stylized burst of blood off an enemy for every bullet that lands, sparks where a shield or barricade stops it, punchy hit-stop and screen shake, color-coded barricades that visibly fall apart, distinct enemy silhouettes, and unmistakable red lane warnings during boss attacks.
+* **Combat Feedback (High-Contrast Stylized):** Muzzle flashes shaped like real ones, a stylized burst of blood off an enemy for every bullet that lands, sparks where a shield or barricade stops it, punchy hit-stop and screen shake, color-coded barricades that visibly fall apart, distinct enemy silhouettes, and unmistakable vermillion lane warnings with chevrons and a closing border during boss attacks.
 * **Gate Colors:** Every gate gets its own strong color, as far as possible from the others, from the road and from enemies. Shape and icon carry the meaning too. There is no colorblind-safe palette to follow.
 * **Player Choice:** Settings offer a Graphics preset (Low, Medium, High, Ultra) on phones, Reduced Flashes and reduced screen shake.
 * **Color Belongs to the Prop:** Gameplay colors stay clear at highway speed, but as painted wood, painted steel, cloth or light, never as a flat colored block. Things have weight: they slam, settle, splinter and burn out.
@@ -76,6 +76,7 @@ Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or toug
 ### Stage Flow
 * **Stage Banner:** Each campaign stage opens with its number and location (e.g. *STAGE 2 — OUTSKIRTS*) for about 2 seconds, without blocking input.
 * **No Dead Air:** On campaign stages, including the stretch before a boss, the clock drops to **3 seconds** once every wave has spawned, no enemy is left, and no open gate, Scrap pickup or rescue is still ahead. This never applies in Endless.
+* **The Convoy:** A won stage shows the vehicle coming up the cleared road for about 2 seconds before the results. After a boss it picks the squad up, in about 3 seconds. A tap skips it. Rewards are saved before it arrives.
 * **Next Stage:** Clearing Stages 1–29 offers *Next Stage*, which launches the following stage directly. A defeat offers *Retry* instead. Clearing the last authored stage returns to the Campaign view. *Sanctuary* and *Main Menu* are always offered too.
 * **One Results Screen:** What the run paid, source by source, with the 2x offer right beside it, one slim row per casualty with its own Medevac, and the ways on, all on one screen. A win gets a gold title and a burst of embers. In a defeat, blood soaks in from the edges. Either way, a warm light breathes behind the button that starts the next run, which also names the next goal (stages to the boss, or the best distance to beat). *Sanctuary* says when an upgrade can be bought. Nothing is locked. If going straight into the next run would cost a Specialist, the button turns red, says who, and takes a second tap: anyone untreated on a **FINAL CHANCE** is lost, and a roster still over its cap dismisses the newest recruit. *Sanctuary* and *Main Menu* cost nobody.
 
@@ -96,12 +97,12 @@ To deliver an immediate Session 1 hook without bloating 3D environment scope, **
 ### Modular 2-Lane Boss Encounters
 Bosses hold the far end of the road, reposition between lanes, and cycle through three readable states:
 1. **Add Phase:** Spawns supporting zombies down the lanes while shifting position.
-2. **Telegraphed Attack:** Highlights a targeted lane with a clear red warning indicator before unleashing a heavy strike or hazard, forcing the player to dodge into the safe lane.
+2. **Telegraphed Attack:** Highlights a targeted lane with a clear vermillion warning before unleashing a heavy strike or hazard, forcing the player to dodge into the safe lane.
 3. **Vulnerable Window:** Pauses briefly to allow focused DPS dumps and Grenadier bursts.
 
 | Stage | Boss | Attack | Counterplay |
 | :--- | :--- | :--- | :--- |
-| 5 | **Roadblock** | Slams the squad's lane | Leave the red lane |
+| 5 | **Roadblock** | Slams the squad's lane | Leave the marked lane |
 | 10 | **Tanker** | Leaves burning pools in alternating lanes | Weave |
 | 15 | **Foreman** | Hides behind a barricade and uses both attacks above | Break the barricade in time for a full window |
 | 20 | **The Siren** | Channels a scream in the other lane while Runners rush yours. If it finishes, a large wave comes | Shoot her until the magenta bar is empty. A grenade counts three times |
@@ -122,7 +123,7 @@ Told only through short radio lines from one dispatcher at Sanctuary, at the sta
 | 26-30 | Quarantine: Ground Zero | Find where the outbreak started, and end it |
 
 ### Replayability & Endgame (Zero Extra Art)
-* **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. The offer takes the timer's place at the top of the screen, so it never covers the road, and does nothing unless it is tapped. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
+* **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. The offer takes the timer's place at the top of the screen, so it never covers the road, and does nothing unless it is tapped. The camp pickup then comes to pick the squad up. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
 * **Hard / Nightmare Mode:** Unlocks across Locations 1–3 upon clearing Stage 30, doubling campaign length with tougher scaling and higher Tier 3 Specialist drop rates.
 
 ---

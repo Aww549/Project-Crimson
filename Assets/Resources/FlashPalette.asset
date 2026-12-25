@@ -41,11 +41,14 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: ed8fda8d122a9a54491222acaa05e600, type: 2}
     softMaterial: {fileID: 0}
   - state: 9
-    material: {fileID: 2100000, guid: 749684156ba430842a191cbd45755c40, type: 2}
+    material: {fileID: 2100000, guid: 9b09d9352d57aff4bad3ca03b1c4f5d8, type: 2}
     softMaterial: {fileID: 0}
   - state: 10
     material: {fileID: 2100000, guid: 3826ce48cd45d044ab42c1f81484e161, type: 2}
     softMaterial: {fileID: 0}
+  - state: 12
+    material: {fileID: 2100000, guid: ca6885349587dac44921ba3384aa109b, type: 2}
+    softMaterial: {fileID: 2100000, guid: b1cb822f869ff224bb41ba8bbbf4522c, type: 2}
   bloodMaterial: {fileID: 2100000, guid: aced58279e6736041b98a659b60e4fde, type: 2}
   sparkMaterial: {fileID: 2100000, guid: 5d59757f9bf4a6d418e01cb01c80fcd9, type: 2}
   shieldMaterial: {fileID: 2100000, guid: f13dff3ba1562224aaa549f7db8b5770, type: 2}

@@ -211,6 +211,59 @@ public static class ArtReview
         UnityEngine.Object.DestroyImmediate(sheet);
     }
 
+    /// <summary>
+    /// One boss on its own stage: close up from the front and the back, as a silhouette and open, then in the real view at the
+    /// distance it holds: walking, winding up halfway through the warning, open, and the warning again in gray.
+    /// </summary>
+    public static void Boss(string prefab, int stage, string biomeName, string label)
+    {
+        RenderPipelineAsset own = QualitySettings.renderPipeline;
+        QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+        try
+        {
+            BiomeLook look = Biome(biomeName).Look(stage);
+            var tiles = new List<Texture2D>();
+            using (var set = new Stage(look, stage))
+            {
+                GameObject boss = set.Boss(prefab, new Vector3(2.5f, 2f, 28f), BossStance.Walk, FlashState.None, -1f);
+                set.Look(new Vector3(5f, 5f, 17.5f), new Vector3(2.4f, 2.7f, 28f), 42f);
+                tiles.Add(set.Shoot(WIDE, TALL));
+                set.Look(new Vector3(-3.5f, 5.5f, 37f), new Vector3(2.5f, 2.7f, 28f), 42f);
+                tiles.Add(set.Shoot(WIDE, TALL));
+                set.Look(new Vector3(2.5f, 6f, 16f), new Vector3(2.5f, 2.7f, 28f), 40f);
+                tiles.Add(set.Silhouette(boss));
+                foreach (BossPose pose in boss.GetComponentsInChildren<BossPose>()) pose.Show(BossStance.Open, 2);
+                foreach (HitFlash flash in boss.GetComponentsInChildren<HitFlash>()) flash.SetRest(FlashState.Vulnerable);
+                tiles.Add(set.Shoot(WIDE, TALL));
+            }
+            var states = new List<(BossStance stance, FlashState state, float progress)> { (BossStance.Walk, FlashState.None, -1f) };
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{prefab}.prefab");
+            if (asset.GetComponentInChildren<LaneStrike>(true) != null) states.Add((BossStance.WindUp, FlashState.None, 0.6f));
+            if (asset.GetComponent<HazardAttack>() != null) states.Add((BossStance.Throw, FlashState.None, -1f));
+            if (asset.GetComponent<ScreamAttack>() != null) states.Add((BossStance.Channel, FlashState.Channeling, -1f));
+            if (asset.GetComponent<BarricadeAttack>() != null || asset.GetComponent<WardenAttack>() != null) states.Add((BossStance.Guard, FlashState.Barricaded, -1f));
+            states.Add((BossStance.Open, FlashState.Vulnerable, -1f));
+            foreach ((BossStance stance, FlashState state, float progress) in states)
+            {
+                using (var set = new Stage(look, stage))
+                {
+                    set.Squad(stage <= 5 ? 1 : stage <= 15 ? 2 : 3, 3, 5, new Vector3(-2.5f, 0f, 0f));
+                    set.Boss(prefab, new Vector3(progress >= 0f ? -2.5f : 2.5f, 2f, 28f), stance, state, progress);
+                    if (stance == BossStance.Throw) set.Hazards(prefab == "Boss_PatientZero" ? "InfectedPool" : "LaneHazard");
+                    if (progress < 0f && stance != BossStance.Throw) for (int i = 0; i < 3; i++) set.Add(Shambler(i, (Horde)Mathf.Clamp((stage - 1) / 5, 0, 5)), new Vector3(-2.5f, 0f, 14f + i * 4f));
+                    set.GameCamera();
+                    tiles.Add(set.Shoot(WIDE, TALL));
+                }
+            }
+            tiles.Add(Recolor(tiles[5], color => { float grey = Vector3.Dot(color, new Vector3(0.2126f, 0.7152f, 0.0722f)); return new Vector3(grey, grey, grey); }));
+            Directory.CreateDirectory(FOLDER);
+            Save(tiles, 4, $"{prefab}_{label}");
+        }
+        finally
+        {
+            QualitySettings.renderPipeline = own;
+        }
+    }
     // The squad with ten riflemen and every class, and zombies from 10 to 45 meters ahead in both lanes.
     private static Texture2D GameView(BiomeLook look, int stage)
     {
@@ -460,6 +513,43 @@ public static class ArtReview
             return added;
         }
 
+        /// <summary>A boss in one stance. With a progress from 0 to 1 its strike is on the way, drawn as LaneStrike does.</summary>
+        /// <summary>One about to land, and two that burn.</summary>
+        public void Hazards(string prefab)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                Transform hazard = Place($"Assets/Prefabs/{prefab}.prefab", new Vector3(i % 2 == 0 ? -2.5f : 2.5f, 0f, 6f + i * 7f)).transform;
+                hazard.Find("Marker").gameObject.SetActive(i == 0);
+                hazard.Find("Marker/Closing").localScale = new Vector3(0.6f, 1f, 0.6f);
+                hazard.Find("Pool").gameObject.SetActive(i > 0);
+                hazard.Find("Canister").gameObject.SetActive(i == 0);
+                hazard.Find("Canister").localPosition = new Vector3(0f, 4.5f, 5f);
+            }
+        }
+
+        public GameObject Boss(string prefab, Vector3 root, BossStance stance, FlashState state, float progress)
+        {
+            GameObject boss = Place($"Assets/Prefabs/{prefab}.prefab", root);
+            boss.GetComponent<BossPose>().Show(stance);
+            boss.GetComponent<HitFlash>().SetRest(state);
+            var partner = boss.GetComponentInChildren<BossPartner>();
+            if (partner != null)
+            {
+                partner.transform.localPosition = new Vector3(root.x > 0f ? -5f : 5f, 0f, 0f);
+                partner.GetComponent<BossPose>().Show(stance == BossStance.Open ? stance : BossStance.Walk);
+                if (stance == BossStance.Open) partner.HitFlash.SetRest(state);
+            }
+            if (progress < 0f) return boss;
+            const float LENGTH = 32f, NEAR = -5f;
+            Transform strike = boss.GetComponentInChildren<LaneStrike>(true).transform, warning = strike.Find("Warning"), fill = strike.Find("Fill");
+            strike.gameObject.SetActive(true);
+            warning.position = new Vector3(root.x, 0.05f, NEAR + LENGTH * 0.5f);
+            warning.localScale = new Vector3(4.5f, 0.02f, LENGTH);
+            fill.position = new Vector3(root.x, 0.08f, NEAR + LENGTH - LENGTH * progress * 0.5f);
+            fill.localScale = new Vector3(4.5f, 0.02f, LENGTH * progress);
+            return boss;
+        }
         // In the formation of PlayerVisuals and SpecialistSquad.
         public void Crowd(int rank)
         {

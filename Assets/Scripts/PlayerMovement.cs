@@ -51,14 +51,25 @@ public class PlayerMovement : MonoBehaviour
         targetLane = lane;
     }
 
+#if !SWARM_SIM
+    /// <summary>The share of its speed the squad walks at. Only slows once a run is won.</summary>
+    public float Pace { get; set; } = 1f;
+#endif
+
     void Update()
     {
         // Always move forward
+#if SWARM_SIM
         transform.Translate(Vector3.forward * moveSpeed * Time.deltaTime);
-
-        ReadKeyboard();
-        ReadTouches();
-        ReadMouse();
+#else
+        transform.Translate(Vector3.forward * moveSpeed * Pace * Time.deltaTime);
+        if (RunManager.Instance.State == RunState.Running)
+#endif
+        {
+            ReadKeyboard();
+            ReadTouches();
+            ReadMouse();
+        }
 
         Vector3 targetPosition = transform.position;
         targetPosition.x = LaneX;

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BiomeData
   locationName: Outskirts
   locationNumber: 1
-  horde: {fileID: 11400000, guid: e0f82b622b987364d90bd38ef68cd7c3, type: 2}
+  horde: 0
   looks:
   - firstStage: 1
     groundMesh: {fileID: 4300000, guid: bae39de8f24b67a4786b4278e939b29c, type: 2}

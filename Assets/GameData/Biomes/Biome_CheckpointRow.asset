@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BiomeData
   locationName: 'Quarantine: Checkpoint Row'
   locationNumber: 3
-  horde: {fileID: 11400000, guid: d8a718524e9284b4cb0b13fc072ebad6, type: 2}
+  horde: 3
   looks:
   - firstStage: 16
     groundMesh: {fileID: 4300000, guid: 5638f354ce4e89d42b5ad80dd99cd768, type: 2}

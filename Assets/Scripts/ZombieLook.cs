@@ -12,8 +12,9 @@ public class ZombieLook : MonoBehaviour
     public Mesh[] looks = new Mesh[0];
 
 #if !SWARM_SIM
-    // One deck for each kind, found by its first mesh. It never touches UnityEngine.Random, which spawns share.
-    private static readonly Dictionary<Mesh, RoadsideDeck> decks = new Dictionary<Mesh, RoadsideDeck>();
+    // One deck for each kind and number of bodies. Never found by mesh, which would keep every horde in memory. It never
+    // touches UnityEngine.Random, which spawns share.
+    private static readonly Dictionary<(ZombieArchetype, int), RoadsideDeck> decks = new Dictionary<(ZombieArchetype, int), RoadsideDeck>();
 
     private ZombieArchetype archetype;
     private Mesh[] bodies;
@@ -31,7 +32,8 @@ public class ZombieLook : MonoBehaviour
         if (wanted != bodies)
         {
             bodies = wanted;
-            if (!decks.TryGetValue(bodies[0], out deck)) decks.Add(bodies[0], deck = new RoadsideDeck(bodies.Length, bodies.Length));
+            var key = (archetype, bodies.Length);
+            if (!decks.TryGetValue(key, out deck)) decks.Add(key, deck = new RoadsideDeck(bodies.Length, bodies.Length));
         }
         figure.sharedMesh = bodies[deck.Next()];
     }
@@ -39,9 +41,9 @@ public class ZombieLook : MonoBehaviour
     private Mesh[] Bodies()
     {
         // The pool warms up before the run has started.
-        BiomeData biome = RunManager.Instance != null ? RunManager.Instance.Biome : null;
-        if (biome == null || biome.horde == null) return looks;
-        Mesh[] own = biome.horde.Bodies(archetype);
+        HordeData horde = RunManager.Instance != null ? RunManager.Instance.Horde : null;
+        if (horde == null) return looks;
+        Mesh[] own = horde.Bodies(archetype);
         return own.Length > 0 ? own : looks;
     }
 #endif
