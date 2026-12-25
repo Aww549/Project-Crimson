@@ -15,21 +15,43 @@ public static class SpecialistArt
     // Where all three hold their weapon. SpecialistSquad shows the flash here.
     private const float REACH = 0.88f;
 
-    public static MeshKit Build(SpecialistClass kind, int tier, bool isFemale)
+    /// <summary>Seated ones have put their weapon down. It leans beside them.</summary>
+    public static MeshKit Build(SpecialistClass kind, int tier, bool isFemale, bool isSeated = false)
     {
         var kit = new MeshKit(300 + (int)kind * 20 + tier * 2 + (isFemale ? 1 : 0));
         switch (kind)
         {
-            case SpecialistClass.Sniper: Sniper(kit, tier, isFemale); break;
-            case SpecialistClass.Engineer: Engineer(kit, tier, isFemale); break;
-            default: Grenadier(kit, tier, isFemale); break;
+            case SpecialistClass.Sniper: Sniper(kit, tier, isFemale, isSeated); break;
+            case SpecialistClass.Engineer: Engineer(kit, tier, isFemale, isSeated); break;
+            default: Grenadier(kit, tier, isFemale, isSeated); break;
         }
-        return kit;
+        if (!isSeated) return kit;
+
+        kit.Sit();
+        int first = kit.TriangleCount;
+        if (kind == SpecialistClass.Sniper) LongRifle(kit, tier);
+        else if (kind == SpecialistClass.Engineer) Hold(kit, Gun.Carbine, REACH);
+        else DrumLauncher(kit, tier);
+        // Muzzle up, its butt on the ground.
+        Matrix4x4 lean = Matrix4x4.TRS(new Vector3(kind == SpecialistClass.Grenadier ? 0.5f : 0.4f, kind == SpecialistClass.Sniper ? 0.2f : 0f, 0.08f), Quaternion.Euler(-6f, 0f, -7f) * Quaternion.Euler(-90f, 0f, 0f), Vector3.one);
+        return kit.MoveSince(first, lean * Matrix4x4.Translate(new Vector3(-0.08f, -1.28f, 0f)));
+    }
+
+    // Around the fire: on the knees, held out to the warmth, or folded.
+    private static void RestingArms(MeshKit kit, Person who, float sleeve, Color gloves, SpecialistClass kind)
+    {
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector3 elbow = new Vector3(side * 0.33f * who.Wide, 1.12f, 0.12f), hand = new Vector3(side * 0.14f, 0.99f, 0.36f);
+            if (kind == SpecialistClass.Engineer) (elbow, hand) = (new Vector3(side * 0.3f * who.Wide, 1.12f, 0.2f), new Vector3(side * 0.11f, 1.14f, 0.5f));
+            if (kind == SpecialistClass.Grenadier) (elbow, hand) = (new Vector3(side * 0.28f * who.Wide, 1.05f, 0.26f), new Vector3(side * 0.05f, 1.04f, 0.52f));
+            Arm(kit, who, side, elbow, hand, sleeve, gloves);
+        }
     }
 
     // Sniper
     #region
-    private static void Sniper(MeshKit kit, int tier, bool isFemale)
+    private static void Sniper(MeshKit kit, int tier, bool isFemale, bool isSeated)
     {
         var who = new Person { isFemale = isFemale, skin = isFemale ? FAIR : BROWN, hair = isFemale ? BLOND_HAIR : BLACK_HAIR, headgear = Hat.Hood, hat = PLUM, top = DARK_PLUM * 1.2f, legs = DARK_PLUM, bulk = 0.92f };
         Legs(kit, who, tier >= 2, DARK_PLUM * 1.5f);
@@ -63,6 +85,11 @@ public static class SpecialistArt
             Shoulders(kit, who, WHITE * 0.92f, 1.2f, GOLD);
             kit.Paint(GOLD).Lathe(new Vector3(0f, 1.6f, -0.005f), new Vector3(-10f, 0f, 0f), new Vector3(1f, 1f, 1.05f), 8, false, new Vector2(0.187f, -0.012f), new Vector2(0.187f, 0.022f)); // Around the hood.
         }
+        if (isSeated)
+        {
+            RestingArms(kit, who, 1f, STRAP * 1.2f, SpecialistClass.Sniper);
+            return;
+        }
         Arms(kit, who, 1f, STRAP * 1.2f);
         LongRifle(kit, tier);
     }
@@ -84,7 +111,7 @@ public static class SpecialistArt
 
     // Engineer
     #region
-    private static void Engineer(MeshKit kit, int tier, bool isFemale)
+    private static void Engineer(MeshKit kit, int tier, bool isFemale, bool isSeated)
     {
         var who = new Person { isFemale = isFemale, skin = isFemale ? TAN : FAIR, hair = isFemale ? BLACK_HAIR : RED_HAIR, cut = isFemale ? Hair.Tail : Hair.Short, headgear = Hat.HardHat, hat = tier == 3 ? WHITE : HAZARD, top = WHITE * 0.9f, legs = new Color(0.38f, 0.46f, 0.56f), bulk = 1.04f };
         Legs(kit, who, true, tier == 1 ? STRAP * 1.3f : STEEL);
@@ -109,9 +136,11 @@ public static class SpecialistArt
             kit.At(Vector3.zero).Paint(WHITE * 0.95f).Brick(new Vector3(0f, 1.34f, 0.235f), new Vector3(0.32f, 0.22f, 0.06f), 0.02f, new Vector3(8f, 0f, 0f), 1.1f);
             kit.Paint(GOLD).Lathe(new Vector3(0f, 1.675f, 0.07f), default, new Vector3(1f, 1f, 1.12f), 8, false, new Vector2(0.173f, 0.02f), new Vector2(0.168f, 0.05f));
         }
-        Arms(kit, who, 0.6f, HAZARD * 0.85f);
+        if (isSeated) RestingArms(kit, who, 0.6f, HAZARD * 0.85f, SpecialistClass.Engineer);
+        else Arms(kit, who, 0.6f, HAZARD * 0.85f);
         // A tool belt.
         kit.At(Vector3.zero).Paint(STRAP * 1.2f).Brick(new Vector3(0.21f, 0.98f, -0.02f), new Vector3(0.1f, 0.17f, 0.17f), 0.02f).Brick(new Vector3(-0.21f, 0.98f, -0.02f), new Vector3(0.1f, 0.17f, 0.17f), 0.02f);
+        if (isSeated) return;
         Hold(kit, Gun.Carbine, REACH);
         if (tier >= 2) kit.At(new Vector3(0.08f, 1.27f, 0f)).Paint(HAZARD).Brick(new Vector3(0f, 0.09f, 0.38f), new Vector3(0.09f, 0.08f, 0.2f), 0.015f).At(Vector3.zero);
     }
@@ -145,7 +174,7 @@ public static class SpecialistArt
 
     // Grenadier
     #region
-    private static void Grenadier(MeshKit kit, int tier, bool isFemale)
+    private static void Grenadier(MeshKit kit, int tier, bool isFemale, bool isSeated)
     {
         var who = new Person { isFemale = isFemale, skin = isFemale ? BROWN : TAN, hair = isFemale ? RED_HAIR : BLACK_HAIR, cut = !isFemale ? Hair.None : tier == 3 ? Hair.Braid : Hair.Bun, headgear = tier == 3 ? Hat.Helmet : Hat.Bandana, hat = tier == 3 ? OLIVE : HAZARD * 0.95f, top = tier == 1 ? WHITE * 0.85f : OLIVE, legs = DARK_OLIVE * 1.15f, bulk = isFemale ? 1.38f : 1.32f };
         Legs(kit, who, tier >= 2, DARK_OLIVE * 1.6f);
@@ -178,6 +207,11 @@ public static class SpecialistArt
             kit.Paint(GOLD).Brick(new Vector3(0f, 1.41f, 0.28f), new Vector3(0.28f, 0.04f, 0.03f), 0.008f, new Vector3(8f, 0f, 0f));
         }
         Shoulders(kit, who, tier == 1 ? DARK_OLIVE * 1.5f : OLIVE, tier == 1 ? 1f : tier == 2 ? 1.25f : 1.5f, tier == 3 ? GOLD : default);
+        if (isSeated)
+        {
+            RestingArms(kit, who, tier == 1 ? 0f : 1f, STRAP * 1.3f, SpecialistClass.Grenadier);
+            return;
+        }
         Arms(kit, who, tier == 1 ? 0f : 1f, STRAP * 1.3f);
         DrumLauncher(kit, tier);
     }

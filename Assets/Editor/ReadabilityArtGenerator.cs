@@ -72,6 +72,10 @@ public static class ReadabilityArtGenerator
         Save("Tab_Campfire", point => Mathf.Max(Tongue(point + new Vector2(0f, 0.3f), 1f), -Tongue(point + new Vector2(0f, 0.5f), 0.5f)));
         Save("Icon_FortifyAmmo", Bullets);
         Save("Icon_CombatTraining", Soldier);
+        Save("Icon_FirstAidKit", point => Mathf.Min(Mathf.Max(Box(point, new Vector2(0f, -0.12f), new Vector2(0.8f, 0.58f), 0.12f), -Plus((point - new Vector2(0f, -0.12f)) / 0.5f) * 0.5f), Mathf.Max(Box(point, new Vector2(0f, 0.5f), new Vector2(0.32f, 0.2f), 0.08f), -Box(point, new Vector2(0f, 0.46f), new Vector2(0.2f, 0.12f), 0.04f))));
+        Save("Icon_ScrapScavenging", SCRAP_PILE);
+        // One in front, and two behind who wait for their place.
+        Save("Icon_SquadSlots", point => Soldier((point - new Vector2(-0.48f, 0.12f)) / 0.62f) * 0.62f, point => Soldier((point - new Vector2(0.48f, 0.12f)) / 0.62f) * 0.62f, point => Soldier((point - new Vector2(0f, -0.16f)) / 0.78f) * 0.78f);
         SaveSprite(UI_FOLDER + "Scrap", ICON_PIXELS, ICON_PIXELS, ScrapPixel);
 
         // One slat of a roll-up shutter: light on its upper edge, and a dark gap under it.

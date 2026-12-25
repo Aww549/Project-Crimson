@@ -10,6 +10,8 @@ public class MenuFactory
     public static readonly Color DISABLED_COLOR = new Color(0.45f, 0.47f, 0.52f);
     public static readonly Color MUTED_COLOR = new Color32(148, 163, 184, 255);
     public static readonly Color ACCENT_TEXT_COLOR = new Color32(28, 25, 23, 255);
+    /// <summary>Tints the steel plate that cards on a shutter are made of.</summary>
+    public static readonly Color PLATE_COLOR = new Color32(66, 80, 108, 255);
     public static readonly Color GOLD_COLOR = new Color32(250, 204, 21, 255);
     private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 250);
     private static readonly Color BACKDROP_COLOR = new Color32(10, 14, 26, 255);
@@ -56,6 +58,30 @@ public class MenuFactory
         rect.offsetMin = new Vector2(0f, -offset - height);
         rect.offsetMax = new Vector2(0f, -offset);
         return rect;
+    }
+
+    /// <summary>Like TopStrip, with a margin at both sides. The left one can be wider.</summary>
+    public static RectTransform FromTop(Transform parent, string name, float top, float margin, float height, float? left = null)
+    {
+        RectTransform rect = FullScreen(parent, name);
+        PlaceFromTop(rect, top, margin, height, left);
+        return rect;
+    }
+
+    public static void PlaceFromTop(RectTransform rect, float top, float margin, float height, float? left = null)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(left ?? margin, -top - height);
+        rect.offsetMax = new Vector2(-margin, -top);
+    }
+
+    /// <summary>Takes a share of its parent, and all of its height if nothing else is said.</summary>
+    public static void Fill(RectTransform rect, float left, float right, float low = 0f, float high = 1f)
+    {
+        rect.anchorMin = new Vector2(left, low);
+        rect.anchorMax = new Vector2(right, high);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
     /// <summary>A full-width strip along the parent's bottom edge.</summary>
@@ -174,6 +200,17 @@ public class MenuFactory
         label.enableAutoSizing = true;
         label.fontSizeMax = fontSize;
         label.fontSizeMin = 24f;
+        return label;
+    }
+
+    /// <summary>Text that fills a place of its own and never wraps by itself. Shrinks down to what is still easy to read.</summary>
+    public TextMeshProUGUI Line(RectTransform place, float size, TextAlignmentOptions alignment)
+    {
+        TextMeshProUGUI label = Label(place, place.name, Vector2.zero, Vector2.zero, size);
+        Fill(label.rectTransform, 0f, 1f);
+        label.alignment = alignment;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.fontSizeMin = 28f;
         return label;
     }
 

@@ -296,8 +296,8 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | Step | What | Changes combat? |
 | :--- | :--- | :--- |
 | 1. E5a, second pass | Signs instead of name plates, markers only when needed, no header (done, passed on 2026-12-25) | No |
-| 2. E5b test | The Armory only, at Ranks 1 and 4: the camera glides in, the open building with its gunsmith fills the left 40%, and the upgrades drop down on the right. New narrow upgrade card. Also the hover light, and the Armory sign on its roof (built, waits for its playtest) | No |
-| 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit | No |
+| 2. E5b test | The Armory only, at Ranks 1 and 4: the camera glides in, the open building with its gunsmith fills the left 40%, and the upgrades drop down on the right. New narrow upgrade card. Also the hover light, and the Armory sign on its roof (done, passed on 2026-12-25) | No |
+| 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit (built, waits for its playtest) | No |
 | 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling | No |
 | 5. E5c, part 2 | Campaign as a road map, run HUD on one line, results with Loot and Stage reward and a 2x LOOT button without a number, the vehicle drives off into the mist, last pass over the Main Menu | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
@@ -315,11 +315,16 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Camera:** `CampView` holds a `Shop` for every building that opens up: where the camera stands on a tall and on a wide screen, its lid, its inside and its vendor. It glides in within 0.6 s and out within 0.45 s, on real time, and never swings past its goal. It aims so the vendor stands in the middle of the free 40%, on any screen shape.
 - **The building opens:** at Rank 1 the tarp slides up its poles, at Rank 4 a hatch lifts. The inside and the vendor only exist while somebody looks in. Their lamplight is painted on (`MeshKit.LampLit`, material `CampInside`). Up close the building casts no shadow, because the edges would be jagged on a phone.
 - **Panel:** `BuildingPanel` is a steel shutter that falls and stops without a bounce. Cards are stacked on a tall screen and side by side on a wide one. `UpgradeCardUI` is the new card.
-- **Until step 3:** Hospital, Workshop and Campfire keep their old screens and `UpgradeRowUI`. It goes away once they open up.
-- **Cost:** about 80 draw calls inside, 104 to 112 in the hub, no memory per frame. A camp has 3.9 to 4.5 MB of meshes.
 
-**Steps 3 to 6 in detail**
-- **Step 3, vendors:** a gunsmith (built), a nurse (worn scrubs and one lamp, then a clean uniform, monitors and beds) and a mechanic (bare hands in a broken garage, then a crane, sparks and a welding mask). They stay nameless until the story pass in 5A. Ranks 2 and 3 get looks of their own.
+**Step 3, as built**
+- **Four Ranks:** `Camp_Rank1` to `Camp_Rank4`, from `CampArt.cs` (ground, wall, gate, yard) and `CampArt.Buildings.cs`. Ruins: scrap wall, tarp, torn tent, broken garage, barrel fire. Outpost: log palisade, plank stall, mended tent, timber workshop, stone ring and logs. Fortified Camp: steel sheets, container, clean ward, steel hall, a pot over the fire. Stronghold: concrete, two towers, monitors, crane, banners.
+- **Every building opens:** two curtains at the Hospital. A tarp, two barn doors or a roller shutter at the Workshop. The board with the name folds back, so no cut-off letters hang over the vendor.
+- **Vendors:** `VendorArt.cs` has the gunsmith, the nurse and the mechanic at four Ranks, always the same faces. They stay nameless until the story pass in 5A.
+- **The crew sits** (`MeshKit.Sit`, `SpecialistArt.Build` with isSeated) with the weapon leaning beside them, on seats that get better with the Rank. A Downed Specialist leaves an empty seat. Recovering ones sit on two benches at the Hospital. These figures belong to the camp prefab, so a run never loads them.
+- **Panels:** `BuildingPanel` takes any `PanelBlock` and scrolls when they do not fit. `PatientListUI` replaces `HospitalPanel`, and `UpgradeRowUI` is gone. The Campfire has a `RosterSheet`: its cards need the width, so on a tall screen the crew sits above and the roster rises below. Step 4 replaces the cards.
+- **Cost:** 132 to 139 draw calls in the hub, 93 to 149 inside, 98,000 to 157,000 triangles with shadows (PC pipeline), no memory per frame. A camp has 4.1 to 5.5 MB of meshes. To check on the phone in step 7.
+
+**Steps 4 to 6 in detail**
 - **Step 4, portraits:** rendered in the Editor from the models, 3 classes, 3 Tiers and 2 bodies. The ring shows the Tier: steel, blue, gold. Order: Tier, then traits (good ones raise, flaws lower), then class. Recovering and Downed form their own group below. The whole card deploys, and a tap on a slot sends the Specialist back.
 - **Step 5, campaign:** a road that winds through the sectors with all 30 stages, the vehicle at the current one, bosses as larger stops, squad portraits below. HUD on one line: health, progress bar, Scrap, with meters instead of the bar in Endless. The vehicle speeds off into the mist in about 2.5 s, a tap skips it, and the results fade in without a freeze.
 - **Step 6, pacing, values to start from:** wake at about 110 m instead of 55 to 60. Shambler 2.2 m/s (0.8 today), Heavy 1.5 (0.5), Spitter 1.5 (0.6), Runner 7 (4.5). Spitters get their own spitting range, or they would spit more often. A small pack behind the last gates of all six boss stages. In Endless, loot rows always bring a few enemies and Runners come in pairs. The swarm gets a "longest quiet time" column. Order: golden check, change, small batch, 240 campaigns, playtest, new golden batch.
@@ -334,7 +339,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
   - **Markers:** nothing floats over the camp unless it needs the player: DOWNED and FINAL CHANCE over the Hospital, DISMISS over the Campfire. Only FINAL CHANCE pulses. Whoever recovers stands there, so that needs no marker.
   - **Light:** dusk at every Rank, close to the Main Menu. Rank 1 has little more than a barrel fire, Rank 4 glows. Progress reads as light and safety.
   - **Tapping:** the building is the button. An invisible area covers it and its sign (`CampTouch`), at least 200 units, and opens today's screen through `SceneTransitionManager.OpenSanctuaryOverlay`.
-  - **Building it:** `CampArt.cs` with `MeshKit` and `SectorArt.Save`, one prefab per Rank in `Resources/Camp`, and a `CampView` that loads only the current Rank and seats people from `FigureLibrary`. No scene edit. Until E5b, Rank 2 shows Rank 1 and Rank 3 shows Rank 4.
+  - **Building it:** `CampArt.cs` with `MeshKit` and `SectorArt.Save`, one prefab per Rank in `Resources/Camp`, and a `CampView` that loads only the current Rank and seats people from `FigureLibrary`. No scene edit.
   - **Screens:** 16:9 to 19.5:9. There is no header: Scrap shows inside every building, the squad at the fire and the Rank over the gate. Each camp has under 4 MB of meshes, figures included, on top of the 5.1 MB before, against 60 MB. 100 to 108 draw calls, 97,000 to 111,000 triangles with shadows, and no memory per frame.
 - **E5b Build:** all four Ranks. Each building has four states:
 

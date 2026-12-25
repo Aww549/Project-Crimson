@@ -3,96 +3,83 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// One upgrade on the panel of an open building: what it is, how far it has come, what the next level brings and what it
-/// costs. As wide as its place allows. Keeps itself up to date while it is showing.
+/// One thing Sanctuary sells, an upgrade or the next Squad Slot: what it is, how far it has come, what the next level brings
+/// and what it costs. Keeps itself up to date while it is showing.
 /// </summary>
-public class UpgradeCardUI : MonoBehaviour
+public class UpgradeCardUI : PanelBlock
 {
-    public const float HEIGHT = 452f;
-
     private const float PAD = 26f;
     private const float ICON = 104f;
     private const float NOTCH_GAP = 5f;
-    private const float PRICE_SIZE = 54f;
-    private const float DIGIT_WIDTH = 0.3f; // Half of a digit's width, as a share of its size.
-    private static readonly Color PLATE_COLOR = new Color32(66, 80, 108, 255);
+    private const float CAPTION = 38f, BUTTON = 108f;
     private static readonly Color WELL_COLOR = new Color32(12, 17, 30, 255);
     private static readonly Color LEVEL_COLOR = new Color32(251, 191, 36, 255);
     private static readonly Color EMPTY_COLOR = new Color32(21, 28, 45, 255);
     private static readonly Color NEXT_COLOR = new Color32(134, 239, 172, 255);
 
-    private SanctuaryUpgrade upgrade;
+    private SanctuaryUpgrade? upgrade; // Null sells Squad Slots.
+    private float height;
     private RectTransform notchArea;
     private Image[] notches;
     private TextMeshProUGUI levelText, nowText, nextText, captionText;
-    private Image arrow, priceIcon;
-    private Button buyButton;
+    private Image arrow;
+    private PriceButton buyButton;
     private PurchaseFlash flash;
     private ButtonGlow buyGlow;
 
-    /// <summary>Fills its parent from left to right. The panel decides where it goes.</summary>
-    public static UpgradeCardUI Create(MenuFactory factory, Transform parent, SanctuaryUpgrade upgrade)
+    public override float Height => height;
+
+    /// <summary>Pass null to sell Squad Slots.</summary>
+    public static UpgradeCardUI Create(MenuFactory factory, Transform parent, SanctuaryUpgrade? upgrade)
     {
-        RectTransform rect = MenuFactory.TopStrip(parent, upgrade + " Card", 0f, HEIGHT);
-        var card = rect.gameObject.AddComponent<UpgradeCardUI>();
+        var card = MenuFactory.FullScreen(parent, Name(upgrade) + " Card").gameObject.AddComponent<UpgradeCardUI>();
         card.Build(factory, upgrade);
         return card;
     }
 
-    private void Build(MenuFactory factory, SanctuaryUpgrade sold)
+    private static string Name(SanctuaryUpgrade? upgrade) => upgrade.HasValue ? upgrade.Value.ToString() : "SquadSlots";
+
+    private void Build(MenuFactory factory, SanctuaryUpgrade? sold)
     {
         upgrade = sold;
-        MenuFactory.Plate(MenuFactory.FullScreen(transform, "Plate"), "UI/Plate", PLATE_COLOR);
+        // Scavenging raises three things at once, and needs a second line for two of them.
+        float caption = sold == SanctuaryUpgrade.ScrapScavenging ? CAPTION * 2f : CAPTION;
+        height = 280f + caption + BUTTON + PAD;
+
+        MenuFactory.Plate(MenuFactory.FullScreen(transform, "Plate"), "UI/Plate", MenuFactory.PLATE_COLOR);
         flash = PurchaseFlash.Create(transform, Vector2.zero);
         flash.FillParent();
 
-        RectTransform well = Area("Icon", new Vector2(PAD, -PAD - ICON), new Vector2(PAD + ICON, -PAD), false);
+        RectTransform well = MenuFactory.FromTop(transform, "Icon", PAD, PAD, ICON);
+        well.anchorMax = new Vector2(0f, 1f);
+        well.offsetMax = new Vector2(PAD + ICON, -PAD);
         MenuFactory.Plate(well, "UI/Rounded", WELL_COLOR);
-        MenuFactory.Icon(well, "UI/Icon_" + sold, LEVEL_COLOR, 14f);
+        MenuFactory.Icon(well, "UI/Icon_" + Name(sold), LEVEL_COLOR, 14f);
 
         float beside = PAD + ICON + 20f;
-        TextMeshProUGUI title = Text(factory, Area("Title", new Vector2(beside, -84f), new Vector2(-PAD, -22f), true), 46f, TextAlignmentOptions.Left);
+        TextMeshProUGUI title = factory.Line(MenuFactory.FromTop(transform, "Title", 22f, PAD, 62f, beside), 46f, TextAlignmentOptions.Left);
         title.font = factory.TitleFont;
         title.characterSpacing = 2f;
-        title.text = UpgradeRowUI.Title(sold);
-        levelText = Text(factory, Area("Level", new Vector2(beside, -128f), new Vector2(-PAD, -86f), true), 32f, TextAlignmentOptions.Left);
+        title.text = Title(sold);
+        levelText = factory.Line(MenuFactory.FromTop(transform, "Level", 86f, PAD, 42f, beside), 32f, TextAlignmentOptions.Left);
         levelText.color = MenuFactory.MUTED_COLOR;
         flash.SetText(levelText);
 
-        notchArea = Area("Notches", new Vector2(PAD, -170f), new Vector2(-PAD, -150f), true);
+        notchArea = MenuFactory.FromTop(transform, "Notches", 150f, PAD, 20f);
 
-        RectTransform effect = Area("Effect", new Vector2(PAD, -262f), new Vector2(-PAD, -178f), true);
-        nowText = Text(factory, Part(effect, 0f, 0.42f), 84f, TextAlignmentOptions.Right);
-        nextText = Text(factory, Part(effect, 0.58f, 1f), 84f, TextAlignmentOptions.Left);
+        RectTransform effect = MenuFactory.FromTop(transform, "Effect", 178f, PAD, 84f);
+        nowText = factory.Line(Part(effect, 0f, 0.42f), 84f, TextAlignmentOptions.Right);
+        nextText = factory.Line(Part(effect, 0.58f, 1f), 84f, TextAlignmentOptions.Left);
         nextText.color = NEXT_COLOR;
         nowText.font = nextText.font = factory.TitleFont;
         arrow = MenuFactory.Icon(Part(effect, 0.44f, 0.56f), "UI/Back", MenuFactory.MUTED_COLOR, 0f);
         arrow.rectTransform.localScale = new Vector3(-1f, 1f, 1f); // The Back arrow, the other way around.
-        captionText = Text(factory, Area("Caption", new Vector2(PAD, -302f), new Vector2(-PAD, -264f), true), 30f, TextAlignmentOptions.Center);
+        captionText = factory.Line(MenuFactory.FromTop(transform, "Caption", 264f, PAD, caption), 30f, TextAlignmentOptions.Center);
         captionText.color = MenuFactory.MUTED_COLOR;
 
-        buyButton = factory.Button(transform, "Buy " + sold, Vector2.zero, Vector2.zero, Buy);
-        Stretch((RectTransform)buyButton.transform, new Vector2(PAD, -HEIGHT + PAD), new Vector2(-PAD, -318f), true);
-        priceIcon = MenuFactory.Icon(buyButton.transform, "UI/Scrap", Color.white, 0f);
-        priceIcon.rectTransform.anchorMin = priceIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        priceIcon.rectTransform.sizeDelta = new Vector2(62f, 62f);
+        buyButton = PriceButton.Create(factory, transform, "Buy " + Name(sold), Buy);
+        MenuFactory.PlaceFromTop((RectTransform)buyButton.transform, 280f + caption, PAD, BUTTON);
         buyGlow = ButtonGlow.Behind((RectTransform)buyButton.transform);
-    }
-
-    // Measured from the top left corner, and from the top right one for the right edge if it stretches.
-    private RectTransform Area(string name, Vector2 low, Vector2 high, bool isStretched)
-    {
-        RectTransform rect = MenuFactory.FullScreen(transform, name);
-        Stretch(rect, low, high, isStretched);
-        return rect;
-    }
-
-    private static void Stretch(RectTransform rect, Vector2 low, Vector2 high, bool isStretched)
-    {
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(isStretched ? 1f : 0f, 1f);
-        rect.offsetMin = low;
-        rect.offsetMax = high;
     }
 
     private static RectTransform Part(RectTransform parent, float from, float to)
@@ -101,17 +88,6 @@ public class UpgradeCardUI : MonoBehaviour
         rect.anchorMin = new Vector2(from, 0f);
         rect.anchorMax = new Vector2(to, 1f);
         return rect;
-    }
-
-    private static TextMeshProUGUI Text(MenuFactory factory, RectTransform place, float size, TextAlignmentOptions alignment)
-    {
-        TextMeshProUGUI label = factory.Label(place, place.name, Vector2.zero, Vector2.zero, size);
-        label.rectTransform.anchorMin = Vector2.zero;
-        label.rectTransform.anchorMax = Vector2.one;
-        label.alignment = alignment;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.fontSizeMin = 28f;
-        return label;
     }
 
     void OnEnable()
@@ -129,7 +105,8 @@ public class UpgradeCardUI : MonoBehaviour
     // A purchase saves, and that refreshes every open screen.
     private void Buy()
     {
-        if (!GameDataManager.Instance.TryBuyUpgrade(upgrade)) return;
+        bool isBought = upgrade.HasValue ? GameDataManager.Instance.TryBuyUpgrade(upgrade.Value) : GameDataManager.Instance.TryBuySlot();
+        if (!isBought) return;
         AudioManager.Play(SoundId.UpgradeChime);
         flash.Play();
     }
@@ -138,23 +115,42 @@ public class UpgradeCardUI : MonoBehaviour
     {
         GameData data = GameDataManager.Instance.gameData;
         SanctuaryConfig config = GameDataManager.Instance.SanctuaryConfig;
-        int level = SanctuaryRules.Level(data, upgrade), cap = SanctuaryRules.LevelCap(data, upgrade, config);
-        PurchaseStatus status = SanctuaryRules.Status(data, upgrade, config);
+        if (upgrade.HasValue) ShowUpgrade(data, upgrade.Value, config);
+        else ShowSlots(data, config);
+    }
+
+    private void ShowUpgrade(GameData data, SanctuaryUpgrade shown, SanctuaryConfig config)
+    {
+        int level = SanctuaryRules.Level(data, shown), cap = SanctuaryRules.LevelCap(data, shown, config);
+        PurchaseStatus status = SanctuaryRules.Status(data, shown, config);
+        bool hasNext = status != PurchaseStatus.Maxed;
 
         // Above the cap only in a save from before caps existed.
         levelText.text = level > cap ? $"LEVEL {level} (CAP {cap})" : $"LEVEL {level}/{cap}";
         ShowNotches(level, cap);
+        ShowEffect(Effect(shown, level), hasNext ? Effect(shown, level + 1) : null, Caption(shown, hasNext ? level + 1 : level, config));
+        buyGlow.IsOn = TutorialRules.PointsAt(data, shown, config);
+        ShowPrice(data, status, SanctuaryRules.Cost(data, shown, config), SanctuaryRules.UnlockStage(data, shown, config));
+    }
 
-        bool hasNext = status != PurchaseStatus.Maxed;
-        nowText.text = Effect(level);
-        nextText.text = hasNext ? Effect(level + 1) : "";
-        arrow.enabled = hasNext;
-        nowText.alignment = hasNext ? TextAlignmentOptions.Right : TextAlignmentOptions.Center;
-        ((RectTransform)nowText.transform.parent).anchorMax = new Vector2(hasNext ? 0.42f : 1f, 1f);
-        captionText.text = upgrade == SanctuaryUpgrade.FortifyAmmo ? "BULLET DAMAGE" : "RIFLEMEN AT THE START";
+    private void ShowSlots(GameData data, SanctuaryConfig config)
+    {
+        PurchaseStatus status = SanctuaryRules.SlotStatus(data, config);
+        levelText.text = $"SLOTS {data.squadSlots}/{RosterRules.MAX_SLOTS}";
+        ShowNotches(data.squadSlots, RosterRules.MAX_SLOTS);
+        ShowEffect(data.squadSlots.ToString(), status != PurchaseStatus.Maxed ? (data.squadSlots + 1).ToString() : null, "DEPLOYED, ONE PER CLASS");
+        ShowPrice(data, status, SanctuaryRules.SlotCost(data, config), SanctuaryRules.SlotUnlockStage(data, config));
+    }
 
-        buyGlow.IsOn = TutorialRules.PointsAt(data, upgrade, config);
-        ShowPrice(data, status, config);
+    // Without a next step the current one stands alone in the middle.
+    private void ShowEffect(string now, string next, string caption)
+    {
+        nowText.text = now;
+        nextText.text = next ?? "";
+        arrow.enabled = next != null;
+        nowText.alignment = next != null ? TextAlignmentOptions.Right : TextAlignmentOptions.Center;
+        ((RectTransform)nowText.transform.parent).anchorMax = new Vector2(next != null ? 0.42f : 1f, 1f);
+        captionText.text = caption;
     }
 
     private void ShowNotches(int level, int cap)
@@ -168,30 +164,54 @@ public class UpgradeCardUI : MonoBehaviour
                 RectTransform notch = Part(notchArea, i / (float)cap, (i + 1f) / cap);
                 notch.offsetMin = new Vector2(i == 0 ? 0f : NOTCH_GAP * 0.5f, 0f);
                 notch.offsetMax = new Vector2(i == cap - 1 ? 0f : -NOTCH_GAP * 0.5f, 0f);
-                notches[i] = notch.gameObject.AddComponent<Image>();
-                notches[i].raycastTarget = false;
+                notches[i] = MenuFactory.Plate(notch, null, EMPTY_COLOR);
             }
         }
         for (int i = 0; i < cap; i++) notches[i].color = i < level ? LEVEL_COLOR : EMPTY_COLOR;
     }
 
-    private void ShowPrice(GameData data, PurchaseStatus status, SanctuaryConfig config)
+    private void ShowPrice(GameData data, PurchaseStatus status, int cost, int unlockStage)
     {
-        int cost = SanctuaryRules.Cost(data, upgrade, config);
-        bool hasPrice = status == PurchaseStatus.Available || status == PurchaseStatus.TooExpensive;
-        string text = status == PurchaseStatus.Available ? $"<size={PRICE_SIZE}>{cost}</size>"
-            : status == PurchaseStatus.TooExpensive ? $"<size=46>{cost}</size>\n<size=30>NEED {cost - data.totalScrap} MORE</size>"
-            : status == PurchaseStatus.TierCapped ? $"CLEAR STAGE {SanctuaryRules.UnlockStage(data, upgrade, config)}"
-            : "MAX LEVEL";
-        MenuFactory.SetMainButton(buyButton, text, status == PurchaseStatus.Available);
-
-        priceIcon.enabled = hasPrice;
-        if (!hasPrice) return;
-        bool isShort = status == PurchaseStatus.TooExpensive;
-        priceIcon.color = isShort ? new Color(1f, 1f, 1f, 0.5f) : Color.white;
-        priceIcon.rectTransform.sizeDelta = Vector2.one * (isShort ? 44f : 62f);
-        priceIcon.rectTransform.anchoredPosition = new Vector2(-cost.ToString().Length * DIGIT_WIDTH * PRICE_SIZE - 42f, isShort ? 18f : 0f);
+        if (status == PurchaseStatus.TierCapped) buyButton.Refuse($"CLEAR STAGE {unlockStage}");
+        else if (status == PurchaseStatus.Maxed) buyButton.Refuse("MAX LEVEL");
+        else buyButton.Show(cost, data.totalScrap);
     }
 
-    private string Effect(int level) => upgrade == SanctuaryUpgrade.FortifyAmmo ? $"+{SanctuaryRules.BonusDamage(level)}" : SanctuaryRules.StartingRiflemen(level).ToString();
+    private static string Title(SanctuaryUpgrade? upgrade)
+    {
+        switch (upgrade)
+        {
+            case SanctuaryUpgrade.FortifyAmmo: return "FORTIFY AMMO";
+            case SanctuaryUpgrade.CombatTraining: return "COMBAT TRAINING";
+            case SanctuaryUpgrade.FirstAidKit: return "FIRST AID KIT";
+            case SanctuaryUpgrade.ScrapScavenging: return "SCAVENGING";
+            default: return "SQUAD SLOTS";
+        }
+    }
+
+    private static string Effect(SanctuaryUpgrade upgrade, int level)
+    {
+        switch (upgrade)
+        {
+            case SanctuaryUpgrade.FortifyAmmo: return $"+{SanctuaryRules.BonusDamage(level)}";
+            case SanctuaryUpgrade.CombatTraining: return SanctuaryRules.StartingRiflemen(level).ToString();
+            case SanctuaryUpgrade.ScrapScavenging: return $"+{SanctuaryRules.PickupBonus(level)}";
+            // The first level is the shield. Every one after it adds health.
+            default: return !SanctuaryRules.HasStartingShield(level) ? "NONE" : level == 1 ? "SHIELD" : $"+{SanctuaryRules.BonusHealth(level)}";
+        }
+    }
+
+    // The level it talks about is the one the player would get.
+    private static string Caption(SanctuaryUpgrade upgrade, int level, SanctuaryConfig config)
+    {
+        switch (upgrade)
+        {
+            case SanctuaryUpgrade.FortifyAmmo: return "BULLET DAMAGE";
+            case SanctuaryUpgrade.CombatTraining: return "RIFLEMEN AT THE START";
+            case SanctuaryUpgrade.ScrapScavenging:
+                string vaults = SquadText.Percent(SanctuaryRules.VaultMultiplier(level) - 1f), kills = SquadText.Percent(SanctuaryRules.KillScrapMultiplier(level, config) - 1f);
+                return $"SCRAP PER PICKUP\nVAULTS +{vaults}, KILLS +{kills}";
+            default: return level <= 1 ? "AT THE START OF A RUN" : "HEALTH, AND THE SHIELD";
+        }
+    }
 }

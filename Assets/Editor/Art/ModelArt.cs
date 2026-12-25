@@ -99,7 +99,7 @@ public static class ModelArt
             Mesh[] Tiers(bool isFemale)
             {
                 var tiers = new Mesh[SpecialistRules.TOP_TIER];
-                Matrix4x4 build = Matrix4x4.Scale(classes[i] == SpecialistClass.Sniper ? SNIPER_BUILD : SQUAD_BUILD);
+                Matrix4x4 build = Matrix4x4.Scale(SpecialistBuild(classes[i]));
                 for (int tier = 1; tier <= tiers.Length; tier++) tiers[tier - 1] = Figure(log, $"{classes[i]}{tier}_{(isFemale ? "F" : "M")}", SpecialistArt.Build(classes[i], tier, isFemale), build);
                 return tiers;
             }
@@ -113,6 +113,8 @@ public static class ModelArt
         EditorUtility.SetDirty(library);
         return library;
     }
+
+    public static Vector3 SpecialistBuild(SpecialistClass kind) => kind == SpecialistClass.Sniper ? SNIPER_BUILD : SQUAD_BUILD;
 
     private static Mesh Figure(StringBuilder log, string name, MeshKit kit, Matrix4x4 toLocal) => SectorArt.Save(log, FIGURES, name, kit, toLocal, true, false);
 

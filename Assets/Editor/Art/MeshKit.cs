@@ -363,6 +363,48 @@ public class MeshKit
         return this;
     }
 
+    /// <summary>Moves everything built since there were this many triangles.</summary>
+    public MeshKit MoveSince(int first, Matrix4x4 by)
+    {
+        for (int i = first; i < faces.Count; i++) MoveFace(i, by);
+        return this;
+    }
+
+    private void MoveFace(int index, Matrix4x4 by)
+    {
+        Face face = faces[index];
+        face.a = by.MultiplyPoint3x4(face.a);
+        face.b = by.MultiplyPoint3x4(face.b);
+        face.c = by.MultiplyPoint3x4(face.c);
+        face.normal = by.MultiplyVector(face.normal).normalized;
+        faces[index] = face;
+        if (!smoothNormals.TryGetValue(index, out Vector3[] normals)) return;
+        for (int i = 0; i < normals.Length; i++) normals[i] = by.MultiplyVector(normals[i]).normalized;
+    }
+
+    /// <summary>
+    /// Sits a standing person down on something 0.42 meters high: thighs forward, shins straight down. Everything that swings
+    /// with a leg goes with it.
+    /// </summary>
+    public MeshKit Sit()
+    {
+        const float DOWN = 0.384f;
+        Vector3 hip = new Vector3(0f, 0.9f, 0f), knee = new Vector3(0f, 0.5f, 0.04f);
+        Matrix4x4 lower = Matrix4x4.Translate(Vector3.down * DOWN);
+        Matrix4x4 thigh = lower * Matrix4x4.Translate(hip) * Matrix4x4.Rotate(Quaternion.Euler(-82f, 0f, 0f)) * Matrix4x4.Translate(-hip);
+        Matrix4x4 shin = Matrix4x4.Translate(thigh.MultiplyPoint3x4(knee) - knee);
+        for (int i = 0; i < faces.Count; i++)
+        {
+            Face face = faces[i];
+            float height = (face.a.y + face.b.y + face.c.y) / 3f;
+            MoveFace(i, face.limb.x == 0f ? lower : height > 0.56f ? thigh : shin);
+            face = faces[i];
+            face.limb = Vector4.zero;
+            faces[i] = face;
+        }
+        return this;
+    }
+
     /// <summary>
     /// The light of a lamp on everything that is already built, strongest where it faces the lamp. For rooms the sun does not
     /// reach. The material has to glow in the mesh's own color.

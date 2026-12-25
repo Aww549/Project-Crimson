@@ -10,19 +10,20 @@ using static SceneryKit;
 
 /// <summary>
 /// Builds the camp of Sanctuary, one prefab for each finished Rank, which CampView loads by name. Everything is in world space:
-/// the camera looks along +Z, so the front of every building faces -Z. A blockout until E5b: only Ranks 1 and 4 exist.
+/// the camera looks along +Z, so the front of every building faces -Z. The buildings are in the other half of this class.
 /// </summary>
-public static class CampArt
+public static partial class CampArt
 {
     private const string PREFABS = "Assets/Resources/Camp/", MESHES = "Assets/Prefabs/Camp/";
     private const string PROFILE = "Assets/Settings/SampleSceneProfile.asset";
     private const float GATE_X = -4.6f, WALL_Z = 21.5f, GATE = 2.4f; // Half as wide as the gate is.
     private const float DISTANCE = 34f, FIGURE_SCALE = 1.2f; // A little larger than life, to read from up there.
     private const float TILT = 45f; // How far the camera looks down, in degrees.
-    private const float ARMORY_YAW = -12f, ARMORY_SCALE = 1.25f, HATCH = -3f; // How the hatch of Rank 4 hangs while nobody is inside.
+    private const float ARMORY_YAW = -12f, ARMORY_SCALE = 1.25f, HOSPITAL_YAW = 9f, HOSPITAL_SCALE = 1.2f, WORKSHOP_YAW = 7f, WORKSHOP_SCALE = 1.15f, FIRE_SCALE = 1.2f;
     private const int RANKS = 4;
     private const int PEOPLE = 7; // A full roster, and the rescue that can push it over its cap.
     private static readonly Vector3 FIRE = new Vector3(0f, 0f, -5f), ARMORY = new Vector3(-4.8f, 0f, 8f), HOSPITAL = new Vector3(4.9f, 0f, 3.6f), WORKSHOP = new Vector3(4.3f, 0f, 14.9f), CROSSING = new Vector3(0.2f, 0f, 3f), LOOK_AT = new Vector3(0f, 0f, 5.2f);
+    private static int Lamps(int rank) => rank - 2; // How many of these are up.
     private static readonly Vector3[] LAMPS = { new Vector3(-1.4f, 0f, 13f), new Vector3(-6.6f, 0f, -2.6f) };
     // Where everybody walks, from one point to the next.
     private static readonly (Vector3 from, Vector3 to)[] PATHS = { (FIRE, CROSSING), (CROSSING, new Vector3(-4.2f, 0f, 4.8f)), (CROSSING, new Vector3(4.4f, 0f, 0.2f)), (CROSSING, new Vector3(0.4f, 0f, 8.5f)), (new Vector3(0.4f, 0f, 8.5f), new Vector3(3.6f, 0f, 10.8f)), (new Vector3(0.4f, 0f, 8.5f), new Vector3(-2.4f, 0f, 14.5f)), (new Vector3(-2.4f, 0f, 14.5f), new Vector3(GATE_X, 0f, WALL_Z)) };
@@ -58,22 +59,20 @@ public static class CampArt
 
         var log = new StringBuilder();
         var halos = new[] { halo, called, pressed, hover };
-        Camp(log, 1, camp, people, halos);
-        Camp(log, 4, camp, people, halos);
+        for (int rank = 1; rank <= RANKS; rank++) Camp(log, rank, camp, people, halos);
         AssetDatabase.SaveAssets();
         return log.ToString();
     }
 
     private static void Camp(StringBuilder log, int rank, Material scenery, Material people, Material[] halos)
     {
-        bool isStrong = rank == 4;
         var root = new GameObject("Camp_Rank" + rank);
         try
         {
-            Transform Part(string name, int seed, Action<MeshKit, bool> build, Vector3 at = default, float yaw = 0f, float scale = 1f)
+            Transform Part(string name, int seed, Action<MeshKit, int> build, Vector3 at = default, float yaw = 0f, float scale = 1f)
             {
                 var kit = new MeshKit(rank * 1000 + seed) { ShadeReach = 1.1f, Wear = 0.07f };
-                build(kit, isStrong);
+                build(kit, rank);
                 Transform part = Show(root.transform, name, SectorArt.Save(log, MESHES, $"Camp{rank}_{name}", kit, Matrix4x4.identity, false, true), scenery).transform;
                 part.SetLocalPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
                 part.localScale = Vector3.one * scale;
@@ -84,16 +83,15 @@ public static class CampArt
             Part("Wall", 2, Wall);
             Part("Yard", 8, Yard);
             Transform armory = Part("Armory", 3, Armory, ARMORY, ARMORY_YAW, ARMORY_SCALE);
-            Part("Hospital", 4, Hospital, HOSPITAL, 9f, 1.2f);
-            Part("Workshop", 5, Workshop, WORKSHOP, 7f, 1.15f);
-            Part("Campfire", 6, Campfire, FIRE, 0f, 1.2f);
+            Transform hospital = Part("Hospital", 4, Hospital, HOSPITAL, HOSPITAL_YAW, HOSPITAL_SCALE), workshop = Part("Workshop", 5, Workshop, WORKSHOP, WORKSHOP_YAW, WORKSHOP_SCALE);
+            Part("Campfire", 6, Campfire, FIRE, 0f, FIRE_SCALE);
             Part("Signs", 10, Signs);
 
             var fire = new MeshKit(rank * 1000 + 7) { ShadeReach = 0.05f };
-            Flames(fire, Vector3.zero, isStrong ? 1.05f : 0.75f, isStrong ? 7 : 5);
+            Flames(fire, Vector3.zero, 0.65f + rank * 0.1f, rank >= 3 ? 7 : 5);
             MeshRenderer flame = Show(root.transform, "Flame", SectorArt.Save(log, MESHES, $"Camp{rank}_Flame", fire, Matrix4x4.identity, false, true), scenery);
             flame.shadowCastingMode = ShadowCastingMode.Off;
-            flame.transform.localPosition = FIRE + Vector3.up * (isStrong ? 0.36f : 1f);
+            flame.transform.localPosition = FIRE + Vector3.up * (rank > 1 ? 0.36f : 1f);
 
             var lights = new Dictionary<SanctuaryBuilding, MeshRenderer>
             {
@@ -102,7 +100,7 @@ public static class CampArt
                 [SanctuaryBuilding.Workshop] = Halo(root.transform, halos[0], "Workshop", WORKSHOP, 7f, new Vector2(3.9f, 3.1f), 0.7f, 0.55f),
                 [SanctuaryBuilding.Campfire] = Halo(root.transform, halos[0], "Campfire", FIRE, 0f, new Vector2(1.5f, 1.5f), 1.5f, 0.8f)
             };
-            BiomeLook look = Light(root.transform, isStrong);
+            BiomeLook look = Light(root.transform, rank);
 
             Transform eye = new GameObject("Eye").transform;
             eye.SetParent(root.transform, false);
@@ -115,7 +113,7 @@ public static class CampArt
             saved.FindProperty("fog").colorValue = look.fogColor;
             saved.FindProperty("rim").colorValue = look.rimColor;
             saved.FindProperty("fogRange").vector2Value = new Vector2(46f, 92f);
-            ArmoryShop(log, root.transform, saved.FindProperty("shops"), armory, isStrong, scenery, people);
+            Shops(log, root.transform, saved.FindProperty("shops"), rank, armory, hospital, workshop, scenery, people);
             List(saved.FindProperty("flames"), new List<UnityEngine.Object> { flame.transform });
             List(saved.FindProperty("rankLamps"), RankLamps(log, root.transform, rank, scenery));
             saved.FindProperty("haloIdle").objectReferenceValue = halos[0];
@@ -123,6 +121,7 @@ public static class CampArt
             saved.FindProperty("haloPressed").objectReferenceValue = halos[2];
             saved.FindProperty("haloHover").objectReferenceValue = halos[3];
             People(root.transform, saved, people);
+            SeatedPeople(log, saved.FindProperty("seated"), rank == 1);
             Buildings(saved.FindProperty("buildings"), lights);
             saved.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(root, PREFABS + root.name + ".prefab");
@@ -212,9 +211,10 @@ public static class CampArt
         return view;
     }
 
-    private static BiomeLook Light(Transform root, bool isStrong)
+    private static BiomeLook Light(Transform root, int rank)
     {
-        BiomeLook look = SectorArt.Look(new Color(1f, 0.74f, 0.55f), isStrong ? 1.15f : 0.95f, new Vector3(36f, 38f, 0f), isStrong ? new Color(0.34f, 0.31f, 0.37f) : new Color(0.27f, 0.27f, 0.35f), new Color(0.4f, 0.24f, 0.19f), new Color(0.45f, 0.27f, 0.16f));
+        float share = (rank - 1f) / (RANKS - 1f);
+        BiomeLook look = SectorArt.Look(new Color(1f, 0.74f, 0.55f), Mathf.Lerp(0.95f, 1.15f, share), new Vector3(36f, 38f, 0f), Color.Lerp(new Color(0.27f, 0.27f, 0.35f), new Color(0.34f, 0.31f, 0.37f), share), new Color(0.4f, 0.24f, 0.19f), new Color(0.45f, 0.27f, 0.16f));
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.transform.SetParent(root, false);
         sun.type = LightType.Directional;
@@ -231,11 +231,17 @@ public static class CampArt
         return look;
     }
 
-    // Around the fire with a gap toward the camera, so nobody stands in front of it. The first ones in the roster are in the best places.
+    // Around the fire with a gap toward the camera, so nobody sits in front of it. The first ones in the roster are in the best places.
+    private const float RING = 2.7f, OPENING = 122f;
+
+    private static float FireAngle(int seat) => Mathf.Lerp(-OPENING, OPENING, seat / (PEOPLE - 1f));
+
+    // Whoever recovers sits outside the Hospital: four along its wall, and three across from its door.
+    private static Vector3 HospitalSeat(int index) => index < 4 ? new Vector3(1.85f, 0f, 1.9f + index * 1.05f) : new Vector3(5.95f, 0f, -0.9f - (index - 4) * 1.05f);
+
     private static void People(Transform root, SerializedObject saved, Material material)
     {
-        const float RING = 2.5f, OPENING = 122f;
-        int[] order = { 2, 4, 1, 5, 3, 0, 6 };
+        int[] order = { 2, 4, 3, 1, 5, 0, 6 };
         var fire = new List<UnityEngine.Object>();
         var hospital = new List<UnityEngine.Object>();
         MeshFilter Place(string name, Vector3 at, float yaw)
@@ -247,14 +253,37 @@ public static class CampArt
         }
         for (int i = 0; i < PEOPLE; i++)
         {
-            float angle = Mathf.Lerp(-OPENING, OPENING, order[i] / (PEOPLE - 1f));
-            Vector3 off = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-            fire.Add(Place("Fireplace " + i, FIRE + off * RING, angle + 180f + (i % 2 == 0 ? 14f : -11f)));
-            hospital.Add(Place("Hospital place " + i, new Vector3(6.6f - i % 4 * 1f, 0f, -3.4f - i / 4 * 1.2f), 180f + (i * 37 % 50 - 25)));
+            float angle = FireAngle(order[i]);
+            fire.Add(Place("Fireplace " + i, FIRE + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * RING, angle + 180f + (i % 2 == 0 ? 9f : -8f)));
+            hospital.Add(Place("Hospital place " + i, HospitalSeat(i), (i < 4 ? -108f : -78f) + (i * 37 % 24 - 12)));
         }
         List(saved.FindProperty("fireplaces"), fire);
         List(saved.FindProperty("hospitalPlaces"), hospital);
-        saved.FindProperty("leader").objectReferenceValue = Place("Leader", new Vector3(-3.3f, 0.5f * FIGURE_SCALE, -6.7f), 128f);
+        saved.FindProperty("leader").objectReferenceValue = Place("Leader", new Vector3(-3.5f, 0.5f * FIGURE_SCALE, -7.1f), 128f);
+    }
+
+    // Only the camp needs them, so they load with it and not with a run.
+    private static void SeatedPeople(StringBuilder log, SerializedProperty list, bool isFirst)
+    {
+        var classes = (SpecialistClass[])Enum.GetValues(typeof(SpecialistClass));
+        list.arraySize = classes.Length;
+        for (int i = 0; i < classes.Length; i++)
+        {
+            SerializedProperty entry = list.GetArrayElementAtIndex(i);
+            entry.FindPropertyRelative("specialistClass").intValue = (int)classes[i];
+            foreach (bool isFemale in new[] { false, true })
+            {
+                var tiers = new List<UnityEngine.Object>();
+                for (int tier = 1; tier <= SpecialistRules.TOP_TIER; tier++)
+                {
+                    string name = $"Seated_{classes[i]}{tier}_{(isFemale ? "F" : "M")}";
+                    // The same for every Rank, so only the first one builds them.
+                    Mesh mesh = isFirst ? SectorArt.Save(log, MESHES, name, SpecialistArt.Build(classes[i], tier, isFemale, true), Matrix4x4.Scale(ModelArt.SpecialistBuild(classes[i])), true, false) : AssetDatabase.LoadAssetAtPath<Mesh>(MESHES + name + ".asset");
+                    tiers.Add(mesh);
+                }
+                List(entry.FindPropertyRelative(isFemale ? "women" : "men"), tiers);
+            }
+        }
     }
 
     private static void Buildings(SerializedProperty list, Dictionary<SanctuaryBuilding, MeshRenderer> lights)
@@ -294,8 +323,9 @@ public static class CampArt
         return nearest;
     }
 
-    private static void Ground(MeshKit kit, bool isStrong)
+    private static void Ground(MeshKit kit, int rank)
     {
+        bool isStrong = rank >= 3;
         const float CELL = 1.2f;
         for (float x = -14.4f; x < 14.3f; x += CELL)
         {
@@ -305,13 +335,15 @@ public static class CampArt
                 float worn = Mathf.Min(Trodden(middle), (middle - FIRE).magnitude - 2.6f);
                 // Trodden bare where people walk, grown over everywhere else.
                 Color color = Color.Lerp(EARTH * 1.25f, Color.Lerp(EARTH, SectorArt.GRASS, isStrong ? 0.6f : 0.4f) * 0.8f, Mathf.InverseLerp(0.7f, 2.6f, worn));
-                bool isPaved = isStrong && worn < 0.95f;
+                // Swept earth, then gravel, then stone.
+                bool isPaved = rank == 4 && worn < 0.95f;
+                if (rank == 3 && worn < 1f) color = Color.Lerp(EARTH * 1.25f, PAVING, 0.55f);
                 if (isPaved) color = PAVING;
                 kit.Paint(kit.Vary(color, 0.035f)).Patch(Vector3.up, new Vector3(x, 0f, z), new Vector3(x, 0f, z + CELL), new Vector3(x + CELL, 0f, z + CELL), new Vector3(x + CELL, 0f, z));
                 if (isPaved) kit.Paint(PAVING * 0.75f).Panel(new Vector3(x, 0.006f, middle.z), Vector3.up, 0.05f, CELL).Panel(new Vector3(middle.x, 0.006f, z), Vector3.up, CELL, 0.05f);
             }
         }
-        for (int i = 0; i < (isStrong ? 40 : 80); i++)
+        for (int i = 0; i < 100 - rank * 15; i++)
         {
             var at = new Vector3(kit.Range(-9.5f, 9.5f), 0f, kit.Range(-11f, 20f));
             if (Trodden(at) > 1.7f && (at - FIRE).magnitude > 4.2f) Tuft(kit, at, isStrong ? 0.35f : 0.45f, isStrong ? SectorArt.GRASS : SectorArt.DRY * 0.8f);
@@ -322,14 +354,14 @@ public static class CampArt
         }
 
         // Shaders here know no lamps, so their light lies on the ground.
-        kit.Lamplight(FIRE, isStrong ? 4.9f : 4f, isStrong ? 0.45f : 0.4f);
+        kit.Lamplight(FIRE, 3.7f + rank * 0.3f, 0.38f + rank * 0.02f);
         // Two pools of light must not touch, or the edge of the second one shows.
         kit.Lamplight(new Vector3(isStrong ? 4.4f : 2.9f, 0f, 0.5f), isStrong ? 2.2f : 1.6f, isStrong ? 0.3f : 0.2f);
         kit.Lamplight(new Vector3(GATE_X, 0f, WALL_Z - 1.6f), isStrong ? 3.6f : 2.6f, isStrong ? 0.36f : 0.28f);
-        if (!isStrong) return;
-        kit.Lamplight(new Vector3(-4.4f, 0f, 4.6f), 2.9f, 0.3f);
-        kit.Lamplight(new Vector3(4.4f, 0f, 11f), 3.6f, 0.32f);
-        foreach (Vector3 lamp in LAMPS) kit.Lamplight(lamp, 1.7f, 0.25f);
+        if (rank == 1) return;
+        kit.Lamplight(new Vector3(-4.4f, 0f, 4.6f), 1.7f + rank * 0.3f, 0.18f + rank * 0.03f);
+        kit.Lamplight(new Vector3(4.4f, 0f, 11f), 2f + rank * 0.4f, 0.2f + rank * 0.03f);
+        for (int i = 0; i < Lamps(rank); i++) kit.Lamplight(LAMPS[i], 1.7f, 0.25f);
     }
 
     // Pieces of about the same length from one point to another. Each one gets its middle, its turn and its length.
@@ -342,19 +374,22 @@ public static class CampArt
     }
 
     // Closed all the way around, with one way in. The wall toward the camera is low, so it hides nobody.
-    private static void Wall(MeshKit kit, bool isStrong)
+    private static void Wall(MeshKit kit, int rank)
     {
+        bool isStrong = rank >= 3;
         const float LOW = 0.5f;
         Vector3 left = new Vector3(GATE_X - GATE - 0.3f, 0f, WALL_Z), right = new Vector3(GATE_X + GATE + 0.3f, 0f, WALL_Z);
         var rows = new (Vector3 from, Vector3 to, float share)[] { (CORNERS[0], left, 1f), (right, CORNERS[1], 1f), (CORNERS[1], CORNERS[2], 0.85f), (CORNERS[2], CORNERS[3], LOW), (CORNERS[3], CORNERS[0], 0.85f) };
         foreach ((Vector3 from, Vector3 to, float share) in rows)
         {
-            if (isStrong) Row(from, to, 2.5f, (at, yaw, length) => Concrete(kit, at, yaw, length, 3.6f * share));
+            if (rank == 4) Row(from, to, 2.5f, (at, yaw, length) => Concrete(kit, at, yaw, length, 3.6f * share));
+            else if (rank == 3) Row(from, to, 2f, (at, yaw, length) => Plates(kit, at, yaw, length, 3.3f * share));
+            else if (rank == 2) Row(from, to, 2.2f, (at, yaw, length) => Palisade(kit, at, yaw, length, 3f * share));
             else Row(from, to, 1.45f, (at, yaw, length) => Scrap(kit, at, yaw, length, share));
         }
-        if (isStrong) SteelGate(kit);
-        else TimberGate(kit);
-        RankSockets(kit, isStrong);
+        if (isStrong) SteelGate(kit, rank == 4);
+        else TimberGate(kit, rank == 2);
+        RankSockets(kit, rank);
     }
 
     private static void Concrete(MeshKit kit, Vector3 at, float yaw, float length, float high)
@@ -363,6 +398,31 @@ public static class CampArt
         kit.Paint(SectorArt.CONCRETE * 0.65f).Panel(new Vector3(0f, high * 0.7f, -0.24f), Vector3.back, length * 0.6f, high * 0.09f);
         kit.Paint(SectorArt.CONCRETE * 1.1f).Slab(0f, high + 0.05f, 0f, length, 0.14f, 0.6f);
         for (int wire = 0; wire < 2; wire++) kit.Paint(STEEL * 0.7f, NO_SHADOW).Bone(new Vector3(-length * 0.5f, high + 0.3f + wire * 0.24f, 0f), new Vector3(length * 0.5f, high + 0.3f + wire * 0.24f, 0f), 0.03f, 0.03f, 3);
+    }
+
+    // Logs from the woods outside, all of a height and sharpened, with a rail to hold them.
+    private static void Palisade(MeshKit kit, Vector3 at, float yaw, float length, float high)
+    {
+        const int LOGS = 5;
+        kit.At(at, new Vector3(0f, yaw, 0f));
+        for (int i = 0; i < LOGS; i++)
+        {
+            float x = (i - (LOGS - 1) * 0.5f) * length / LOGS, tall = high * kit.Range(0.96f, 1.03f), wide = length / LOGS * 0.54f;
+            kit.Paint(kit.Vary(WOOD * 1.15f, 0.12f)).Bone(new Vector3(x, 0f, 0f), new Vector3(x, tall, 0f), wide, wide * 0.92f, 6);
+            kit.Paint(PLANK * 1.05f).Bone(new Vector3(x, tall, 0f), new Vector3(x, tall + 0.34f, 0f), wide * 0.92f, 0.02f, 6);
+        }
+        foreach (float rail in new[] { 0.3f, 0.78f }) kit.Paint(WOOD * 0.85f).Slab(0f, high * rail, -0.27f, length, 0.15f, 0.09f);
+    }
+
+    // Matching sheets of steel on a low footing, bolted to posts, with wire on top.
+    private static void Plates(MeshKit kit, Vector3 at, float yaw, float length, float high)
+    {
+        Color sheet = kit.Vary(GRAY_TEAL * 0.95f, 0.05f);
+        kit.At(at, new Vector3(0f, yaw, 0f)).Paint(SectorArt.CONCRETE * 0.8f).Slab(0f, 0.3f, 0f, length, 0.6f, 0.6f);
+        kit.Paint(sheet).Slab(0f, 0.55f + (high - 0.55f) * 0.5f, 0f, length, high - 0.55f, 0.12f);
+        for (int i = -1; i <= 1; i++) kit.Paint(sheet * 0.8f).Panel(new Vector3(i * length * 0.3f, high * 0.6f, -0.075f), Vector3.back, 0.12f, (high - 0.55f) * 0.92f);
+        kit.Paint(STEEL * 0.55f).Slab(length * 0.5f, high * 0.54f, -0.05f, 0.2f, high * 1.08f, 0.24f).Slab(0f, high, -0.02f, length, 0.12f, 0.2f);
+        for (int wire = 0; wire < 2; wire++) kit.Paint(STEEL * 0.7f, NO_SHADOW).Bone(new Vector3(-length * 0.5f, high + 0.24f + wire * 0.2f, 0f), new Vector3(length * 0.5f, high + 0.24f + wire * 0.2f, 0f), 0.03f, 0.03f, 3);
     }
 
     // Whatever could be dragged here: sheet metal, planks and doors on rough posts. Crooked, but without a hole.
@@ -390,48 +450,51 @@ public static class CampArt
     }
 
     // Painted boards, tipped up so they can be read from above. They are all the name a building gets.
-    private static void Signs(MeshKit kit, bool isStrong)
+    // The boards themselves are pieces of their own, because they make way when somebody steps in.
+    private static void Signs(MeshKit kit, int rank)
     {
-        // Each one hangs on its building, wherever that stands.
-        void On(Vector3 building, float yaw, float scale, Vector3 at, string text, Color board, Color ink, float high)
-        {
-            Sign(kit, building + Quaternion.Euler(0f, yaw, 0f) * at * scale, yaw, text, high, board, ink, isStrong);
-        }
-        Color wood = PLANK * 0.7f, chalk = CREAM * 1.3f;
-        // On two posts at the back of the roof, so nothing hides what the Armory sells.
-        void OnRoof(Vector3 at, float roof, Color board)
-        {
-            const float SCALE = ARMORY_SCALE;
-            On(ARMORY, ARMORY_YAW, SCALE, at, "ARMORY", board, chalk, 0.75f);
-            kit.At(ARMORY, new Vector3(0f, ARMORY_YAW, 0f)).Paint(isStrong ? STEEL * 0.5f : WOOD * 0.8f);
-            for (int side = -1; side <= 1; side += 2) kit.Bone(new Vector3(at.x + side * 0.9f, roof, at.z + 0.25f) * SCALE, new Vector3(at.x + side * 0.9f, at.y + 0.1f, at.z + 0.1f) * SCALE, 0.08f, 0.07f, 5);
-        }
-        if (isStrong)
-        {
-            OnRoof(new Vector3(-0.1f, 3.35f, 1.3f), 2.6f, GRAY_TEAL * 0.7f);
-            On(HOSPITAL, 9f, 1.2f, new Vector3(-0.25f, 2.6f, -2.45f), "HOSPITAL", CREAM * 0.95f, TEAL * 0.8f, 0.64f);
-            On(WORKSHOP, 7f, 1.15f, new Vector3(0f, 3.95f, -2.55f), "WORKSHOP", RUST * 0.75f, chalk, 0.78f);
-        }
-        else
-        {
-            OnRoof(new Vector3(0f, 3.6f, 1.45f), 2.7f, wood);
-            On(HOSPITAL, 9f, 1.2f, new Vector3(-0.25f, 2.35f, -2.45f), "HOSPITAL", LINEN * 0.75f, TEAL * 0.7f, 0.64f);
-            On(WORKSHOP, 7f, 1.15f, new Vector3(-0.2f, 3.05f, -2.25f), "WORKSHOP", RUST * 0.6f, chalk, 0.78f);
-        }
-
-        // The fire has no wall to hang one on.
-        Vector3 stand = FIRE + new Vector3(0f, 0.95f, -3.3f);
-        kit.At(stand);
-        for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * 0.8f).Bone(new Vector3(side * 1.5f, -0.95f, 0.12f), new Vector3(side * 1.5f, 0.35f, 0.12f), 0.09f, 0.08f, 5);
-        Sign(kit, stand, 0f, "CAMPFIRE", 0.62f, isStrong ? PLANK * 0.55f : wood, chalk, false);
+        // The Armory has its board on two posts at the back of the roof, so nothing hides what it sells.
+        Board board = BoardOf(SanctuaryBuilding.Armory, rank);
+        float roof = rank == 2 ? 2.4f : 2.6f;
+        kit.At(ARMORY, new Vector3(0f, ARMORY_YAW, 0f)).Paint(rank >= 3 ? STEEL * 0.5f : WOOD * 0.8f);
+        for (int side = -1; side <= 1; side += 2) kit.Bone(new Vector3(board.at.x + side * 0.9f, roof, board.at.z + 0.25f) * ARMORY_SCALE, new Vector3(board.at.x + side * 0.9f, board.at.y - 0.25f, board.at.z) * ARMORY_SCALE, 0.08f, 0.07f, 5);
     }
 
-    private static void Sign(MeshKit kit, Vector3 at, float yaw, string text, float high, Color board, Color ink, bool isSteel)
+    // The fire has no wall to hang one on, so it stands on two posts, built from the ground up.
+    private static void CampfireSign(MeshKit kit, int rank)
     {
-        const float TIP = 35f;
+        kit.At(Vector3.zero);
+        for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * 0.8f).Bone(new Vector3(side * 1.5f, 0f, 0.12f), new Vector3(side * 1.5f, 1.3f, 0.12f), 0.09f, 0.08f, 5);
+        Sign(kit, Vector3.up * 0.95f, 0f, "CAMPFIRE", 0.62f, PLANK * (rank >= 3 ? 0.55f : 0.7f), CREAM * 1.3f, 0);
+    }
+
+    private struct Board
+    {
+        public Vector3 at; // Its middle, inside its building.
+        public Color board, ink;
+        public float letters;
+    }
+
+    // On the roof at the back, over the door, over the gates.
+    private static Board BoardOf(SanctuaryBuilding building, int rank)
+    {
+        bool isStrong = rank >= 3;
+        switch (building)
+        {
+            case SanctuaryBuilding.Armory: return new Board { at = isStrong ? new Vector3(-0.1f, 3.35f, 1.3f) : rank == 2 ? new Vector3(0f, 3.4f, 1.2f) : new Vector3(0f, 3.6f, 1.45f), board = isStrong ? GRAY_TEAL * 0.7f : PLANK * 0.7f, ink = CREAM * 1.3f, letters = 0.75f };
+            case SanctuaryBuilding.Hospital: return new Board { at = new Vector3(-0.25f, 3.05f, -2.4f), board = isStrong ? CREAM * 0.95f : LINEN * (rank == 2 ? 0.85f : 0.75f), ink = TEAL * (isStrong ? 0.8f : 0.7f), letters = 0.64f };
+            default: return new Board { at = new Vector3(-0.1f, isStrong ? 3.75f : 3.35f, -2.35f), board = RUST * (isStrong ? 0.75f : 0.6f), ink = CREAM * 1.3f, letters = 0.78f };
+        }
+    }
+
+    private const float TIP = 35f; // How far the boards lean back, in degrees.
+
+    private static void Sign(MeshKit kit, Vector3 at, float yaw, string text, float high, Color board, Color ink, int rank)
+    {
+        bool isSteel = rank >= 3;
         float wide = (text.Length * 4 - 1) * high / 5f + high * 0.75f, tall = high * 1.6f;
         Vector3 facing = Quaternion.Euler(TIP, 0f, 0f) * Vector3.back, up = Quaternion.Euler(TIP, 0f, 0f) * Vector3.up;
-        kit.At(at, new Vector3(0f, yaw, isSteel ? 0f : kit.Range(-1.6f, 1.6f)));
+        kit.At(at, new Vector3(0f, yaw, rank >= 2 ? 0f : kit.Range(-1.6f, 1.6f)));
         if (isSteel)
         {
             kit.Paint(STEEL * 0.5f).Slab(facing * -0.05f, new Vector3(wide + 0.16f, tall + 0.16f, 0.1f), new Vector3(TIP, 0f, 0f));
@@ -464,7 +527,7 @@ public static class CampArt
         {
             MeshRenderer lamp = Show(root, "Rank lamp " + (i + 1), mesh, material);
             lamp.shadowCastingMode = ShadowCastingMode.Off;
-            lamp.transform.localPosition = RankLamp(i, rank == RANKS);
+            lamp.transform.localPosition = RankLamp(i, rank >= 3);
             lamps.Add(lamp.gameObject);
         }
         return lamps;
@@ -473,8 +536,9 @@ public static class CampArt
     private static Vector3 RankLamp(int index, bool isStrong) => new Vector3(GATE_X + (index - (RANKS - 1) * 0.5f) * 1.1f, isStrong ? 5.35f : 4.85f, WALL_Z - 0.5f);
 
     // Dark glass under a small roof. The light is a little larger, and covers it.
-    private static void RankSockets(MeshKit kit, bool isStrong)
+    private static void RankSockets(MeshKit kit, int rank)
     {
+        bool isStrong = rank >= 3;
         kit.At(Vector3.zero);
         Vector3 first = RankLamp(0, isStrong), last = RankLamp(RANKS - 1, isStrong);
         kit.Paint(isStrong ? STEEL * 0.5f : WOOD * 0.8f).Bone(first + new Vector3(-0.5f, -0.28f, 0f), last + new Vector3(0.5f, -0.28f, 0f), 0.08f, 0.08f, 5);
@@ -493,7 +557,7 @@ public static class CampArt
         Text(kit, "SANCTUARY", at + facing * 0.04f, facing, 0.62f, ink, missing);
     }
 
-    private static void TimberGate(MeshKit kit)
+    private static void TimberGate(MeshKit kit, bool isTidy)
     {
         kit.At(new Vector3(GATE_X, 0f, WALL_Z));
         for (int side = -1; side <= 1; side += 2)
@@ -503,7 +567,7 @@ public static class CampArt
             kit.Paint(HOT_GLASS, 0.9f).Slab(side * GATE, 3.2f, -0.42f, 0.28f, 0.38f, 0.28f).Paint(DARK * 1.6f).Slab(side * GATE, 3.45f, -0.42f, 0.4f, 0.08f, 0.4f);
         }
         kit.Paint(WOOD).Bone(new Vector3(-GATE - 0.5f, 4.15f, 0f), new Vector3(GATE + 0.5f, 4.3f, 0f), 0.18f, 0.16f, 6);
-        Name(kit, 3.95f, PLANK * 0.7f, CREAM * 1.25f, 0f);
+        Name(kit, 3.95f, isTidy ? new Color(0.3f, 0.36f, 0.35f) : PLANK * 0.7f, CREAM * 1.25f, 0f);
         for (int side = -1; side <= 1; side += 2)
         {
             // Two doors of planks, held shut by a beam.
@@ -513,15 +577,22 @@ public static class CampArt
         }
         kit.At(new Vector3(GATE_X, 0f, WALL_Z)).Paint(WOOD * 1.1f).Slab(new Vector3(0f, 1.35f, -0.28f), new Vector3(3.6f, 0.26f, 0.2f), new Vector3(0f, 0f, 2f));
 
-        // Somebody keeps watch from a crooked platform.
-        kit.At(new Vector3(GATE_X + GATE + 1.9f, 0f, WALL_Z - 1.1f), new Vector3(0f, 4f, 0f));
+        // Somebody keeps watch from a crooked platform, and later from two good ones.
+        Lookout(kit, GATE_X + GATE + 1.9f, isTidy ? 0f : 1f);
+        if (isTidy) Lookout(kit, GATE_X - GATE - 1.7f, 0f);
+    }
+
+    private static void Lookout(MeshKit kit, float x, float crooked)
+    {
+        kit.At(new Vector3(x, 0f, WALL_Z - 1.1f), new Vector3(0f, 4f * crooked, 0f));
         for (int i = 0; i < 4; i++) kit.Paint(WOOD * 0.85f).Slab((i & 1) * 1.7f - 0.85f, 2.1f, (i >> 1) * 1.4f - 0.7f, 0.16f, 4.2f, 0.16f);
         kit.Paint(PLANK * 0.85f).Slab(0f, 2.5f, 0f, 2.1f, 0.14f, 1.8f).Slab(0f, 3.2f, -0.72f, 1.9f, 0.14f, 0.08f);
-        kit.Paint(TARP * 1.1f).Slab(new Vector3(0f, 4.3f, 0f), new Vector3(2.3f, 0.08f, 2f), new Vector3(-7f, 0f, 3f));
+        if (crooked == 0f) kit.Paint(PLANK * 0.75f).Slab(0f, 2.9f, -0.76f, 1.9f, 0.55f, 0.07f);
+        kit.Paint(TARP * 1.1f).Slab(new Vector3(0f, 4.3f, 0f), new Vector3(2.3f, 0.08f, 2f), new Vector3(-7f, 0f, 3f * crooked));
         for (int i = 0; i < 5; i++) kit.Paint(WOOD * 0.9f).Slab(1.35f, 0.35f + i * 0.5f, -0.4f, 0.06f, 0.08f, 0.6f);
     }
 
-    private static void SteelGate(MeshKit kit)
+    private static void SteelGate(MeshKit kit, bool isStrongest)
     {
         kit.At(new Vector3(GATE_X, 0f, WALL_Z));
         for (int side = -1; side <= 1; side += 2)
@@ -534,8 +605,8 @@ public static class CampArt
             kit.Paint(OCHRE * 1.1f).Panel(new Vector3(side * 1.1f, 1.1f, -0.24f), Vector3.back, 1.9f, 0.3f);
         }
         kit.Paint(STEEL * 0.6f).Slab(0f, 4.7f, 0f, GATE * 2f + 1f, 0.5f, 0.7f);
-        Name(kit, 4.3f, TEAL * 1.1f, CREAM * 1.5f, 0f);
-        for (int side = -1; side <= 1; side += 2)
+        Name(kit, 4.3f, isStrongest ? TEAL * 1.1f : new Color(0.33f, 0.4f, 0.42f), CREAM * 1.5f, 0f);
+        for (int side = isStrongest ? -1 : 1; side <= 1; side += 2)
         {
             kit.At(new Vector3(GATE_X + side * (GATE + 2f), 0f, WALL_Z - 0.4f), new Vector3(0f, 180f, 0f));
             Watchtower(kit, 4.4f, TEAL, 0.65f);
@@ -543,8 +614,9 @@ public static class CampArt
     }
 
     // Beyond the wall: a country road that somebody blocked, the first houses of a dead suburb, and the woods.
-    private static void Outside(MeshKit kit, bool isStrong)
+    private static void Outside(MeshKit kit, int rank)
     {
+        bool isStrong = rank >= 3;
         const float CELL = 3f, HALF = 2.3f;
         const int STEPS = 18;
         Color ground = Color.Lerp(EARTH, SectorArt.GRASS, 0.45f) * 0.62f;
@@ -632,343 +704,6 @@ public static class CampArt
         }
     }
 
-    private static void Crate(MeshKit kit, float x, float y, float z, float size, float yaw)
-    {
-        kit.Paint(kit.Vary(PLANK * 0.85f, 0.12f)).Brick(new Vector3(x, y + size * 0.5f, z), Vector3.one * size, 0.04f, new Vector3(0f, yaw, 0f));
-        kit.Paint(WOOD * 0.8f).Slab(new Vector3(x, y + size * 0.5f, z), new Vector3(size * 1.04f, size * 0.16f, size * 1.04f), new Vector3(0f, yaw, 0f));
-    }
-
-    // Rifles upright against a board.
-    private static void Rack(MeshKit kit, Vector3 at, float yaw, int guns)
-    {
-        kit.At(at, new Vector3(0f, yaw, 0f)).Paint(WOOD).Slab(new Vector3(0f, 0.75f, 0.12f), new Vector3(guns * 0.28f + 0.2f, 1.5f, 0.08f));
-        for (int i = 0; i < guns; i++)
-        {
-            float x = (i - (guns - 1) * 0.5f) * 0.28f;
-            kit.Paint(DARK * 2.6f).Slab(x, 0.95f, 0f, 0.07f, 1f, 0.09f);
-            kit.Paint(SurvivorArt.WOOD * 0.8f).Slab(x, 0.36f, 0f, 0.09f, 0.42f, 0.14f);
-        }
-    }
-
-    // Where the lid of the Armory turns, measured inside the building: the back edge of the tarp, or the top of the hatch.
-    private static Vector3 ArmoryHinge(bool isStrong) => isStrong ? new Vector3(0.35f, 2.62f, -0.68f) : new Vector3(0f, 2.97f, 1.65f);
-
-    private static void Armory(MeshKit kit, bool isStrong)
-    {
-        if (isStrong)
-        {
-            // A container with its front cut open, so there is a real room behind the counter.
-            const float LONG = 4.6f, HIGH = 2.6f, DEEP = 2.44f, LEFT = -1.35f, RIGHT = 1.85f, SILL = 0.84f, TOP = 2.2f;
-            Color steel = GRAY_TEAL;
-            kit.At(new Vector3(-0.1f, 0f, 0.6f), new Vector3(0f, 7f, 0f));
-            kit.Paint(steel).Slab(0f, HIGH - 0.05f, 0f, LONG, 0.1f, DEEP).Slab(0f, HIGH * 0.5f, DEEP * 0.5f - 0.05f, LONG, HIGH, 0.1f);
-            for (int side = -1; side <= 1; side += 2) kit.Paint(steel * 0.95f).Slab(side * (LONG * 0.5f - 0.05f), HIGH * 0.5f, 0f, 0.1f, HIGH, DEEP);
-            kit.Paint(steel * 0.5f).Slab(0f, 0.04f, 0f, LONG - 0.1f, 0.08f, DEEP - 0.1f);
-            float front = -DEEP * 0.5f + 0.05f;
-            kit.Paint(steel).Slab((LEFT - LONG * 0.5f) * 0.5f, HIGH * 0.5f, front, LONG * 0.5f + LEFT, HIGH, 0.1f).Slab((RIGHT + LONG * 0.5f) * 0.5f, HIGH * 0.5f, front, LONG * 0.5f - RIGHT, HIGH, 0.1f);
-            kit.Paint(steel).Slab((LEFT + RIGHT) * 0.5f, SILL * 0.5f, front, RIGHT - LEFT, SILL, 0.1f).Slab((LEFT + RIGHT) * 0.5f, (TOP + HIGH) * 0.5f, front, RIGHT - LEFT, HIGH - TOP, 0.1f);
-            for (int i = 0; i < 7; i++)
-            {
-                float x = -LONG * 0.5f + (i + 0.5f) * LONG / 7f;
-                bool isOpen = x > LEFT && x < RIGHT;
-                kit.Paint(kit.Vary(steel * 0.76f, 0.05f)).Panel(new Vector3(x, isOpen ? SILL * 0.5f : HIGH * 0.5f, front - 0.07f), Vector3.back, 0.3f, (isOpen ? SILL : HIGH) * 0.8f);
-            }
-            for (int side = -1; side <= 1; side += 2)
-            {
-                for (int i = 0; i < 3; i++) kit.Paint(kit.Vary(steel * 0.76f, 0.05f)).Panel(new Vector3(side * (LONG * 0.5f + 0.02f), HIGH * 0.5f, (i - 1) * 0.75f), Vector3.right * side, 0.3f, HIGH * 0.85f);
-            }
-            kit.Paint(RUST).Panel(new Vector3(-1.95f, 0.5f, front - 0.09f), Vector3.back, 0.5f, 0.45f);
-            // The room glows warm behind the counter, also from far above.
-            kit.Paint(HOT_GLASS, 0.3f).Panel(new Vector3((LEFT + RIGHT) * 0.5f, 1.35f, DEEP * 0.5f - 0.11f), Vector3.back, RIGHT - LEFT, 2.2f);
-            kit.Paint(HOT_GLASS, 0.22f).Panel(new Vector3((LEFT + RIGHT) * 0.5f, 0.1f, 0f), Vector3.up, RIGHT - LEFT, DEEP - 0.3f);
-            kit.Paint(PLANK * 0.85f).Slab((LEFT + RIGHT) * 0.5f, SILL + 0.06f, front - 0.18f, RIGHT - LEFT + 0.2f, 0.12f, 0.75f);
-            for (int i = -1; i <= 1; i += 2) kit.Paint(STEEL * 0.5f).Bone(new Vector3((LEFT + RIGHT) * 0.5f + i * 1.4f, 0.4f, front - 0.08f), new Vector3((LEFT + RIGHT) * 0.5f + i * 1.4f, SILL, front - 0.5f), 0.04f, 0.04f, 4);
-
-            kit.Paint(STEEL * 0.75f).Slab(-1.2f, 2.8f, 0.1f, 0.9f, 0.4f, 0.9f).Slab(1.2f, 2.7f, 0.2f, 1.3f, 0.2f, 1f);
-            Rack(kit, new Vector3(2.2f, 0f, -1.2f), 14f, 3);
-            kit.At(new Vector3(-1.2f, 0f, 2.6f), new Vector3(0f, 160f, 0f));
-            FloodMast(kit, 5f, 0.6f);
-            kit.At(new Vector3(-1.7f, 0f, -2f));
-            Sandbags(kit, 1.5f, 3);
-            return;
-        }
-
-        // Three crates under a plank are the counter, and more of them the store.
-        kit.At(Vector3.zero, new Vector3(0f, 3f, 0f));
-        Crate(kit, -1.1f, 0f, -0.35f, 0.9f, 4f);
-        Crate(kit, 0f, 0f, -0.3f, 0.86f, -7f);
-        Crate(kit, 1.05f, 0f, -0.35f, 0.88f, 11f);
-        kit.Paint(PLANK * 1.05f).Slab(0f, 0.95f, -0.52f, 3.1f, 0.08f, 0.34f).Slab(new Vector3(0.05f, 0.95f, -0.17f), new Vector3(3f, 0.08f, 0.32f), new Vector3(0f, 1.2f, 0f));
-        Crate(kit, -1.45f, 0f, 1.05f, 0.85f, 12f);
-        Crate(kit, -1.4f, 0.85f, 1.1f, 0.7f, -8f);
-        Crate(kit, 1.5f, 0f, 1.15f, 0.8f, -15f);
-        kit.At(Vector3.zero);
-        // The tarp slides up along its poles, so the front ones are far too long for it.
-        Vector3[] feet = { new Vector3(-2.08f, 0f, -0.95f), new Vector3(1.98f, 0f, -0.85f), new Vector3(1.87f, 0f, 1.78f), new Vector3(-1.98f, 0f, 1.68f) };
-        for (int i = 0; i < 4; i++) kit.Paint(WOOD).Bone(feet[i], feet[i] * 0.97f + Vector3.up * (i < 2 ? 3.2f : i == 2 ? 3.22f : 2.97f), 0.06f, 0.05f, 4);
-        Rack(kit, new Vector3(2.35f, 0f, -0.75f), 12f, 2);
-        kit.At(new Vector3(-0.7f, 0f, -1.9f), new Vector3(0f, -6f, 0f));
-        Sandbags(kit, 2.5f, 1);
-    }
-
-    // The part that lifts. Built around its hinge, and hanging down from it toward the front.
-    private static void ArmoryLid(MeshKit kit, bool isStrong)
-    {
-        kit.At(Vector3.zero);
-        if (isStrong)
-        {
-            kit.At(Vector3.zero, new Vector3(0f, 7f, 0f)).Paint(STEEL * 0.62f).Slab(0f, 0f, -0.78f, 3.4f, 0.09f, 1.5f);
-            for (int i = 0; i < 6; i++) kit.Paint(kit.Vary(STEEL * 0.5f, 0.05f)).Slab(-1.4f + i * 0.56f, 0.05f, -0.78f, 0.08f, 0.05f, 1.46f);
-            kit.Paint(OCHRE * 0.9f).Panel(new Vector3(0f, 0f, -1.54f), Vector3.back, 3.3f, 0.09f);
-            // Seen from below, with a strip of lamps for the counter.
-            kit.Paint(STEEL * 0.45f, 0.06f).Panel(new Vector3(0f, -0.046f, -0.78f), Vector3.down, 3.4f, 1.5f);
-            kit.Paint(HOT_GLASS, 0.9f).Panel(new Vector3(0f, -0.06f, -0.5f), Vector3.down, 2.2f, 0.1f);
-            for (int side = -1; side <= 1; side += 2) kit.Paint(STEEL * 0.45f).Bone(new Vector3(side * 1.6f, -0.03f, -1.3f), new Vector3(side * 1.6f, -0.62f, -0.06f), 0.035f, 0.035f, 4);
-            return;
-        }
-        Vector3 hinge = ArmoryHinge(false);
-        Vector3 a = new Vector3(-2f, 1.95f, -0.9f) - hinge, b = new Vector3(1.9f, 2.1f, -0.8f) - hinge, c = new Vector3(1.8f, 3.1f, 1.7f) - hinge, d = new Vector3(-1.9f, 2.85f, 1.6f) - hinge, sag = new Vector3(0f, 2.2f, 0.4f) - hinge;
-        Vector3[] edge = { a, b, c, d };
-        for (int i = 0; i < 4; i++)
-        {
-            Vector3 next = edge[(i + 1) % 4];
-            kit.Paint(kit.Vary(TARP, 0.08f)).Patch(Vector3.up, edge[i], next, sag);
-            kit.Paint(TARP * 0.7f, 0.03f).Patch(Vector3.down, edge[i], next, sag);
-        }
-        for (int i = 0; i < 2; i++) kit.Paint(CLOTH * 0.8f).Bone(edge[i], edge[i] + Vector3.down * 0.28f, 0.03f, 0.012f, 4); // Loose ends of the rope.
-    }
-
-    // Only there while somebody looks in: what lies on the counter, what hangs behind it, and the light over both.
-    private static void ArmoryInside(MeshKit kit, bool isStrong)
-    {
-        Color brass = new Color(0.85f, 0.62f, 0.26f), can = new Color(0.36f, 0.43f, 0.33f);
-        void Gun(Vector3 at, float turn, float size, bool isWood)
-        {
-            // On the wall, muzzle to the left.
-            kit.At(at, new Vector3(0f, 0f, turn));
-            kit.Paint(DARK * 3.2f).Slab(new Vector3(-0.3f, 0.02f, 0f) * size, new Vector3(0.75f, 0.04f, 0.04f) * size, default).Slab(new Vector3(0.12f, 0f, 0f) * size, new Vector3(0.34f, 0.1f, 0.06f) * size, default);
-            kit.Paint(isWood ? SurvivorArt.WOOD : DARK * 2.6f).Slab(new Vector3(0.42f, -0.03f, 0f) * size, new Vector3(0.3f, 0.11f, 0.055f) * size, new Vector3(0f, 0f, -8f)).Slab(new Vector3(-0.18f, 0f, -0.005f) * size, new Vector3(0.28f, 0.07f, 0.06f) * size, default);
-            kit.Paint(DARK * 2.6f).Slab(new Vector3(0.08f, -0.12f, 0f) * size, new Vector3(0.07f, 0.17f, 0.045f) * size, new Vector3(0f, 0f, 14f));
-        }
-        void Can(float x, float y, float z, float yaw) => kit.At(new Vector3(x, y, z), new Vector3(0f, yaw, 0f)).Paint(kit.Vary(can, 0.08f)).Slab(0f, 0.11f, 0f, 0.3f, 0.22f, 0.16f).Paint(can * 0.7f).Slab(0f, 0.23f, 0f, 0.32f, 0.03f, 0.18f).Paint(OCHRE).Panel(new Vector3(0f, 0.12f, -0.085f), Vector3.back, 0.18f, 0.06f);
-        void Rounds(float x, float y, float z, int count)
-        {
-            for (int i = 0; i < count; i++) kit.At(new Vector3(x + i % 5 * 0.055f, y, z + i / 5 * 0.06f)).Paint(brass).Bone(Vector3.zero, Vector3.up * 0.09f, 0.02f, 0.02f, 5).Paint(brass * 0.7f).Bone(Vector3.up * 0.09f, Vector3.up * 0.13f, 0.018f, 0.005f, 5);
-        }
-        void Lantern(Vector3 at)
-        {
-            kit.At(at).Paint(new Color(0.95f, 0.56f, 0.24f), 1f).Slab(0f, 0f, 0f, 0.13f, 0.2f, 0.13f).Paint(DARK * 2f).Slab(0f, 0.12f, 0f, 0.18f, 0.04f, 0.18f).Slab(0f, -0.12f, 0f, 0.18f, 0.04f, 0.18f).Bone(Vector3.up * 0.13f, Vector3.up * 0.34f, 0.01f, 0.01f, 3);
-        }
-
-        if (isStrong)
-        {
-            // In the room of the container, which stands turned by seven degrees.
-            kit.Origin = Vector3.zero;
-            Vector3 In(float x, float y, float z) => new Vector3(-0.1f, 0f, 0.6f) + Quaternion.Euler(0f, 7f, 0f) * new Vector3(x, y, z);
-            kit.At(new Vector3(-0.1f, 0f, 0.6f), new Vector3(0f, 7f, 0f));
-            kit.Paint(new Color(0.34f, 0.36f, 0.38f)).Panel(new Vector3(0.25f, 1.35f, 1.08f), Vector3.back, 4.2f, 2.3f);
-            for (int i = 0; i < 6; i++) kit.Paint(new Color(0.26f, 0.28f, 0.3f)).Slab(0.25f, 0.55f + i * 0.36f, 1.07f, 4.1f, 0.03f, 0.03f);
-            kit.Paint(PLANK * 0.7f).Panel(new Vector3(0.25f, 0.11f, 0f), Vector3.up, 4.2f, 2.2f).Panel(new Vector3(0.25f, 2.48f, 0f), Vector3.down, 4.2f, 2.2f);
-            // Shelves of ammunition on both sides of the wall of guns.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                kit.At(In(side * 1.45f + 0.25f, 0f, 0.88f), new Vector3(0f, 7f, 0f));
-                for (int shelf = 0; shelf < 4; shelf++) kit.Paint(STEEL * 0.6f).Slab(0f, 0.5f + shelf * 0.5f, 0f, 1f, 0.05f, 0.36f);
-            }
-            for (int side = -1; side <= 1; side += 2)
-            {
-                for (int i = 0; i < 9; i++)
-                {
-                    Vector3 at = In(side * 1.45f - 0.08f + i % 3 * 0.33f, 0.53f + i / 3 * 0.5f, 0.84f);
-                    Can(at.x, at.y, at.z, 7f + kit.Range(-7f, 7f));
-                }
-            }
-            for (int i = 0; i < 5; i++) Gun(In(0.25f, 0.98f + i * 0.3f, 1.0f), i % 2 == 0 ? 2f : -2f, 0.95f, i % 2 == 0);
-            // On the counter.
-            Vector3 left = In(-1f, 0.9f, -1.3f), right = In(1.35f, 0.9f, -1.32f);
-            Can(left.x, left.y, left.z, 22f);
-            Rounds(left.x + 0.28f, left.y, left.z - 0.05f, 10);
-            Can(right.x, right.y, right.z, -8f);
-            Can(right.x - 0.02f, right.y + 0.25f, right.z, 12f);
-            // A vise.
-            kit.At(In(0.98f, 0.9f, -1.35f), new Vector3(0f, 20f, 0f)).Paint(STEEL * 0.7f).Slab(0f, 0.05f, 0f, 0.18f, 0.1f, 0.14f).Slab(-0.05f, 0.15f, 0f, 0.05f, 0.14f, 0.13f).Slab(0.05f, 0.15f, 0f, 0.05f, 0.14f, 0.13f).Paint(OCHRE).Bone(new Vector3(0.06f, 0.13f, 0f), new Vector3(0.24f, 0.13f, 0f), 0.014f, 0.014f, 4);
-            Lantern(In(-0.75f, 2.25f, -0.3f));
-            Lantern(In(1.1f, 2.25f, -0.3f));
-            kit.LampLit(In(0.1f, 2.2f, -0.65f), 4.5f, 1.1f);
-            return;
-        }
-
-        // A wall of old boards for the guns, with nothing behind it but the camp.
-        kit.At(new Vector3(0.05f, 0f, 1.5f));
-        for (int i = 0; i < 4; i++) kit.Paint(kit.Vary(PLANK * 0.75f, 0.14f)).Slab(new Vector3(kit.Range(-0.06f, 0.06f), 0.95f + i * 0.36f, 0f), new Vector3(2.1f, 0.33f, 0.06f), new Vector3(0f, 0f, kit.Range(-1.5f, 1.5f)));
-        for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * 0.7f).Slab(side * 0.9f, 1.1f, 0.06f, 0.1f, 2.2f, 0.08f);
-        Gun(new Vector3(0.05f, 1.95f, 1.42f), 3f, 1f, true);
-        Gun(new Vector3(0f, 1.6f, 1.42f), -4f, 0.9f, true);
-        Can(-1.2f, 0.99f, -0.4f, 14f);
-        Rounds(-0.86f, 0.99f, -0.45f, 7);
-        Can(1.2f, 0.99f, -0.36f, -20f);
-        // A tin of oil and a rag.
-        kit.At(new Vector3(0.86f, 0.99f, -0.5f)).Paint(FADED_RED).Bone(Vector3.zero, Vector3.up * 0.13f, 0.05f, 0.05f, 7).Paint(STEEL).Bone(Vector3.up * 0.13f, new Vector3(0.05f, 0.22f, 0f), 0.02f, 0.008f, 5);
-        Lantern(new Vector3(-0.6f, 1.12f + 0.99f - 1f, -0.3f));
-        Lantern(new Vector3(0.75f, 2.2f, 0.75f));
-        kit.LampLit(new Vector3(-0.5f, 1.35f, -0.35f), 2.4f, 0.7f).LampLit(new Vector3(0.7f, 2.1f, 0.55f), 3.4f, 0.9f);
-    }
-
-    private static void ArmoryShop(StringBuilder log, Transform root, SerializedProperty shops, Transform armory, bool isStrong, Material scenery, Material people)
-    {
-        string rank = isStrong ? "Camp4_" : "Camp1_";
-        int seed = isStrong ? 4000 : 1000;
-        // Lit by lamps that are painted on, in the colors of whatever they shine on.
-        Material inside = SectorArt.Scenery("CampInside", new Color(1.5f, 1.12f, 0.72f)), vendorLook = CombatArt.Make("CampVendor", CombatArt.STYLIZED);
-        inside.SetFloat("_GlowPaint", 1f);
-        vendorLook.CopyPropertiesFromMaterial(people);
-        vendorLook.SetColor("_GlowColor", new Color(1.5f, 1.12f, 0.72f));
-        vendorLook.SetFloat("_GlowPaint", 1f);
-
-        Transform Pivot(Transform parent, string name, Vector3 at)
-        {
-            Transform pivot = new GameObject(name).transform;
-            pivot.SetParent(parent, false);
-            pivot.localPosition = at;
-            return pivot;
-        }
-        MeshKit Kit(int part, Action<MeshKit, bool> build)
-        {
-            var kit = new MeshKit(seed + part) { ShadeReach = 0.5f, Wear = 0.07f };
-            build(kit, isStrong);
-            return kit;
-        }
-
-        Transform hinge = Pivot(armory, "Lid hinge", ArmoryHinge(isStrong));
-        Transform lid = Show(hinge, "Lid", SectorArt.Save(log, MESHES, rank + "ArmoryLid", Kit(12, ArmoryLid), Matrix4x4.identity, false, true), scenery).transform;
-        MeshRenderer room = Show(armory, "Inside", SectorArt.Save(log, MESHES, rank + "ArmoryInside", Kit(13, ArmoryInside), Matrix4x4.identity, false, true), inside);
-
-        // Behind the counter, facing whoever comes in.
-        Vector3 stand = isStrong ? new Vector3(0f, 0.08f, -0.05f) : new Vector3(0f, 0f, 0.3f);
-        Transform spot = Pivot(room.transform, "Vendor spot", stand);
-        spot.localRotation = Quaternion.Euler(0f, isStrong ? 187f : 180f, 0f);
-        spot.localScale = Vector3.one * (FIGURE_SCALE / ARMORY_SCALE);
-        MeshKit smith = VendorArt.Gunsmith(isStrong);
-        smith.LampLit(isStrong ? new Vector3(0.3f, 2.2f, 1f) : new Vector3(0.45f, 1.3f, 0.9f), 2.8f, isStrong ? 0.9f : 0.7f);
-        Transform vendor = Show(spot, "Vendor", SectorArt.Save(log, MESHES, rank + "Gunsmith", smith, Matrix4x4.identity, true, false), vendorLook).transform;
-        room.gameObject.SetActive(false);
-
-        shops.arraySize = 1;
-        SerializedProperty shop = shops.GetArrayElementAtIndex(0);
-        Quaternion turn = Quaternion.Euler(0f, ARMORY_YAW, 0f);
-        Vector3 focus = ARMORY + turn * (stand * ARMORY_SCALE) + Vector3.up * 1.6f;
-        shop.FindPropertyRelative("building").intValue = (int)SanctuaryBuilding.Armory;
-        shop.FindPropertyRelative("focus").vector3Value = focus;
-        shop.FindPropertyRelative("tallEye").vector3Value = focus + turn * new Vector3(0f, 1.15f, -6.5f);
-        shop.FindPropertyRelative("wideEye").vector3Value = focus + turn * new Vector3(0f, 1.2f, -7.6f);
-        shop.FindPropertyRelative("tilt").floatValue = 11f;
-        shop.FindPropertyRelative("tallView").floatValue = 30f;
-        shop.FindPropertyRelative("wideView").floatValue = 40f;
-        shop.FindPropertyRelative("lid").objectReferenceValue = lid;
-        shop.FindPropertyRelative("shut").floatValue = isStrong ? HATCH : 0f;
-        shop.FindPropertyRelative("open").floatValue = isStrong ? 16f : 24f;
-        shop.FindPropertyRelative("inside").objectReferenceValue = room.gameObject;
-        shop.FindPropertyRelative("vendor").objectReferenceValue = vendor;
-        List(shop.FindPropertyRelative("shades"), new List<UnityEngine.Object> { armory.GetComponent<MeshRenderer>(), lid.GetComponent<MeshRenderer>(), root.Find("Signs").GetComponent<MeshRenderer>() });
-        room.shadowCastingMode = vendor.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-        lid.localRotation = Quaternion.Euler(isStrong ? HATCH : 0f, 0f, 0f);
-    }
-
-    private static void Hospital(MeshKit kit, bool isStrong)
-    {
-        kit.At(Vector3.zero, new Vector3(0f, 186f, 0f));
-        Tent(kit, 4f, 4.4f, isStrong ? LINEN * 0.95f : CANVAS * 0.85f, isStrong, isStrong ? 0f : 0.28f, isStrong ? 0.55f : 0.16f);
-        if (isStrong)
-        {
-            kit.At(new Vector3(1.6f, 0f, -2.7f), new Vector3(0f, 170f, 0f));
-            MedStack(kit, 1.2f, 2);
-        }
-        else
-        {
-            kit.At(Vector3.zero);
-            MedCrate(kit, new Vector3(1.5f, 0f, -2.7f), 24f, 0.7f, true);
-            kit.Paint(CREAM * 0.8f).Panel(new Vector3(-0.4f, 1.35f, -2.38f), Vector3.back, 0.75f, 0.75f, 5f);
-            Cross(kit, new Vector3(-0.4f, 1.35f, -2.42f), Vector3.back, 0.55f, TEAL);
-        }
-        // One lamp on a pole is all there is at first.
-        kit.At(new Vector3(-1.85f, 0f, -2.6f)).Paint(WOOD * 0.8f).Bone(Vector3.zero, new Vector3(0.05f, 2.3f, 0f), 0.06f, 0.045f, 4).Bone(new Vector3(0.05f, 2.25f, 0f), new Vector3(-0.35f, 2.3f, -0.1f), 0.035f, 0.03f, 4);
-        kit.Paint(HOT_GLASS, 0.85f).Slab(-0.35f, 2.08f, -0.1f, 0.2f, 0.28f, 0.2f);
-    }
-
-    private static readonly Color HOT_GLASS = new Color(0.62f, 0.45f, 0.24f);
-
-    private static void Workshop(MeshKit kit, bool isStrong)
-    {
-        kit.At(Vector3.zero, new Vector3(0f, 180f, 0f));
-        if (isStrong)
-        {
-            SceneryKit.Warehouse(kit, 6.4f, 3.7f, 4.6f, new Color(0.6f, 0.49f, 0.32f), 2, 0);
-            // Skylights: from above the roof is most of what shows.
-            for (int i = -1; i <= 1; i++) kit.Paint(HOT_GLASS, 0.35f).Slab(i * 1.9f, 4.05f, 0.9f, 0.9f, 0.5f, 0.9f);
-            kit.Paint(HOT_GLASS, 0.55f).Panel(new Vector3(-1.6f, 0.95f, 2.42f), Vector3.forward, 2.1f, 1.7f);
-            Panes(kit, new Vector3(0f, 3.1f, 2.36f), Vector3.forward, 4.6f, 0.55f, 7, 0.6f);
-            kit.At(new Vector3(3.2f, 0f, -3.4f), new Vector3(0f, 184f, 0f));
-            Generator(kit, FADED_RED);
-            // A small crane that reaches over the yard, clear of the sign.
-            Vector3 foot = new Vector3(-3.9f, 0f, -1.4f), top = foot + Vector3.up * 5.2f, tip = top + new Vector3(0.5f, 0.5f, -2.6f);
-            kit.At(Vector3.zero).Paint(OCHRE).Bone(foot, top, 0.17f, 0.13f, 4).Bone(top - Vector3.up * 0.3f, tip, 0.12f, 0.08f, 4);
-            kit.Paint(DARK * 2f).Bone(tip, tip + Vector3.down * 2.3f, 0.03f, 0.03f, 3).Slab(tip + Vector3.down * 2.5f, new Vector3(0.75f, 0.5f, 0.55f));
-            return;
-        }
-
-        Color wall = SectorArt.WALLS[2] * 0.7f;
-        kit.Paint(wall).Slab(0f, 1.5f, -1.9f, 5.8f, 3f, 0.25f).Slab(-2.8f, 1.5f, 0f, 0.25f, 3f, 4f).Slab(2.8f, 1.1f, 0.1f, 0.25f, 2.2f, 3.6f);
-        // Half of the roof came down.
-        kit.Paint(RUST * 0.9f).Slab(new Vector3(-1.4f, 3.05f, 0f), new Vector3(3f, 0.14f, 4.3f), new Vector3(0f, 0f, 3f));
-        kit.Paint(RUST * 0.75f).Slab(new Vector3(1.5f, 1.9f, -0.3f), new Vector3(3.1f, 0.14f, 3.6f), new Vector3(0f, 0f, -36f));
-        kit.Paint(wall * 1.1f).Slab(-2.3f, 1.5f, 2f, 1.1f, 3f, 0.25f);
-        kit.Paint(WOOD).Slab(new Vector3(0.1f, 2.9f, 2f), new Vector3(4f, 0.22f, 0.22f), new Vector3(0f, 0f, -5f)).Slab(1.9f, 1.35f, 2f, 0.2f, 2.7f, 0.2f);
-        kit.Paint(DARK).Panel(new Vector3(-0.2f, 1.2f, -1.72f), Vector3.forward, 5f, 2.4f);
-        kit.At(new Vector3(0.7f, 0f, -0.9f), new Vector3(0f, 196f, 0f));
-        Car(kit, SectorArt.CARS[1], 1, true);
-        kit.At(new Vector3(-2.6f, 0f, -2.9f));
-        Drum(kit, Vector3.zero, RUST);
-        Drum(kit, new Vector3(0.8f, 0f, 0.1f), GRAY_TEAL, true);
-        for (int i = 0; i < 9; i++) kit.At(Vector3.zero).Paint(kit.Vary(wall, 0.15f)).Slab(new Vector3(kit.Range(-3.4f, 3.4f), 0.12f, kit.Range(-3.4f, -2.2f)), new Vector3(kit.Range(0.25f, 0.7f), 0.28f, 0.4f), new Vector3(kit.Range(-14f, 14f), kit.Range(0f, 180f), 0f));
-    }
-
-    private static void Campfire(MeshKit kit, bool isStrong)
-    {
-        kit.At(Vector3.zero);
-        if (!isStrong)
-        {
-            Drum(kit, Vector3.zero, RUST * 0.8f);
-            kit.Paint(HOT_GLASS, 0.6f).Lathe(new Vector3(0f, 0.93f, 0f), Vector3.zero, Vector3.one, 8, false, new Vector2(0.27f, 0f), new Vector2(0.1f, 0.03f));
-            for (int i = 0; i < 7; i++)
-            {
-                // Holes punched into the drum, all over it: a tidy row looks like a face.
-                Vector3 way = Quaternion.Euler(0f, 22.5f + Mathf.Floor(i * 2.6f % 8f) * 45f, 0f) * Vector3.forward;
-                kit.Paint(HOT_GLASS, 0.8f).Panel(way * 0.305f + Vector3.up * (0.14f + i * 0.09f), way, 0.06f, 0.06f, 45f);
-            }
-            for (int i = 0; i < 10; i++)
-            {
-                float angle = i * 36f + kit.Range(-14f, 14f);
-                Vector3 at = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * kit.Range(2.7f, 3.5f);
-                kit.Paint(kit.Vary(SectorArt.CONCRETE * 0.75f, 0.14f)).Slab(at + Vector3.up * 0.12f, new Vector3(kit.Range(0.3f, 0.8f), kit.Range(0.2f, 0.4f), 0.45f), new Vector3(kit.Range(-12f, 12f), kit.Range(0f, 180f), 0f));
-            }
-            return;
-        }
-
-        for (int i = 0; i < 11; i++)
-        {
-            float angle = i * 360f / 11f;
-            kit.Paint(kit.Vary(SectorArt.CONCRETE * 0.8f, 0.12f)).Brick(Quaternion.Euler(0f, angle, 0f) * Vector3.forward * 0.85f + Vector3.up * 0.17f, new Vector3(0.5f, 0.36f, 0.32f), 0.07f, new Vector3(0f, angle, 0f));
-        }
-        kit.Paint(HOT_GLASS * 0.7f, 0.5f).Spot(Vector3.up * 0.1f, 0.68f);
-        for (int i = 0; i < 4; i++) kit.Paint(kit.Vary(WOOD * 0.7f, 0.15f)).Bone(Quaternion.Euler(0f, i * 90f + 20f, 0f) * Vector3.forward * 0.62f + Vector3.up * 0.12f, Vector3.up * 0.62f, 0.09f, 0.06f, 5);
-        foreach (float angle in new[] { -62f, 0f, 62f })
-        {
-            kit.At(Quaternion.Euler(0f, angle, 0f) * Vector3.forward * 2.85f, new Vector3(0f, angle, 0f));
-            kit.Paint(PLANK * 0.9f).Brick(new Vector3(0f, 0.45f, 0f), new Vector3(1.7f, 0.12f, 0.45f), 0.03f);
-            for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * 0.8f).Slab(side * 0.65f, 0.2f, 0f, 0.16f, 0.4f, 0.4f);
-        }
-    }
-
     private static void Tank(MeshKit kit, Vector3 at, Color color)
     {
         kit.At(at);
@@ -1002,8 +737,35 @@ public static class CampArt
     }
 
     // What fills the ground between the buildings, and frames the fire from below.
-    private static void Yard(MeshKit kit, bool isStrong)
+    private static void Yard(MeshKit kit, int rank)
     {
+        bool isStrong = rank >= 3;
+        foreach (bool isWall in new[] { true, false })
+        {
+            // Two benches for whoever recovers.
+            Vector3 from = HospitalSeat(isWall ? 0 : 4), to = HospitalSeat(isWall ? 3 : 6);
+            HospitalBench(kit, (from + to) * 0.5f, (to - from).magnitude + 0.95f, rank);
+        }
+        if (rank == 2)
+        {
+            // Order comes first: two good tents, stacked wood, a bed of vegetables. The wrecks are on their way out.
+            kit.At(new Vector3(-5f, 0f, -9.6f), new Vector3(0f, 72f, 0f));
+            Tent(kit, 2.3f, 2.7f, CANVAS * 0.85f, false, 0.08f, 0.2f);
+            kit.At(new Vector3(5f, 0f, -9.6f), new Vector3(0f, -72f, 0f));
+            Tent(kit, 2.2f, 2.6f, CANVAS * 0.75f, false, 0.1f, 0.12f);
+            Bed(kit, new Vector3(-3.5f, 0f, 0.8f), 6f);
+            WashingLine(kit, new Vector3(4.2f, 0f, -6.2f), new Vector3(6.6f, 0f, -5.4f));
+            for (int i = 0; i < 9; i++) kit.At(new Vector3(-6.4f, 0f, 0.2f)).Paint(kit.Vary(WOOD * 1.1f, 0.14f)).Bone(new Vector3(-0.1f + i % 3 * 0.3f, 0.15f + i / 3 * 0.26f, -0.7f), new Vector3(-0.1f + i % 3 * 0.3f, 0.15f + i / 3 * 0.26f, 0.7f), 0.14f, 0.13f, 6);
+            kit.At(new Vector3(-6.2f, 0f, -2.2f));
+            Drum(kit, Vector3.zero, GRAY_TEAL);
+            Drum(kit, new Vector3(0.75f, 0f, 0.2f), GRAY_TEAL * 0.85f);
+            kit.At(new Vector3(-7.9f, 0f, 15.4f), new Vector3(0f, 166f, 0f));
+            Car(kit, SectorArt.CARS[1], 1, true);
+            kit.At(new Vector3(-5.6f, 0f, 13.2f));
+            Crate(kit, 0f, 0f, 0f, 0.9f, 8f);
+            Crate(kit, 1f, 0f, 0.1f, 0.8f, -12f);
+            return;
+        }
         if (isStrong)
         {
             kit.At(new Vector3(-5f, 0f, -9.6f), new Vector3(0f, 72f, 0f));
@@ -1014,10 +776,11 @@ public static class CampArt
             Bed(kit, new Vector3(-3.4f, 0f, 1.6f), 6f);
             Bed(kit, new Vector3(-3.6f, 0f, 0f), 6f);
             WashingLine(kit, new Vector3(4.2f, 0f, -6.2f), new Vector3(6.6f, 0f, -5.4f));
-            foreach (Vector3 at in LAMPS) Lamp(kit, at);
-            for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < Lamps(rank); i++) Lamp(kit, LAMPS[i]);
+            // Banners on both sides of the way to the gate, once there is a Guard to carry them.
+            for (int side = -1; side <= 1 && rank == 4; side += 2)
             {
-                kit.At(new Vector3(0.4f + side * 1.5f, 0f, 9.4f)).Paint(WOOD * 0.7f).Bone(Vector3.zero, Vector3.up * 3.3f, 0.07f, 0.05f, 5).Slab(0f, 3.1f, -0.05f, 0.95f, 0.08f, 0.08f);
+                kit.At(new Vector3(-3.2f + side * 1.5f, 0f, 17.2f)).Paint(WOOD * 0.7f).Bone(Vector3.zero, Vector3.up * 3.3f, 0.07f, 0.05f, 5).Slab(0f, 3.1f, -0.05f, 0.95f, 0.08f, 0.08f);
                 kit.Paint(CLOTH).Patch(Vector3.back, new Vector3(-0.42f, 3.08f, -0.1f), new Vector3(0.42f, 3.08f, -0.1f), new Vector3(0.4f, 1.5f, -0.14f), new Vector3(0f, 1.75f, -0.16f), new Vector3(-0.4f, 1.45f, -0.14f));
                 kit.Paint(CREAM * 0.9f).Panel(new Vector3(0f, 2.5f, -0.15f), Vector3.back, 0.36f, 0.36f, 45f);
             }

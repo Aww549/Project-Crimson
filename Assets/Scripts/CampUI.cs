@@ -100,7 +100,7 @@ public class CampUI : MonoBehaviour
     {
         if (!SceneTransitionManager.Instance.OpenSanctuaryOverlay(building)) return;
         camp.Pressed = building;
-        if (camp.CanEnter(building)) camp.Enter(building); // The way in starts now, and its screen arrives on the way.
+        camp.Enter(building); // The way in starts now, and its panel arrives on the way.
     }
 
     // Puts every touch area and marker where its building is on this screen.

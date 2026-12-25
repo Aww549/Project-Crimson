@@ -28,24 +28,41 @@ public class CampView : MonoBehaviour
     public struct Shop
     {
         public SanctuaryBuilding building;
-        [Tooltip("What the camera looks at. It lands in the middle of the free part of the screen.")]
+        [Tooltip("What the camera looks at.")]
         public Vector3 focus;
         [Tooltip("Where the camera stands on an upright screen, and on a wide one.")]
         public Vector3 tallEye, wideEye;
-        [Tooltip("Degrees down.")]
-        public float tilt;
+        [Tooltip("Where on the screen the focus lands, from 0 to 1. The panel leaves that part free.")]
+        public Vector2 tallCenter, wideCenter;
         [Tooltip("Degrees from left to right on an upright screen.")]
         public float tallView;
         [Tooltip("Degrees from top to bottom on a wide screen.")]
         public float wideView;
-        [Tooltip("The roof or hatch that lifts. Turns around its own X axis.")]
-        public Transform lid;
-        public float shut, open;
-        [Tooltip("Only there while somebody looks inside.")]
+        public Lid[] lids;
+        [Tooltip("Only there while somebody looks inside. Empty for a place that is open anyway.")]
         public GameObject inside;
+        [Tooltip("Whoever runs the place. Empty if nobody does.")]
         public Transform vendor;
-        [Tooltip("Casts no shadow while somebody looks inside. Up close its edges would be jagged, and the evening sun reaches in.")]
+        [Tooltip("Cast no shadow while somebody looks inside. Up close its edges would be jagged, and the evening sun reaches in.")]
         public MeshRenderer[] shades;
+    }
+
+    /// <summary>A hatch that lifts, a door that swings, a curtain that is pulled aside. It starts unturned and at full size.</summary>
+    [Serializable]
+    public struct Lid
+    {
+        public Transform part;
+        public Vector3 shutTurn, openTurn;
+        public Vector3 openSize;
+    }
+
+    /// <summary>The Specialists of one class, sitting down with their weapon beside them.</summary>
+    [Serializable]
+    public struct Seated
+    {
+        public SpecialistClass specialistClass;
+        [Tooltip("Tiers 1 to 3.")]
+        public Mesh[] men, women;
     }
 
     /// <summary>The share of the screen that stays free for the open building, on the left.</summary>
@@ -54,9 +71,9 @@ public class CampView : MonoBehaviour
     private const float ENTER_SECONDS = 0.6f, LEAVE_SECONDS = 0.45f;
     private const float MAX_STEP = 1f / 30f; // Loading the screen on top must not skip the way in.
     private const float LID_FROM = 0.35f; // The lid starts to move this far into the way.
+    private const float ARC = 0.2f, HIGHEST_ARC = 3f; // From one building to the next, over whatever stands between them.
     private const float BREATH = 0.006f, BREATHS = 1.5f, TURN = 2.5f, TURNS = 0.45f;
     private const string FOLDER = "Camp/Camp_Rank";
-    private const int FINISHED_RANK = 4, FIRST_FINISHED = 3; // Until E5b, Rank 2 looks like 1 and Rank 3 like 4.
     private const float FAR_PLANE = 160f;
     private const float FLICKER = 0.09f;
     private static readonly int RIM_COLOR = Shader.PropertyToID("_RimColor");
@@ -77,17 +94,19 @@ public class CampView : MonoBehaviour
     [SerializeField] private Transform[] flames;
     [Tooltip("Over the gate. One is lit for every Rank.")]
     [SerializeField] private GameObject[] rankLamps;
-    [Tooltip("The buildings that open up. All others still have a screen of their own.")]
     [SerializeField] private Shop[] shops;
+    [SerializeField] private Seated[] seated;
     [SerializeField] private Material haloIdle, haloCalled, haloHover, haloPressed;
 
     private int rank;
     private Camera view;
     private int shop = -1; // Which one is open or closing, or -1.
+    private int last = -1; // The one just left for another, until its lid is shut.
     private bool isEntering;
     private float way = 1f; // From the start of this move to its end.
+    private float opened, openedFrom, lastOpened; // How far the lids are up, from 0 to 1.
     private Pose from;
-    private float fromView, fromLid;
+    private float fromView, arc;
 
     /// <summary>The camp of the open scene, or null.</summary>
     public static CampView Current { get; private set; }
@@ -134,10 +153,8 @@ public class CampView : MonoBehaviour
 
     public static CampView Create(int rank)
     {
-        int look = rank >= FIRST_FINISHED ? FINISHED_RANK : 1;
-        CampView view = Instantiate(Resources.Load<CampView>(FOLDER + look));
-        view.rank = rank;
-        view.LightLamps(rank);
+        CampView view = Instantiate(Resources.Load<CampView>(FOLDER + rank));
+        view.SetRank(rank);
         return view;
     }
 
@@ -154,47 +171,42 @@ public class CampView : MonoBehaviour
 
     // In and out of a building
     #region
-    public bool CanEnter(SanctuaryBuilding building) => Find(building) >= 0;
-
     /// <summary>Takes the camera into a building and opens it. Does nothing if it is already on its way there.</summary>
     public void Enter(SanctuaryBuilding building)
     {
-        gameObject.SetActive(true);
-        int next = Find(building);
-        if (next < 0 || next == shop && isEntering) return;
-        if (shop >= 0 && next != shop) Set(shops[shop], 0f, false);
+        int next = Array.FindIndex(shops, place => place.building == building);
+        if (next == shop && isEntering) return;
+        if (last >= 0) Set(shops[last], 0f, false);
+        last = -1;
+        if (next != shop)
+        {
+            last = shop;
+            lastOpened = opened;
+            opened = 0f;
+        }
+        arc = shop < 0 ? 0f : Mathf.Min(HIGHEST_ARC, (shops[next].focus - shops[shop].focus).magnitude * ARC);
         shop = next;
         isEntering = true;
-        Open(shops[shop], true);
+        Set(shops[shop], opened, true);
         Begin();
     }
 
     /// <summary>Back to the whole camp.</summary>
     public void Leave()
     {
-        gameObject.SetActive(true);
         Pressed = Hovered = null;
         if (shop < 0 || !isEntering) return;
         isEntering = false;
+        arc = 0f;
         Begin();
     }
-
-    /// <summary>Under a screen that covers everything there is nothing to draw.</summary>
-    public void Hide()
-    {
-        if (shop >= 0) Arrive();
-        Pressed = Hovered = null;
-        gameObject.SetActive(false);
-    }
-
-    private int Find(SanctuaryBuilding building) => Array.FindIndex(shops, place => place.building == building);
 
     private void Begin()
     {
         way = 0f;
+        openedFrom = opened;
         from = new Pose(view.transform.position, view.transform.rotation);
         fromView = view.fieldOfView;
-        fromLid = shops[shop].lid.localEulerAngles.x;
         ShowHalos();
     }
 
@@ -203,21 +215,27 @@ public class CampView : MonoBehaviour
         Set(shops[shop], 0f, false);
         shop = -1;
         way = 1f;
+        opened = 0f;
         view.transform.SetPositionAndRotation(eye.position, eye.rotation);
         Fit(view);
         ShowHalos();
     }
 
+    // The room behind the lids, and shadows that would be jagged up close.
     private static void Set(Shop place, float opened, bool isInside)
     {
-        place.lid.localRotation = Quaternion.Euler(Mathf.Lerp(place.shut, place.open, opened), 0f, 0f);
-        Open(place, isInside);
+        MoveLids(place, opened);
+        if (place.inside != null) place.inside.SetActive(isInside);
+        foreach (MeshRenderer shade in place.shades) shade.shadowCastingMode = isInside ? ShadowCastingMode.Off : ShadowCastingMode.On;
     }
 
-    private static void Open(Shop place, bool isInside)
+    private static void MoveLids(Shop place, float opened)
     {
-        place.inside.SetActive(isInside);
-        foreach (MeshRenderer shade in place.shades) shade.shadowCastingMode = isInside ? ShadowCastingMode.Off : ShadowCastingMode.On;
+        foreach (Lid lid in place.lids)
+        {
+            lid.part.localRotation = Quaternion.Euler(Vector3.Lerp(lid.shutTurn, lid.openTurn, opened));
+            lid.part.localScale = Vector3.Lerp(Vector3.one, lid.openSize, opened);
+        }
     }
 
     // Sets off softly and slows down for the longest part. It never swings past its goal.
@@ -230,11 +248,14 @@ public class CampView : MonoBehaviour
     private void Move()
     {
         if (shop < 0) return;
+        bool isMoving = way < 1f;
         way = Mathf.Min(1f, way + Mathf.Min(Time.unscaledDeltaTime, MAX_STEP) / (isEntering ? ENTER_SECONDS : LEAVE_SECONDS));
         Shop place = shops[shop];
         if (!isEntering && way >= 1f)
         {
             Arrive();
+            if (last >= 0) Set(shops[last], 0f, false);
+            last = -1;
             return;
         }
 
@@ -247,12 +268,26 @@ public class CampView : MonoBehaviour
             eye.GetPositionAndRotation(out goal, out goalTurn);
             goalView = HomeView(view.aspect);
         }
-        view.transform.SetPositionAndRotation(Vector3.Lerp(from.position, goal, eased), Quaternion.Slerp(from.rotation, goalTurn, eased));
+        Vector3 over = Vector3.up * (4f * eased * (1f - eased) * arc);
+        view.transform.SetPositionAndRotation(Vector3.Lerp(from.position, goal, eased) + over, Quaternion.Slerp(from.rotation, goalTurn, eased));
         view.fieldOfView = Mathf.Lerp(fromView, goalView, eased);
 
-        float lift = isEntering ? Eased(Mathf.InverseLerp(LID_FROM, 1f, way)) : eased;
-        place.lid.localRotation = Quaternion.Euler(Mathf.LerpAngle(fromLid, isEntering ? place.open : place.shut, lift), 0f, 0f);
+        if (isMoving)
+        {
+            opened = Mathf.Lerp(openedFrom, isEntering ? 1f : 0f, isEntering ? Eased(Mathf.InverseLerp(LID_FROM, 1f, way)) : eased);
+            MoveLids(place, opened);
+            if (last >= 0)
+            {
+                MoveLids(shops[last], lastOpened * (1f - eased));
+                if (way >= 1f)
+                {
+                    Set(shops[last], 0f, false);
+                    last = -1;
+                }
+            }
+        }
 
+        if (place.vendor == null) return;
         // Whoever works there breathes, and looks around a little.
         float time = Time.time;
         place.vendor.localScale = new Vector3(1f, 1f + Mathf.Sin(time * BREATHS) * BREATH, 1f);
@@ -265,16 +300,18 @@ public class CampView : MonoBehaviour
         bool isWide = aspect > 1f;
         position = isWide ? place.wideEye : place.tallEye;
         fieldOfView = isWide ? place.wideView : Camera.HorizontalToVerticalFieldOfView(place.tallView, aspect);
-        // Turned to the right, until the building is in the middle of the free part.
-        float half = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad) * aspect, aside = Mathf.Atan((1f - FREE_SHARE) * half) * Mathf.Rad2Deg;
+        // Turned away from the focus, until it lands where the panel leaves the screen free.
+        Vector2 center = isWide ? place.wideCenter : place.tallCenter;
         Vector3 toward = place.focus - position;
-        rotation = Quaternion.Euler(place.tilt, Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg + aside, 0f);
+        float half = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), aside = Mathf.Atan((1f - 2f * center.x) * half * aspect) * Mathf.Rad2Deg, below = Mathf.Atan((2f * center.y - 1f) * half) * Mathf.Rad2Deg;
+        float down = Mathf.Atan2(-toward.y, new Vector2(toward.x, toward.z).magnitude) * Mathf.Rad2Deg;
+        rotation = Quaternion.Euler(down + below, Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg + aside, 0f);
     }
 
     /// <summary>For review pictures: straight into a building, without the way there.</summary>
     public void Show(SanctuaryBuilding building, Camera camera)
     {
-        Shop place = shops[Find(building)];
+        Shop place = Array.Find(shops, candidate => candidate.building == building);
         Set(place, 1f, true);
         Look(place, camera.aspect, out Vector3 position, out Quaternion rotation, out float fieldOfView);
         camera.transform.SetPositionAndRotation(position, rotation);
@@ -283,9 +320,10 @@ public class CampView : MonoBehaviour
     }
     #endregion
 
-    /// <summary>One lamp over the gate for every Rank.</summary>
-    public void LightLamps(int rank)
+    /// <summary>One lamp over the gate for every Rank, and the leader dressed for it.</summary>
+    public void SetRank(int newRank)
     {
+        rank = newRank;
         for (int i = 0; i < rankLamps.Length; i++) rankLamps[i].SetActive(i < rank);
     }
 
@@ -294,6 +332,7 @@ public class CampView : MonoBehaviour
     {
         foreach (Building place in buildings)
         {
+            if (place.halo == null) return; // The mouse leaves its building when the scene closes, and that can come too late.
             place.halo.sharedMaterial = place.building == pressed ? haloPressed : place.building == hovered ? haloHover : place.building == called ? haloCalled : haloIdle;
             place.halo.enabled = shop < 0 || !isEntering; // Nothing to tap in here.
         }
@@ -340,21 +379,31 @@ public class CampView : MonoBehaviour
     private float HomeView(float aspect) => Mathf.Max(leastHeight, Camera.HorizontalToVerticalFieldOfView(viewWidth, aspect));
 
     /// <summary>
-    /// Everyone who is Ready stands at the fire, and whoever recovers stands at the Hospital. A Downed Specialist is not
-    /// shown: their place at the fire stays empty.
+    /// Everyone who is Ready sits at the fire, and whoever recovers sits at the Hospital. A Downed Specialist is not shown:
+    /// their seat at the fire stays empty.
     /// </summary>
     public void Seat(GameData data, Func<string, SurvivorArchetype> find)
     {
-        FigureLibrary library = FigureLibrary.Instance;
-        leader.sharedMesh = library.Leader(rank, PlayerVisuals.IS_LEADER_FEMALE);
+        leader.sharedMesh = FigureLibrary.Instance.Leader(rank, PlayerVisuals.IS_LEADER_FEMALE);
         for (int i = 0; i < fireplaces.Length; i++)
         {
             Survivor specialist = i < data.specialistRoster.Count ? data.specialistRoster[i] : null;
             SurvivorArchetype archetype = specialist != null ? find(specialist.archetypeName) : null;
-            Mesh figure = archetype != null ? library.Specialist(archetype.specialistClass, TestLooks.Tier(specialist.tier), SpecialistRules.IsFemale(specialist)) : null;
+            Mesh figure = archetype != null ? Figure(archetype.specialistClass, TestLooks.Tier(specialist.tier), SpecialistRules.IsFemale(specialist)) : null;
             Show(fireplaces[i], figure, figure != null && specialist.status == SurvivorStatus.Ready);
             Show(hospitalPlaces[i], figure, figure != null && specialist.status == SurvivorStatus.Recovering);
         }
+    }
+
+    private Mesh Figure(SpecialistClass specialistClass, int tier, bool isFemale)
+    {
+        foreach (Seated looks in seated)
+        {
+            if (looks.specialistClass != specialistClass) continue;
+            Mesh[] tiers = isFemale ? looks.women : looks.men;
+            return tiers[Mathf.Clamp(tier, 1, tiers.Length) - 1];
+        }
+        return null;
     }
 
     private static void Show(MeshFilter place, Mesh figure, bool isHere)

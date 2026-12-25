@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -463,67 +462,47 @@ public static class ArtReview
     // Sanctuary
     #region
     /// <summary>
-    /// The camp at Rank 1 and 4 on the shortest and the tallest phone, clean and with every touch area outlined. A full roster
-    /// with one Specialist Downed and one recovering.
+    /// The camp at all four Ranks on the shortest phone, clean and with every touch area outlined. A full roster with one
+    /// Specialist Downed and one recovering.
     /// </summary>
-    public static void Camp(string label)
+    public static void Camp(string label) => Sheet($"Camp_{label}", 4, 2, (column, row) => CampShot(column + 1, Crew(), 960, row == 0, WIDE), WIDE, 960);
+
+    /// <summary>An open building at all four Ranks, on a phone and on a PC. Without the panel beside it.</summary>
+    public static void Shop(SanctuaryBuilding building, string label)
     {
-        const int SHORT = 960, LONG = 1170;
-        Directory.CreateDirectory(FOLDER);
-        RenderPipelineAsset own = QualitySettings.renderPipeline;
-        QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+        Sheet($"Shop_{building}_{label}_tall", 4, 1, (column, row) => CampShot(column + 1, Crew(), 960, false, WIDE, building), WIDE, 960);
+        Sheet($"Shop_{building}_{label}_wide", 2, 2, (column, row) => CampShot((1 - row) * 2 + column + 1, Crew(), 720, false, 1280, building), 1280, 720);
+    }
+
+    private static GameData Crew()
+    {
         var data = new GameData { specialistRoster = new List<Survivor>() };
         string[] names = { "Omar", "Freya", "Silas", "Hana", "Boone", "Zoya" };
         for (int i = 0; i < names.Length; i++)
         {
             data.specialistRoster.Add(new Survivor { survivorName = names[i], archetypeName = ((SpecialistClass)(i % 3)).ToString(), tier = 1 + i / 2, status = i == 3 ? SurvivorStatus.Downed : i == 5 ? SurvivorStatus.Recovering : SurvivorStatus.Ready });
         }
-
-        var sheet = new Texture2D(WIDE * 6, LONG, TextureFormat.RGB24, false);
-        sheet.SetPixels(new Color[sheet.width * sheet.height]);
-        bool hadFog = RenderSettings.fog;
-        FogMode fogMode = RenderSettings.fogMode;
-        try
-        {
-            for (int i = 0; i < 6; i++)
-            {
-                int tall = i % 3 == 2 ? LONG : SHORT;
-                Texture2D shot = CampShot(i < 3 ? 1 : 4, data, tall, i % 3 == 1);
-                sheet.SetPixels(i * WIDE, LONG - tall, WIDE, tall, shot.GetPixels());
-                UnityEngine.Object.DestroyImmediate(shot);
-            }
-        }
-        finally
-        {
-            QualitySettings.renderPipeline = own;
-            RenderSettings.fog = hadFog;
-            RenderSettings.fogMode = fogMode;
-        }
-        File.WriteAllBytes($"{FOLDER}Camp_{label}.png", sheet.EncodeToPNG());
-        UnityEngine.Object.DestroyImmediate(sheet);
+        return data;
     }
 
-    /// <summary>The open Armory at Rank 1 and 4, on a short and a tall phone, a square tablet and a PC. Without the panel beside it.</summary>
-    public static void Shop(string label)
+    // With the pipeline of a phone. Row 0 is the lowest one.
+    private static void Sheet(string file, int columns, int rows, Func<int, int, Texture2D> shoot, int wide, int tall)
     {
-        const int HIGH = 960;
-        (int wide, int tall)[] sizes = { (540, 960), (443, 960), (1280, 960), (1706, 960) };
+        Directory.CreateDirectory(FOLDER);
         RenderPipelineAsset own = QualitySettings.renderPipeline;
         QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
-        var sheet = new Texture2D(sizes.Sum(size => size.wide), HIGH * 2, TextureFormat.RGB24, false);
+        var sheet = new Texture2D(wide * columns, tall * rows, TextureFormat.RGB24, false);
         bool hadFog = RenderSettings.fog;
         FogMode fogMode = RenderSettings.fogMode;
         try
         {
-            for (int row = 0; row < 2; row++)
+            for (int row = 0; row < rows; row++)
             {
-                int x = 0;
-                foreach ((int wide, int tall) in sizes)
+                for (int column = 0; column < columns; column++)
                 {
-                    Texture2D shot = CampShot(row == 0 ? 4 : 1, new GameData { specialistRoster = new List<Survivor>() }, tall, false, wide, true);
-                    sheet.SetPixels(x, row * HIGH, wide, tall, shot.GetPixels());
+                    Texture2D shot = shoot(column, row);
+                    sheet.SetPixels(column * wide, row * tall, wide, tall, shot.GetPixels());
                     UnityEngine.Object.DestroyImmediate(shot);
-                    x += wide;
                 }
             }
         }
@@ -533,11 +512,11 @@ public static class ArtReview
             RenderSettings.fog = hadFog;
             RenderSettings.fogMode = fogMode;
         }
-        File.WriteAllBytes($"{FOLDER}Shop_{label}.png", sheet.EncodeToPNG());
+        File.WriteAllBytes($"{FOLDER}{file}.png", sheet.EncodeToPNG());
         UnityEngine.Object.DestroyImmediate(sheet);
     }
 
-    private static Texture2D CampShot(int rank, GameData data, int tall, bool isOutlined, int wide = WIDE, bool isInside = false)
+    private static Texture2D CampShot(int rank, GameData data, int tall, bool isOutlined, int wide = WIDE, SanctuaryBuilding? inside = null)
     {
         var look = new SavedLook();
         Scene scene = EditorSceneManager.NewPreviewScene();
@@ -546,7 +525,7 @@ public static class ArtReview
         {
             var camp = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/Camp/Camp_Rank{rank}.prefab"), scene);
             var view = camp.GetComponent<CampView>();
-            view.LightLamps(rank);
+            view.SetRank(rank);
             view.Seat(data, name => AssetDatabase.LoadAssetAtPath<SurvivorArchetype>($"Assets/Resources/SurvivorArchetypes/{name}.asset"));
             var eye = new GameObject("Camera");
             SceneManager.MoveGameObjectToScene(eye, scene);
@@ -557,7 +536,7 @@ public static class ArtReview
             camera.nearClipPlane = 0.3f;
             camera.targetTexture = target;
             view.Apply(camera);
-            if (isInside) view.Show(SanctuaryBuilding.Armory, camera);
+            if (inside.HasValue) view.Show(inside.Value, camera);
             camera.Render();
 
             RenderTexture before = RenderTexture.active;
