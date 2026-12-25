@@ -73,15 +73,21 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
     - It replaces the D5 first-run tutorial and the single dispatcher behind today's radio lines (GDD section 2).
     - Starting Scrap and an earlier Grenadier change the economy and the `SWARM_SIM` saves, so they need a new golden batch.
     - A chosen character needs a save field.
+- **Endless unlock and button (noted on 2026-12-25):** today's "Endless unlocked" notice is too bland. The unlock should celebrate the player, and the Endless button should react and invite them to tap it and play the mode. Within the tone rules: weight, light and embers, no confetti.
+- **Endless online leaderboards (noted on 2026-12-25):** players ranked with their hero icon, nationality and stats (distance, kills, time and so on). To decide:
+  - Which online service and sign-in, and how to keep cheated scores out.
+  - Privacy: nationality chosen by the player, consent, and the store data forms.
+  - The hero icon depends on the character choice in 5A. Kills and time may need new save fields.
+- **Phase 5A, rescued survivors join the crew (noted on 2026-12-25):** a picked-up survivor no longer just despawns. They walk over to the squad and finish the run as a rifleman, in their own clothes and with a rifle, then become a Specialist after recovering. A short flicker or animation on pickup tells the player it worked. To decide: whether they add firepower or are only seen, and how they count toward the Rifleman cap above. An extra shooter or collider changes combat and needs a new golden batch.
 - **Phase 5A, boss rework with the balance pass:** Tanker, Foreman and Patient Zero share the Heavy's outline (wide hunched torso, long arms, low head), which gets generic over time. Each boss gets an outline of its own. Patient Zero is too weak for a finale and no taller on the road than the rest: he becomes far bigger and harder. Size affects hitboxes, so this changes the golden batch.
 - **Cleanup, once the designs are final:** the user keeps all old files for now, in case a design falls back. Nothing uses these 36 since E4, and earlier phases left more (old `Boss_*`, `Road_*` and `Dash_*` materials, for example). Check references again before deleting.
   - `Assets/Materials/`, each ending in `_Mat.mat`: `Green_Gate`, `Gold_Vault`, `Cyan_Shield_Gate`, `Orange_Overdrive_Gate`, `Violet_Reset_Gate`, `Cyan_RunThrough`, `Orange_RunThrough`, `Violet_RunThrough`, `Gate_DarkSteel`, `Gate_Steel`, `Gate_Sand`, `Gate_Timber`, `Yellow_Scrap`, `Orange_Blast`, `Sniper_Tracer`, `Engineer_Tracer`, `Overdrive_Tracer`, `Pale_Tracer`, `Olive_Grenadier`, `Road_Dash`. Also `GatePaint.png`.
   - `Assets/Prefabs/GreyboxMeshes/`: `Gate_Checkpoint0` to `2` and `Gate_Roadblock0` to `2`, each `_Paint` and `_Trim`, `Gate_Shutter`, `Chevrons`.
   - `Assets/Prefabs/GateIcons/Bolt.png`.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
-- **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's **X** (`CampUI`) becomes a Back icon, because it returns to the previous view and not always to the Main Menu. The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run. GDD section 7 still describes the X and changes with it.
+- **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's X is a Back arrow since E5a (`Resources/UI/Back`). The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run.
 - **E5c, Android input handling:** switch Player Settings > Active Input Handling from **Both** to **Input System Package (New)**, together with Android Back navigation. Unity warns that Both is unsupported on Android and may hurt input and performance. Check first that no script or UI still needs the old Input Manager. Also add `.utmp/` to `.gitignore`, which is missing there today.
-- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** and **E4 Gates and Vault** passed on the phone on 2026-12-25 and run smoothly. **E4b** (skill button, Endless unlock) is built. Next is **E5a**. Each later gate rechecks how well the figures read.
+- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** and **E4 Gates and Vault** passed on the phone on 2026-12-25 and run smoothly. **E4b** (skill button, Endless unlock) is built. **E5a** (camp blockout) is built, its second pass (painted signs, no header) waits for its Editor playtest. What follows is under "E5 and E6 steps". Each later gate rechecks how well the figures read.
 - **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes at the end of E2b, not E2a.
 
 **Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
@@ -285,13 +291,30 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Skill button:** a worn steel ring, a gauge of sixteen lights and a painted face with a grenade. It sinks with sparks when pressed, slams up with a flash when ready, knocks when tapped too early, and a Reset gate runs the ring full in violet. `SkillButton` builds itself in code on the two images and the label in the scene. The sprites come from `ReadabilityArtGenerator.SaveSkillButton`. None of the motion is in swarm builds.
 - **Endless** opens once Stage 5 is cleared (`CampaignRules.IsEndlessUnlocked`). Until then the menu shows it with a padlock. The swarm starts it directly.
 
+**E5 and E6 steps** (decided on 2026-12-25 after the E5a playtest). Each one ends with a playtest and a commit.
+
+| Step | What | Changes combat? |
+| :--- | :--- | :--- |
+| 1. E5a, second pass | Signs instead of name plates, markers only when needed, no header (built) | No |
+| 2. E5b test | The Armory only, at Ranks 1 and 4: the camera glides in, the open building with its gunsmith fills the left 40%, and the upgrades drop down on the right. New narrow upgrade card | No |
+| 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit | No |
+| 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling | No |
+| 5. E5c, part 2 | Campaign as a road map, run HUD on one line, results with Loot and Stage reward and a 2x LOOT button without a number, the vehicle drives off into the mist, last pass over the Main Menu | No |
+| 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
+| 7. Phone build | The next APK, only once the pacing is tested | |
+
 **E5 details, in three gates**
-- **E5a Blockout:** composition, camera and tap areas for Rank 1 and Rank 4 only, so you can redirect it cheaply. Ends with an APK, because tap areas need a thumb. It also carries the new skill button to the phone. Proposal, still open to change:
-  - **Layout, portrait:** Campfire at the front under the thumb, with the roster Specialists around it and a spot for the leader, for the character screen of 5A. Armory left, Hospital right, Workshop at the back. Behind them the camp wall and gate, the road out, and the skyline of the Main Menu.
+- **E5a Blockout:** composition, camera and tap areas for Rank 1 and Rank 4 only, so you can redirect it cheaply. Ends with a playtest in the Editor. The next APK comes after E6 Pacing (decided on 2026-12-25), and also carries the new skill button to the phone. The camp stays in portrait. Specialists stand at the fire until E5b seats them. A Downed one leaves an empty place, and Recovering ones stand outside the Hospital.
+  - **Camera:** 45 degrees from above, fixed, and always the same width of camp. The first version looked across the camp at 20 degrees: it was too bunched up, and sky and road wasted a quarter of the screen. The skyline is gone for that reason.
+  - **Layout, portrait:** Campfire at the front under the thumb, with the roster Specialists around it and a spot for the leader, for the character screen of 5A. Armory left, Hospital right, Workshop at the back right. A closed wall runs around all of it, with one lit gate under a SANCTUARY sign: patched scrap and timber at Rank 1, concrete, steel and watchtowers at Rank 4. It has to read as a camp from the first Rank on.
+  - **Outside:** a blocked country road that bends away, ruined houses, wrecks and woods. Not a straight highway.
+  - **Halos:** a faint light on the ground around everything that can be tapped. It breathes, and a brighter spot walks around it (`CampHalo.shader`, nothing to update per frame). It flares under a finger, and burns amber around the Armory for the first purchase.
+  - **Signs:** the name of each building is a painted board in the scene, tipped toward the camera. Scrap wood at Rank 1, a steel board with lamps at Rank 4. The Campfire has one on two posts. Four lamps over the gate, one lit for every Rank.
+  - **Markers:** nothing floats over the camp unless it needs the player: DOWNED and FINAL CHANCE over the Hospital, DISMISS over the Campfire. Only FINAL CHANCE pulses. Whoever recovers stands there, so that needs no marker.
   - **Light:** dusk at every Rank, close to the Main Menu. Rank 1 has little more than a barrel fire, Rank 4 glows. Progress reads as light and safety.
-  - **Tapping:** each building has a name plate and an invisible button over it, at least 200 units, and opens today's screen through `SceneTransitionManager.OpenSanctuaryOverlay`. Today's alerts and the tutorial light move from the four buttons in `CampUI` to the plates.
+  - **Tapping:** the building is the button. An invisible area covers it and its sign (`CampTouch`), at least 200 units, and opens today's screen through `SceneTransitionManager.OpenSanctuaryOverlay`.
   - **Building it:** `CampArt.cs` with `MeshKit` and `SectorArt.Save`, one prefab per Rank in `Resources/Camp`, and a `CampView` that loads only the current Rank and seats people from `FigureLibrary`. No scene edit. Until E5b, Rank 2 shows Rank 1 and Rank 3 shows Rank 4.
-  - **Screens:** 16:9 to 19.5:9. Mesh memory in Sanctuary is 5.1 MB today, against 60 MB.
+  - **Screens:** 16:9 to 19.5:9. There is no header: Scrap shows inside every building, the squad at the fire and the Rank over the gate. Each camp has under 4 MB of meshes, figures included, on top of the 5.1 MB before, against 60 MB. 100 to 108 draw calls, 97,000 to 111,000 triangles with shadows, and no memory per frame.
 - **E5b Build:** all four Ranks. Each building has four states:
 
 | Building | Rank 1 Ruins | Rank 4 Stronghold |
@@ -301,7 +324,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | Workshop | Broken garage | Running shop with crane and sparks |
 | Campfire | Barrel fire in rubble, roster Specialists around it | Warm square with banners, roster Specialists around it |
 
-- **E5c Screens and cohesion:** tappable buildings replace the four buttons, with name plates and touch areas kept low on the screen. Building screens are restyled. The phone Back button and a Back icon instead of the X, see "Logged for later". Then a last pass over the whole game, including the Main Menu.
+- **E5c Screens and cohesion:** see steps 4 and 5 above. The phone Back button is under "Logged for later". Then a last pass over the whole game, including the Main Menu.
 - **Alerts:** pulsing vermillion only for FINAL CHANCE, amber glow on one building at a time, white dots for information.
 
 ---

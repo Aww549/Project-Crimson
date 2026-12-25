@@ -459,6 +459,120 @@ public static class ArtReview
     }
     #endregion
 
+    // Sanctuary
+    #region
+    /// <summary>
+    /// The camp at Rank 1 and 4 on the shortest and the tallest phone, clean and with every touch area outlined. A full roster
+    /// with one Specialist Downed and one recovering.
+    /// </summary>
+    public static void Camp(string label)
+    {
+        const int SHORT = 960, LONG = 1170;
+        Directory.CreateDirectory(FOLDER);
+        RenderPipelineAsset own = QualitySettings.renderPipeline;
+        QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+        var data = new GameData { specialistRoster = new List<Survivor>() };
+        string[] names = { "Omar", "Freya", "Silas", "Hana", "Boone", "Zoya" };
+        for (int i = 0; i < names.Length; i++)
+        {
+            data.specialistRoster.Add(new Survivor { survivorName = names[i], archetypeName = ((SpecialistClass)(i % 3)).ToString(), tier = 1 + i / 2, status = i == 3 ? SurvivorStatus.Downed : i == 5 ? SurvivorStatus.Recovering : SurvivorStatus.Ready });
+        }
+
+        var sheet = new Texture2D(WIDE * 6, LONG, TextureFormat.RGB24, false);
+        sheet.SetPixels(new Color[sheet.width * sheet.height]);
+        bool hadFog = RenderSettings.fog;
+        FogMode fogMode = RenderSettings.fogMode;
+        try
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                int tall = i % 3 == 2 ? LONG : SHORT;
+                Texture2D shot = CampShot(i < 3 ? 1 : 4, data, tall, i % 3 == 1);
+                sheet.SetPixels(i * WIDE, LONG - tall, WIDE, tall, shot.GetPixels());
+                UnityEngine.Object.DestroyImmediate(shot);
+            }
+        }
+        finally
+        {
+            QualitySettings.renderPipeline = own;
+            RenderSettings.fog = hadFog;
+            RenderSettings.fogMode = fogMode;
+        }
+        File.WriteAllBytes($"{FOLDER}Camp_{label}.png", sheet.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(sheet);
+    }
+
+    private static Texture2D CampShot(int rank, GameData data, int tall, bool isOutlined)
+    {
+        var look = new SavedLook();
+        Scene scene = EditorSceneManager.NewPreviewScene();
+        var target = new RenderTexture(WIDE, tall, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+        try
+        {
+            var camp = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/Camp/Camp_Rank{rank}.prefab"), scene);
+            var view = camp.GetComponent<CampView>();
+            view.LightLamps(rank);
+            view.Seat(data, name => AssetDatabase.LoadAssetAtPath<SurvivorArchetype>($"Assets/Resources/SurvivorArchetypes/{name}.asset"));
+            var eye = new GameObject("Camera");
+            SceneManager.MoveGameObjectToScene(eye, scene);
+            var camera = eye.AddComponent<Camera>();
+            camera.scene = scene;
+            camera.enabled = false;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.nearClipPlane = 0.3f;
+            camera.targetTexture = target;
+            view.Apply(camera);
+            camera.Render();
+
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = target;
+            var picture = new Texture2D(WIDE, tall, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, WIDE, tall), 0, 0);
+            RenderTexture.active = before;
+            if (isOutlined)
+            {
+                Color[] inks = { Color.cyan, Color.yellow, Color.green, Color.white };
+                for (int i = 0; i < view.Buildings.Count; i++)
+                {
+                    Rect area = CampView.ViewRect(camera, view.Buildings[i].bounds);
+                    Outline(picture, area, inks[i]);
+                    Vector2 marker = camera.WorldToViewportPoint(view.Buildings[i].marker);
+                    Outline(picture, new Rect(marker.x - 0.12f, marker.y - 0.015f, 0.24f, 0.03f), inks[i]);
+                }
+            }
+            picture.Apply();
+            camera.targetTexture = null;
+            return picture;
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+            target.Release();
+            UnityEngine.Object.DestroyImmediate(target);
+            look.Restore();
+        }
+    }
+
+    private static void Outline(Texture2D picture, Rect area, Color ink)
+    {
+        int left = Mathf.Clamp((int)(area.xMin * picture.width), 0, picture.width - 3), right = Mathf.Clamp((int)(area.xMax * picture.width), 0, picture.width - 3);
+        int low = Mathf.Clamp((int)(area.yMin * picture.height), 0, picture.height - 3), high = Mathf.Clamp((int)(area.yMax * picture.height), 0, picture.height - 3);
+        for (int line = 0; line < 3; line++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                picture.SetPixel(x, low + line, ink);
+                picture.SetPixel(x, high + line, ink);
+            }
+            for (int y = low; y <= high; y++)
+            {
+                picture.SetPixel(left + line, y, ink);
+                picture.SetPixel(right + line, y, ink);
+            }
+        }
+    }
+    #endregion
+
     // Contrast
     #region
     /// <summary>Every figure on every look, with the closest call of each figure at the end.</summary>

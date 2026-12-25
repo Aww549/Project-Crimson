@@ -23,6 +23,7 @@ public static class ReadabilityArtGenerator
     public static void Generate()
     {
         SaveSprite(UI_FOLDER + "Gear", 128, 128, GearPixel);
+        SaveBackIcon();
         SaveSprite(UI_FOLDER + "RunEndBlood", 512, 1024, BloodPixels());
         SaveSprite(UI_FOLDER + "ButtonGlow", GLOW_PIXELS, GLOW_PIXELS, ButtonGlowPixel, 0, GLOW_PIXELS / 2 - 1);
         SaveSprite(UI_FOLDER + "ButtonGlowRound", 256, 256, RoundGlowPixel);
@@ -41,6 +42,19 @@ public static class ReadabilityArtGenerator
         SaveSprite(GATE_FOLDER + "Glow", 128, 128, GlowPixel, ICON_PIXELS / 2);
         GateArt.Generate();
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>An arrow to the left, for every way back. White, so it takes any color.</summary>
+    public static void SaveBackIcon()
+    {
+        const float SOFT = 0.03f, THICK = 0.13f;
+        SaveSprite(UI_FOLDER + "Back", 128, 128, (x, y) =>
+        {
+            var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+            Vector2 tip = new Vector2(-0.68f, 0f), above = new Vector2(-0.12f, 0.56f), below = new Vector2(-0.12f, -0.56f);
+            float away = Mathf.Min(ToLine(point, tip, new Vector2(0.7f, 0f)), Mathf.Min(ToLine(point, tip, above), ToLine(point, tip, below)));
+            return new Color(1f, 1f, 1f, Mathf.Clamp01((THICK - away) / SOFT));
+        });
     }
 
     /// <summary>For Overdrive: a fast bullet that does not stop at the first thing it hits.</summary>

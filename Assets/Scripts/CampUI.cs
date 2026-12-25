@@ -3,34 +3,47 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Sanctuary hub: what needs attention, and a button for each building. The buildings themselves
-/// open in the SanctuaryOverlay scene on top. Runs start from the main menu, not from here.
+/// The Sanctuary hub. The camp itself is the menu: every building is its own button, with its name painted on a sign in the
+/// scene. This adds only what the scene cannot show: a marker over a building that needs the player, and the way back. A tap
+/// opens the building in the SanctuaryOverlay scene on top. Runs start from the main menu, not from here.
 /// </summary>
 public class CampUI : MonoBehaviour
 {
     [SerializeField] private GameObject buttonPrefab;
     [SerializeField] private TMP_FontAsset titleFont;
 
-    private const string SCRAP_FORMAT = "SCRAP <color=#FACC15>{0}</color>";
-    private const float SCRAP_SECONDS = 0.8f;
-    // What this screen last showed, so coming home from a raid counts up what it earned.
-    private static int? seenScrap;
+    private const string BACK_PATH = "UI/Back";
+    private const float ICON_MARGIN = 26f;
+    private const float SMALLEST_TOUCH = 200f;
+    private const float MARKER_HEIGHT = 54f, MARGIN = 14f; // Between a marker and the edge of the screen.
+    private const float PULSES_PER_SECOND = 1.1f, FAINTEST = 0.45f;
 
-    private CountUpText scrapCounter;
-    private TextMeshProUGUI rankText;
-    private TextMeshProUGUI squadText;
-    private Button armoryButton;
-    private ButtonGlow armoryGlow;
-    private Button hospitalButton;
-    private Button workshopButton;
-    private Button campfireButton;
+    // A building on the screen: the invisible area over it, and its marker.
+    private struct Spot
+    {
+        public CampView.Building place;
+        public RectTransform touch, holder;
+        public StatusBadge marker;
+        public CanvasGroup fade;
+    }
+
+    private CampView camp;
+    private Camera view;
+    private RectTransform places;
+    private Spot[] spots;
+    private CanvasGroup pulsing; // The marker of a final chance, or null.
+    private Vector2 arrangedFor;
+    private Rect arrangedSafeArea;
 
     void Start()
     {
         if (GameDataManager.Instance == null) return;
 
+        GameData data = GameDataManager.Instance.gameData;
+        view = Camera.main;
+        camp = CampView.Create(TestLooks.Rank(SanctuaryRules.Tier(data, GameDataManager.Instance.SanctuaryConfig)));
+        camp.Apply(view);
         Build(new MenuFactory(buttonPrefab, titleFont));
-        scrapCounter.Snap(SCRAP_FORMAT, seenScrap ?? GameDataManager.Instance.gameData.totalScrap);
         // The buildings change the save while this screen stays open underneath.
         GameDataManager.Instance.Saved += Refresh;
         Refresh();
@@ -41,70 +54,122 @@ public class CampUI : MonoBehaviour
         if (GameDataManager.Instance != null) GameDataManager.Instance.Saved -= Refresh;
     }
 
-    private void Build(MenuFactory factory)
+    // After the canvas and the safe area had their turn.
+    void LateUpdate()
     {
-        RectTransform safeArea = MenuFactory.FullScreen(transform, "SafeArea");
-        safeArea.gameObject.AddComponent<SafeAreaFitter>();
-
-        factory.Title(safeArea, "SANCTUARY", 620f);
-        scrapCounter = CountUpText.On(factory.Label(safeArea, "Scrap", new Vector2(0f, 500f), new Vector2(860f, 80f), 60f));
-        MenuFactory.Card(safeArea, new Vector2(0f, 350f), new Vector2(900f, 190f));
-        rankText = factory.Label(safeArea, "Rank", new Vector2(0f, 390f), new Vector2(860f, 70f), 44f);
-        squadText = factory.Label(safeArea, "Squad", new Vector2(0f, 310f), new Vector2(860f, 80f), 42f);
-
-        armoryButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Armory, new Vector2(-228f, 90f));
-        hospitalButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Hospital, new Vector2(228f, 90f));
-        workshopButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Workshop, new Vector2(-228f, -190f));
-        campfireButton = AddBuilding(factory, safeArea, SanctuaryBuilding.Campfire, new Vector2(228f, -190f));
-
-        armoryGlow = ButtonGlow.Behind((RectTransform)armoryButton.transform);
-
-        // Back to wherever the player came from: the front of the main menu, or the view that starts the next run.
-        factory.CornerButton(safeArea, "X", SceneTransitionManager.Instance.LoadMainMenu);
+        if (spots == null) return;
+        if (pulsing != null) pulsing.alpha = Mathf.Lerp(FAINTEST, 1f, 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * PULSES_PER_SECOND * 2f * Mathf.PI));
+        if (places.rect.size == arrangedFor && Screen.safeArea == arrangedSafeArea) return;
+        arrangedFor = places.rect.size;
+        arrangedSafeArea = Screen.safeArea;
+        Arrange();
     }
 
-    private static Button AddBuilding(MenuFactory factory, Transform parent, SanctuaryBuilding building, Vector2 position)
+    private void Build(MenuFactory factory)
     {
-        return factory.Button(parent, building.ToString(), position, new Vector2(436f, 260f),
-            () => SceneTransitionManager.Instance.OpenSanctuaryOverlay(building));
+        places = MenuFactory.FullScreen(transform, "Places");
+        spots = new Spot[camp.Buildings.Count];
+        for (int i = 0; i < spots.Length; i++) spots[i] = AddBuilding(camp.Buildings[i]);
+        foreach (Spot spot in spots) spot.holder.SetAsLastSibling(); // Markers over every touch area.
+
+        RectTransform safeArea = MenuFactory.FullScreen(transform, "SafeArea");
+        safeArea.gameObject.AddComponent<SafeAreaFitter>();
+        // Back to wherever the player came from: the front of the main menu, or the view that starts the next run.
+        Button back = factory.CornerButton(safeArea, "BACK", SceneTransitionManager.Instance.LoadMainMenu);
+        back.GetComponentInChildren<TextMeshProUGUI>(true).text = "";
+        var icon = MenuFactory.FullScreen(back.transform, "Icon").gameObject.AddComponent<Image>();
+        icon.rectTransform.offsetMin = ICON_MARGIN * Vector2.one;
+        icon.rectTransform.offsetMax = -ICON_MARGIN * Vector2.one;
+        icon.sprite = Resources.Load<Sprite>(BACK_PATH);
+        icon.color = MenuFactory.TEXT_COLOR;
+        icon.raycastTarget = false;
+    }
+
+    private Spot AddBuilding(CampView.Building place)
+    {
+        SanctuaryBuilding building = place.building;
+        CampTouch touch = CampTouch.Create(places, building, isDown => camp.Pressed = isDown ? building : (SanctuaryBuilding?)null, () => Open(building));
+
+        RectTransform holder = MenuFactory.FullScreen(places, building + " Marker");
+        holder.sizeDelta = Vector2.zero;
+        var fade = holder.gameObject.AddComponent<CanvasGroup>();
+        fade.blocksRaycasts = false;
+        return new Spot { place = place, touch = (RectTransform)touch.transform, holder = holder, marker = StatusBadge.Create(holder, MARKER_HEIGHT), fade = fade };
+    }
+
+    // Its halo stays lit until the building is there.
+    private void Open(SanctuaryBuilding building)
+    {
+        camp.Pressed = building;
+        SceneTransitionManager.Instance.OpenSanctuaryOverlay(building);
+    }
+
+    // Puts every touch area and marker where its building is on this screen.
+    private void Arrange()
+    {
+        camp.Fit(view);
+        Vector2 size = places.rect.size;
+        foreach (Spot spot in spots)
+        {
+            Rect seen = CampView.ViewRect(view, spot.place.bounds);
+            spot.touch.anchoredPosition = Vector2.Scale(seen.center, size);
+            spot.touch.sizeDelta = Vector2.Max(Vector2.Scale(seen.size, size), SMALLEST_TOUCH * Vector2.one);
+            PlaceMarker(spot);
+        }
+    }
+
+    // Over its building, but never past the edge of the screen.
+    private void PlaceMarker(Spot spot)
+    {
+        Vector2 size = places.rect.size, unit = new Vector2(size.x / Screen.width, size.y / Screen.height);
+        Rect safe = Screen.safeArea;
+        float half = spot.marker.Width * 0.5f;
+        Vector2 middle = Vector2.Scale(view.WorldToViewportPoint(spot.place.marker), size);
+        middle.x = Mathf.Clamp(middle.x, safe.xMin * unit.x + MARGIN + half, safe.xMax * unit.x - MARGIN - half);
+        spot.holder.anchorMin = spot.holder.anchorMax = middle / size;
+        spot.holder.anchoredPosition = Vector2.zero;
+        ((RectTransform)spot.marker.transform).anchoredPosition = new Vector2(-half, 0f); // A badge starts at its left edge.
     }
 
     private void Refresh()
     {
         GameData data = GameDataManager.Instance.gameData;
-        SanctuaryConfig config = GameDataManager.Instance.SanctuaryConfig;
-        int nextStage = SanctuaryRules.NextTierStage(data, config);
+        camp.Seat(data, SanctuaryManager.Instance.GetArchetype);
+        camp.Called = TutorialRules.PointsAt(data, SanctuaryUpgrade.FortifyAmmo, GameDataManager.Instance.SanctuaryConfig) ? SanctuaryBuilding.Armory : (SanctuaryBuilding?)null;
 
-        seenScrap = data.totalScrap;
-        scrapCounter.Roll(SCRAP_FORMAT, SCRAP_SECONDS, data.totalScrap);
-        rankText.text = $"<b>RANK {SanctuaryRules.Tier(data, config)}</b>" + (nextStage > 0 ? $"   Clear Stage {nextStage} for the next rank" : "");
-        squadText.text = SquadText.Describe(data);
-
-        ShowBuilding(armoryButton, "ARMORY", "Firepower");
-        armoryGlow.IsOn = TutorialRules.PointsAt(data, SanctuaryUpgrade.FortifyAmmo, config);
-        ShowBuilding(hospitalButton, "HOSPITAL", HospitalNote(data));
-        ShowBuilding(workshopButton, "WORKSHOP", "Scrap and Squad Slots");
-        ShowBuilding(campfireButton, "CAMPFIRE", RosterRules.IsOverCap(data)
-            ? $"<color=#F87171><b>DISMISS {data.specialistRoster.Count - RosterRules.ROSTER_CAP}</b></color>"
-            : "Squad and roster");
+        pulsing = null;
+        foreach (Spot spot in spots)
+        {
+            spot.fade.alpha = 1f;
+            if (spot.place.building == SanctuaryBuilding.Hospital) ShowPatients(spot, data);
+            if (spot.place.building == SanctuaryBuilding.Campfire) ShowCrowd(spot, data);
+            PlaceMarker(spot);
+        }
     }
 
-    private static void ShowBuilding(Button button, string title, string note)
+    // Whoever recovers stands right there, so only those who are Downed need a word. A final chance is the one thing that pulses.
+    private void ShowPatients(Spot spot, GameData data)
     {
-        MenuFactory.SetButton(button, $"{title}\n<size=60%>{note}</size>", true);
-    }
-
-    private static string HospitalNote(GameData data)
-    {
-        int finalChance = 0, downed = 0, recovering = 0;
+        int finalChance = 0, downed = 0;
         foreach (Survivor specialist in data.specialistRoster)
         {
-            if (specialist.status == SurvivorStatus.Recovering) recovering++;
-            else if (specialist.status == SurvivorStatus.Downed && specialist.isFinalChance) finalChance++;
-            else if (specialist.status == SurvivorStatus.Downed) downed++;
+            if (specialist.status != SurvivorStatus.Downed) continue;
+            if (specialist.isFinalChance) finalChance++;
+            else downed++;
         }
-        if (finalChance > 0) return $"<color=#F87171><b>{finalChance} FINAL CHANCE</b></color>";
-        if (downed > 0) return $"<color=#FB923C><b>{downed} DOWNED</b></color>";
-        return recovering > 0 ? $"<color=#5EEAD4>{recovering} recovering</color>" : "Survival";
+        if (finalChance > 0)
+        {
+            spot.marker.Show(BadgeKind.FinalChance, $"{finalChance} FINAL CHANCE");
+            pulsing = spot.fade;
+        }
+        else if (downed > 0) spot.marker.Show(BadgeKind.Downed, $"{downed} DOWNED");
+        else spot.marker.Hide();
+    }
+
+    // No run can start until somebody has gone.
+    private static void ShowCrowd(Spot spot, GameData data)
+    {
+        if (RosterRules.IsOverCap(data)) spot.marker.Show(BadgeKind.FinalChance, $"DISMISS {data.specialistRoster.Count - RosterRules.ROSTER_CAP}");
+        else spot.marker.Hide();
     }
 }
