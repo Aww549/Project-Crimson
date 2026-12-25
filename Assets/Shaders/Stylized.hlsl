@@ -16,6 +16,7 @@ CBUFFER_START(UnityPerMaterial)
     half _Swing;
     half _Bob;
     half _Sway;
+    half _GlowPaint;
 CBUFFER_END
 
 // Set once per frame by PlayerVisuals. X is how far the squad is into its stride: 0 braced, 1 running.
@@ -25,7 +26,6 @@ float4 _SquadPose;
 half4 _RimColor;
 
 #define WALK_SQUAD 1
-#define WALK_ZOMBIE 2
 #define BRACED_ANGLE 0.32
 // As far as every zombie's lunge reaches; ModelArt checks that. From there on its feet also cover part of the gap it closes.
 #define LUNGE_DISTANCE 9.0
@@ -38,30 +38,82 @@ struct StylizedAttributes
     half4 color       : COLOR;      // RGB is the paint, A the ambient occlusion.
     half2 detail      : TEXCOORD1;  // Height from 0 to 1, glow mask.
     float4 limb       : TEXCOORD2;  // Swing, pivot height, pivot depth, length of a step.
+    // Only on enemies.
+    float4 joint      : TEXCOORD3;  // Elbow, knee or jaw: bend, pivot height, pivot depth. Then how far the limb is out of step, in radians.
+    float4 habit      : TEXCOORD4;  // Angle it lifts in a lunge, angle it turns aside, twitch. Then the body: above 0 it sways, below 0 it rocks.
 };
+
+void TurnAcross(inout float3 position, inout float3 normal, float2 pivot, float angle)
+{
+    float turnSin, turnCos;
+    sincos(angle, turnSin, turnCos);
+    float2 arm = position.yz - pivot;
+    position.yz = pivot + float2(arm.x * turnCos - arm.y * turnSin, arm.x * turnSin + arm.y * turnCos);
+    normal.yz = float2(normal.y * turnCos - normal.z * turnSin, normal.y * turnSin + normal.z * turnCos);
+}
+
+void TurnAside(inout float3 position, inout float3 normal, float pivotZ, float angle)
+{
+    float turnSin, turnCos;
+    sincos(angle, turnSin, turnCos);
+    float2 arm = float2(position.x, position.z - pivotZ);
+    position.xz = float2(arm.x * turnCos + arm.y * turnSin, pivotZ + arm.y * turnCos - arm.x * turnSin);
+    normal.xz = float2(normal.x * turnCos + normal.z * turnSin, normal.z * turnCos - normal.x * turnSin);
+}
+
+// Uneven on purpose: every limb has its own rhythm, steps snap forward and drag back, and it never quite stands still.
+void ApplyProwl(inout StylizedAttributes input)
+{
+    float ahead = UNITY_MATRIX_M._m23 - _RoadScrollDist;
+    // A lunging enemy keeps up with the squad, so it hardly moves over the road itself, and would glide without the gap.
+    float travelled = max(0.0, LUNGE_DISTANCE - ahead) * LUNGE_STRIDE - UNITY_MATRIX_M._m23;
+    float lunge = smoothstep(LUNGE_DISTANCE, LUNGE_DISTANCE * 0.45, ahead);
+    float own = UNITY_MATRIX_M._m03 * 2.7;
+    float body = travelled * PI / max(_StepLength * input.limb.w, 0.01), beat = body + input.joint.w;
+
+    // Short spasms with rests between them.
+    float clock = _Time.y + own;
+    float spasm = pow(saturate(sin(clock * 1.9) * sin(clock * 3.1 + 1.0)), 3.0) * sin(clock * 31.0) + sin(clock * 2.3 + input.joint.w) * 0.35;
+    float twitch = spasm * input.habit.z;
+
+    float swing = sin(beat + 0.45 * sin(beat));
+    float bend = max(0.0, sin(beat + 1.1)) * (1.0 + lunge * 0.5);
+    float3 position = input.positionOS.xyz, normal = input.normalOS;
+    TurnAcross(position, normal, input.joint.yz, input.joint.x * bend + twitch * 0.5);
+    TurnAside(position, normal, input.limb.z, input.habit.y * (sin(beat * 0.5) + spasm * 0.8));
+    TurnAcross(position, normal, input.limb.yz, input.limb.x * swing * _Swing + input.habit.x * lunge + twitch);
+
+    // Rises slowly and comes down hard.
+    float rise = abs(sin(body * 0.5 + 0.25 * sin(body)));
+    float weight = input.habit.w;
+    if (weight < 0.0) TurnAcross(position, normal, float2(0.0, 0.0), weight * sin(body + 0.6));
+    position.y += rise * _Bob * input.limb.w;
+    position.x += sin(body) * max(weight, 0.0) * input.detail.x;
+    input.positionOS.xyz = position;
+    input.normalOS = normal;
+}
 
 // Swings the limbs and moves the body, from distance alone: whoever stands still, stands still.
 void ApplyWalk(inout StylizedAttributes input)
 {
     if (_Walk < 0.5) return;
 
-    float objectZ = UNITY_MATRIX_M._m23;
-    bool isSquad = _Walk < WALK_SQUAD + 0.5;
+    if (_Walk > WALK_SQUAD + 0.5)
+    {
+        ApplyProwl(input);
+        return;
+    }
+
     // Whoever walks farther back is out of step with those in front, or the squad would march.
-    // A lunging zombie keeps up with the squad, so it hardly moves over the road itself, and would glide without the gap.
-    float ahead = objectZ - _RoadScrollDist;
-    float travelled = isSquad ? _RoadScrollDist + ahead * 1.3 : max(0.0, LUNGE_DISTANCE - ahead) * LUNGE_STRIDE - objectZ;
-    float stride = isSquad ? _SquadPose.x : 1.0;
+    float travelled = _RoadScrollDist + (UNITY_MATRIX_M._m23 - _RoadScrollDist) * 1.3;
+    float stride = _SquadPose.x;
 
     float swing, lift;
     sincos(travelled * PI / max(_StepLength * input.limb.w, 0.01), swing, lift);
 
-    float angle = input.limb.x * lerp(BRACED_ANGLE, swing * _Swing, stride);
-    float turnSin, turnCos;
-    sincos(angle, turnSin, turnCos);
-    float2 arm = input.positionOS.yz - input.limb.yz;
-    input.positionOS.yz = input.limb.yz + float2(arm.x * turnCos - arm.y * turnSin, arm.x * turnSin + arm.y * turnCos);
-    input.normalOS.yz = float2(input.normalOS.y * turnCos - input.normalOS.z * turnSin, input.normalOS.y * turnSin + input.normalOS.z * turnCos);
+    float3 position = input.positionOS.xyz;
+    TurnAcross(position, input.normalOS, input.limb.yz, input.limb.x * lerp(BRACED_ANGLE, swing * _Swing, stride));
+    input.positionOS.xyz = position;
 
     input.positionOS.y += abs(lift) * _Bob * stride;
     input.positionOS.x += swing * _Sway * input.detail.x * stride;

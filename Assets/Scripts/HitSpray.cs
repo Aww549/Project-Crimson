@@ -6,16 +6,18 @@ using UnityEngine;
 /// </summary>
 public class HitSpray : MonoBehaviour
 {
-    private const int MAX_DROPS = 260;
+    private const int MAX_DROPS = 560;
     private const int MAX_SPARKS = 80;
-    private const int MAX_STAINS = 24;
+    private const int MAX_STAINS = 48;
     private const int MAX_TRACERS = 6;
     private const float GRAVITY = 1.5f; // Times the normal one.
     private const float STAIN_HEIGHT = 0.03f; // On the road, under the lane warnings.
 
-    private const int HIT_DROPS = 7;
-    private const int BIG_HIT_DROPS = 14;
-    private const int KILL_DROPS = 22;
+    private const int HIT_DROPS = 13;
+    private const int BIG_HIT_DROPS = 22;
+    private const int KILL_DROPS = 40;
+    private const int EXIT_DROPS = 5; // Out of the back.
+    private const int KILL_STAINS = 3;
     private const int SPARKS = 6;
     private const float TRACER_SPEED = 75f;
     private const float TRACER_SIZE = 0.05f;
@@ -103,20 +105,21 @@ public class HitSpray : MonoBehaviour
     public void Blood(Vector3 at, float size, bool isBigHit)
     {
         Burst(at, size, isBigHit ? BIG_HIT_DROPS : HIT_DROPS, isBigHit ? 1.25f : 1f);
+        Exit(at, size);
     }
 
     /// <summary>A bigger burst, and a stain that stays on the road for a moment.</summary>
     public void Kill(Vector3 at, float size)
     {
         Burst(at, size, KILL_DROPS, 1.4f);
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < KILL_STAINS; i++)
         {
             var stain = new ParticleSystem.EmitParams
             {
                 position = new Vector3(at.x + Range(-0.5f, 0.5f) * size, STAIN_HEIGHT + i * 0.005f, at.z + Range(-0.4f, 0.7f) * size),
                 velocity = Vector3.zero,
-                startSize = (i == 0 ? Range(1.1f, 1.5f) : Range(0.4f, 0.7f)) * size,
-                startLifetime = Range(1.6f, 2.2f),
+                startSize = (i == 0 ? Range(1.6f, 2.1f) : Range(0.5f, 1f)) * size,
+                startLifetime = Range(2.2f, 3f),
                 startColor = STAIN
             };
             stains.Emit(stain, 1);
@@ -181,9 +184,26 @@ public class HitSpray : MonoBehaviour
             {
                 position = at + new Vector3(Range(-0.15f, 0.15f), Range(-0.2f, 0.2f), 0f) * size,
                 velocity = new Vector3(Range(-3.2f, 3.2f), Range(0.5f, 5f), Range(-4f, 2f)) * force,
-                startSize = Range(0.1f, 0.26f) * Mathf.Lerp(1f, size, 0.5f),
+                startSize = Range(0.13f, 0.36f) * Mathf.Lerp(1f, size, 0.5f),
                 startLifetime = Range(0.3f, 0.6f),
                 startColor = Color.Lerp(DARK, FRESH, Range(0f, 1f))
+            };
+            drops.Emit(drop, 1);
+        }
+    }
+
+    // Through the body: a narrow spray up the road behind it.
+    private void Exit(Vector3 at, float size)
+    {
+        for (int i = 0; i < EXIT_DROPS; i++)
+        {
+            var drop = new ParticleSystem.EmitParams
+            {
+                position = at + new Vector3(Range(-0.1f, 0.1f), Range(0.1f, 0.4f), 0.9f) * size,
+                velocity = new Vector3(Range(-1.6f, 1.6f), Range(2f, 5.5f), Range(5f, 10f)),
+                startSize = Range(0.14f, 0.3f) * Mathf.Lerp(1f, size, 0.5f),
+                startLifetime = Range(0.3f, 0.5f),
+                startColor = Color.Lerp(DARK, FRESH, Range(0.3f, 1f))
             };
             drops.Emit(drop, 1);
         }

@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 7122414938978110959}
   - component: {fileID: 2972204619439301679}
   - component: {fileID: 8771683207347517013}
+  - component: {fileID: 3313987915068511319}
   m_Layer: 9
   m_Name: SpitterZombie_Prefab
   m_TagString: Untagged
@@ -241,4 +242,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitPunch
   visual: {fileID: 6313213530495311003}
-  recoil: 10
+  recoil: 22
+  hold: 0
+--- !u!114 &3313987915068511319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2982229027328376070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c161ba3bf3bbe3b42aed6ace8c8b1fe8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieLook
+  figure: {fileID: 818351763520173520}
+  looks:
+  - {fileID: 4300000, guid: 3082c26d915df48489b8f98a16ed10b7, type: 2}

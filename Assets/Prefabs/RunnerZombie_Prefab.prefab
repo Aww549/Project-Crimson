@@ -137,7 +137,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitPunch
   visual: {fileID: 7628420100710120190}
-  recoil: 10
+  recoil: 22
+  hold: 0
 --- !u!114 &7098496047717017796
 MonoBehaviour:
   m_ObjectHideFlags: 0

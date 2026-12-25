@@ -12,18 +12,21 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class ModelArt
 {
-    private const string PREFABS = "Assets/Prefabs/", MESHES = "Assets/Prefabs/GreyboxMeshes/", FIGURES = "Assets/Prefabs/Figures/", LIBRARY = "Assets/Resources/FigureLibrary.asset";
+    private const string PREFABS = "Assets/Prefabs/", MESHES = "Assets/Prefabs/GreyboxMeshes/", FIGURES = "Assets/Prefabs/Figures/", LIBRARY = "Assets/Resources/FigureLibrary.asset", HORDES = "Assets/GameData/Hordes/";
     private const string HIGHWAY = "Assets/Scenes/SampleScene.unity";
 
     // A little wider than life, so everyone fills about as much of the lane as their hitbox.
-    private static readonly Vector3 SQUAD_BUILD = new Vector3(1.16f, 1.08f, 1.12f), ZOMBIE_BUILD = new Vector3(1.3f, 1.09f, 1.2f);
-    private static readonly Vector3 RUNNER_BUILD = new Vector3(1.25f, 1.06f, 1.12f), HEAVY_BUILD = new Vector3(1.42f, 1.4f, 1.3f), SPITTER_BUILD = new Vector3(1.22f, 1.06f, 1.2f);
+    private static readonly Vector3 SQUAD_BUILD = new Vector3(1.16f, 1.08f, 1.12f), ZOMBIE_BUILD = new Vector3(1.28f, 1.14f, 1.2f);
+    private static readonly Vector3 RUNNER_BUILD = new Vector3(1.3f, 1.3f, 1.25f), HEAVY_BUILD = new Vector3(1.72f, 2.05f, 1.75f), SPITTER_BUILD = new Vector3(1.25f, 1.1f, 1.2f);
     private static readonly Vector3 LEADER_BUILD = new Vector3(1.18f, 1.14f, 1.15f), SNIPER_BUILD = new Vector3(1.14f, 1.17f, 1.12f), STRANDED_BUILD = new Vector3(1.24f, 1.16f, 1.2f);
+
+    // Whose horde holds which stretch, in the order of the bosses.
+    private static readonly string[] BIOMES = { "Outskirts", "Industrial", "IndustrialDusk", "CheckpointRow", "Wards", "GroundZero" };
 
     // Under a rifleman's root, at scale 0.8 and half a meter above the road, this puts the feet on the ground.
     private const float SQUAD_SCALE = 0.8f, SQUAD_ROOT = 0.5f;
-    private const float RECOIL = 10f, LUNGE_DISTANCE = 9f; // The second is also written in Stylized.hlsl.
-    private static readonly Color ACID = new Color(0.68f, 0.9f, 0.07f), ACID_GLOW = new Color(0.62f, 1.15f, 0.05f);
+    private const float RECOIL = 22f, HEAVY_RECOIL = 7f, HEAVY_HOLD = 0.06f, HEAVY_BAR = 1.25f, LUNGE_DISTANCE = 9f; // The second is also written in Stylized.hlsl.
+    private static readonly Color ACID = new Color(0.68f, 0.9f, 0.07f), GLOW = new Color(1.6f, 1.6f, 1.6f);
 
     [MenuItem("The Last Mile/Art/Generate Models")]
     private static void Menu() => Debug.Log(Generate());
@@ -36,7 +39,7 @@ public static class ModelArt
         Directory.CreateDirectory(FIGURES);
         AssetDatabase.Refresh();
 
-        Material squad = CombatArt.Walking(Body("Squad", 0.5f, 1f), 1), zombie = CombatArt.Walking(Body("Zombie", 0.15f, 1.22f), 2), still = Body("Stranded", 0.3f, 1f);
+        Material squad = CombatArt.Walking(Body("Squad", 0.5f, 1f), 1), still = Body("Stranded", 0.3f, 1f);
         FigureLibrary library = People(log);
 
         SectorArt.Save(log, MESHES, "Barrier", RoadsideArt.Barrier(), Matrix4x4.identity, true, true);
@@ -45,8 +48,20 @@ public static class ModelArt
         Dress("Survivor_Prefab_New", "Visual", library.riflemen[0].people[0], squad);
         foreach (FigureLibrary.ClassLooks looks in library.specialists) Dress("Specialist_" + looks.specialistClass, 0, looks.men[0], squad);
         Dress("HelplessSurvivor_Prefab", string.Empty, library.strandedMan, still);
-        Zombies(log, zombie);
         Dress("Road", string.Empty, AssetDatabase.LoadAssetAtPath<Mesh>(MESHES + "RoadTile.asset"), null);
+        AssetDatabase.SaveAssets();
+        return log + GenerateZombies();
+    }
+
+    /// <summary>Only the enemies, or only one horde of them, which is much quicker while working on them.</summary>
+    public static string GenerateZombies(Horde? only = null)
+    {
+        var log = new StringBuilder();
+        foreach (Horde horde in Enum.GetValues(typeof(Horde)))
+        {
+            if (only == null || only == horde) Bodies(log, horde);
+        }
+        if (only == null || only == Horde.Roadblock) Zombies(log, CombatArt.Walking(Body("Zombie", 0.3f, 1.15f), 2));
         AssetDatabase.SaveAssets();
         return log.ToString();
     }
@@ -124,34 +139,67 @@ public static class ModelArt
     #region
     private static void Zombies(StringBuilder log, Material material)
     {
-        // Only the Spitter's throat has a glow mask. The lunge cue keeps it lit.
-        foreach (Material shown in new[] { material, CombatArt.Load("Flash_Lunge"), CombatArt.Load("Flash_Lunge_Soft") })
+        // Eyes, embers and throats glow in their own paint, also while the whole body flashes.
+        foreach (Material shown in new[] { material, CombatArt.Load("Flash_Lunge"), CombatArt.Load("Flash_Lunge_Soft"), CombatArt.Load("Flash_Hit_Walking"), CombatArt.Load("Flash_Hit_Walking_Soft") })
         {
-            shown.SetColor("_GlowColor", ACID_GLOW);
+            shown.SetColor("_GlowColor", GLOW);
+            shown.SetFloat("_GlowPaint", 1f);
             EditorUtility.SetDirty(shown);
         }
 
-        var shamblers = new MeshKit[ZombieArt.SHAMBLERS];
-        for (int i = 0; i < shamblers.Length; i++) shamblers[i] = ZombieArt.Shambler(i);
-        var runners = new MeshKit[ZombieArt.RUNNERS];
-        for (int i = 0; i < runners.Length; i++) runners[i] = ZombieArt.Runner(i);
-        DressZombie(log, "Zombie", "Shambler", ZOMBIE_BUILD, RECOIL, material, shamblers);
-        DressZombie(log, "RunnerZombie_Prefab", "Runner", RUNNER_BUILD, RECOIL, material, runners);
-        DressZombie(log, "HeavyZombie_Prefab", "Heavy", HEAVY_BUILD, 0f, material, ZombieArt.Heavy());
-        DressZombie(log, "SpitterZombie_Prefab", "Spitter", SPITTER_BUILD, RECOIL, material, ZombieArt.Spitter());
+        // The first horde is also what the prefabs show in the Editor. The plain Spitter belongs to no horde.
+        HordeData first = Load(Horde.Roadblock);
+        DressZombie("Zombie", RECOIL, material, first.shamblers);
+        DressZombie("RunnerZombie_Prefab", RECOIL, material, first.runners);
+        DressZombie("HeavyZombie_Prefab", HEAVY_RECOIL, material, first.heavies);
+        DressZombie("SpitterZombie_Prefab", RECOIL, material, new[] { Figure(log, "Spitter", ZombieArt.Spitter(Horde.Roadblock), Standing("SpitterZombie_Prefab", SPITTER_BUILD)) });
         ColorAcid();
     }
 
-    private static void DressZombie(StringBuilder log, string prefab, string name, Vector3 build, float recoil, Material material, params MeshKit[] kits)
+    public static HordeData Load(Horde horde) => AssetDatabase.LoadAssetAtPath<HordeData>($"{HORDES}Horde_{horde}.asset");
+
+    // Every body of one horde, listed in its asset, and the biomes that it holds.
+    private static void Bodies(StringBuilder log, Horde horde)
+    {
+        Directory.CreateDirectory(HORDES);
+        HordeData data = Load(horde);
+        if (data == null)
+        {
+            AssetDatabase.Refresh();
+            data = ScriptableObject.CreateInstance<HordeData>();
+            AssetDatabase.CreateAsset(data, $"{HORDES}Horde_{horde}.asset");
+        }
+
+        string owner = horde == Horde.Roadblock ? string.Empty : horde + "_";
+        Matrix4x4 place = Standing("Zombie", ZOMBIE_BUILD);
+        data.shamblers = new Mesh[ZombieArt.SHAMBLERS];
+        for (int i = 0; i < data.shamblers.Length; i++) data.shamblers[i] = Figure(log, $"{owner}Shambler_{i}", ZombieArt.Shambler(horde, i), place);
+        place = Standing("RunnerZombie_Prefab", RUNNER_BUILD);
+        data.runners = new Mesh[ZombieArt.RUNNERS];
+        for (int i = 0; i < data.runners.Length; i++) data.runners[i] = Figure(log, $"{owner}Runner_{i}", ZombieArt.Runner(horde, i), place);
+        data.heavies = new[] { Figure(log, owner + "Heavy", ZombieArt.Heavy(horde), Standing("HeavyZombie_Prefab", HEAVY_BUILD)) };
+        data.spitters = horde < Horde.Siren ? new Mesh[0] : new[] { Figure(log, owner + "Spitter", ZombieArt.Spitter(horde), Standing("SpitterZombie_Prefab", SPITTER_BUILD)) };
+        EditorUtility.SetDirty(data);
+
+        BiomeData biome = ArtReview.Biome(BIOMES[(int)horde]);
+        if (biome.horde == data) return;
+        biome.horde = data;
+        EditorUtility.SetDirty(biome);
+    }
+
+    // Feet on the road under the root of the prefab, facing the squad.
+    private static Matrix4x4 Standing(string prefab, Vector3 build)
+    {
+        float height = AssetDatabase.LoadAssetAtPath<GameObject>(PREFABS + prefab + ".prefab").transform.localPosition.y;
+        return Matrix4x4.TRS(Vector3.down * height, Quaternion.Euler(0f, 180f, 0f), build);
+    }
+
+    private static void DressZombie(string prefab, float recoil, Material material, Mesh[] looks)
     {
         string path = PREFABS + prefab + ".prefab";
         GameObject root = PrefabUtility.LoadPrefabContents(path);
         var logic = root.GetComponent<ZombieLogic>();
         if (logic.lungeDistance != LUNGE_DISTANCE) throw new InvalidOperationException($"{prefab} lunges from {logic.lungeDistance} m, but its walk in Stylized.hlsl expects {LUNGE_DISTANCE}.");
-
-        var looks = new Mesh[kits.Length];
-        Matrix4x4 place = Matrix4x4.TRS(Vector3.down * root.transform.localPosition.y, Quaternion.Euler(0f, 180f, 0f), build);
-        for (int i = 0; i < kits.Length; i++) looks[i] = Figure(log, kits.Length > 1 ? $"{name}_{i}" : name, kits[i], place);
 
         // Undoes the stretch of the root above the visual, because a visual that turns inside a stretched parent is skewed.
         Transform visual = root.transform.Find("Visual") ?? root.transform.Find("Unstretch/Visual");
@@ -182,19 +230,22 @@ public static class ModelArt
         var saved = new SerializedObject(punch);
         saved.FindProperty("visual").objectReferenceValue = visual;
         saved.FindProperty("recoil").floatValue = recoil;
+        saved.FindProperty("hold").floatValue = logic.archetype == ZombieArchetype.Heavy ? HEAVY_HOLD : 0f;
         saved.ApplyModifiedPropertiesWithoutUndo();
         saved = new SerializedObject(logic);
         saved.FindProperty("hitPunch").objectReferenceValue = punch;
         saved.ApplyModifiedPropertiesWithoutUndo();
 
-        if (looks.Length > 1)
-        {
-            if (!root.TryGetComponent(out ZombieLook look)) look = root.AddComponent<ZombieLook>();
-            look.looks = looks;
-            saved = new SerializedObject(look);
-            saved.FindProperty("figure").objectReferenceValue = visual.GetComponent<MeshFilter>();
-            saved.ApplyModifiedPropertiesWithoutUndo();
-        }
+        // The Heavy carries its weight in its walk now. Only switched off, so the order of components stays.
+        if (root.TryGetComponent(out LumberSway sway)) sway.enabled = false;
+        Transform bar = root.transform.Find("HealthBar");
+        if (bar != null) bar.localPosition = new Vector3(0f, HEAVY_BAR, bar.localPosition.z);
+
+        if (!root.TryGetComponent(out ZombieLook look)) look = root.AddComponent<ZombieLook>();
+        look.looks = looks;
+        saved = new SerializedObject(look);
+        saved.FindProperty("figure").objectReferenceValue = visual.GetComponent<MeshFilter>();
+        saved.ApplyModifiedPropertiesWithoutUndo();
         PrefabUtility.SaveAsPrefabAsset(root, path);
         PrefabUtility.UnloadPrefabContents(root);
     }

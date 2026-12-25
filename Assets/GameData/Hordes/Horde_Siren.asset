@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65dca92351c6bcd4ab9d2cb90403ed0f, type: 3}
+  m_Name: Horde_Siren
+  m_EditorClassIdentifier: Assembly-CSharp::HordeData
+  shamblers:
+  - {fileID: 4300000, guid: 8db4b3a47bb3f3f4c99b4a433d62db8a, type: 2}
+  - {fileID: 4300000, guid: d43800a113dec464798f847bc0a460e8, type: 2}
+  - {fileID: 4300000, guid: 4b27d6d810aaab64595d3e39b86e0568, type: 2}
+  - {fileID: 4300000, guid: 5f729c5f140381347b3c3832ca237861, type: 2}
+  runners:
+  - {fileID: 4300000, guid: 08da8697e2258e24d8155f04ae8e895e, type: 2}
+  - {fileID: 4300000, guid: 100b50e2561c7054dbc7a77ea58e18ef, type: 2}
+  heavies:
+  - {fileID: 4300000, guid: 9b776003f3683594a82d41e4a4928e2c, type: 2}
+  spitters:
+  - {fileID: 4300000, guid: f33caa4fad5388e40b0404e39ede74ec, type: 2}

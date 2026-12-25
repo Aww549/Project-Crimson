@@ -34,7 +34,7 @@ Details: GDD section 2.
 
 \- Not cartoony: no sunbursts, confetti, bouncy toy motion or glossy plastic colors.
 
-\- Not drab mil-sim: no brown-and-olive mud and no realistic gore. Stylized blood is wanted: a burst off an enemy for every bullet that lands. No wounds, no body parts. A broad mobile audience must read threats and rewards at a glance.
+\- Not drab mil-sim: no brown-and-olive mud. No realistic gore. Stylized blood is wanted: a burst off an enemy for every bullet that lands. Enemies are soaked in stylized blood and show open wounds, ribs and bone in clean low-poly shapes. No severed parts, no organs, and never wounds on survivors. A broad mobile audience must read threats and rewards at a glance.
 
 \- Gameplay color belongs to the prop: painted wood, painted steel, cloth, light. Never a flat colored block stuck onto it.
 

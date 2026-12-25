@@ -28,7 +28,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.26, y: 0.26, z: 2.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7760610542877424113}
@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1352032678035383079}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 107e140b6060f7e458c4586dbb43c85f, type: 2}
 --- !u!23 &8161570639585208558
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 8d76af3348ae0ac4393cf91c4668b242, type: 2}
+  - {fileID: 2100000, guid: 3622ebee93cc7ea4a858a6dcf943e920, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -161,8 +161,8 @@ MonoBehaviour:
   moveSpeed: 45
   lifetime: 1.5
   streak: {fileID: 8161570639585208558}
-  normalMaterial: {fileID: 2100000, guid: 8d76af3348ae0ac4393cf91c4668b242, type: 2}
-  piercingMaterial: {fileID: 2100000, guid: d07d14e23e9fc8f4bb3de2b2a8fb5b8d, type: 2}
+  normalMaterial: {fileID: 2100000, guid: 3622ebee93cc7ea4a858a6dcf943e920, type: 2}
+  piercingMaterial: {fileID: 2100000, guid: eb2add47bcf8ee5429842d7ea27e168d, type: 2}
 --- !u!54 &9036168348427139252
 Rigidbody:
   m_ObjectHideFlags: 0

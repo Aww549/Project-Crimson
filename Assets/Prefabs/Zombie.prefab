@@ -227,7 +227,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitPunch
   visual: {fileID: 6313213530495311003}
-  recoil: 10
+  recoil: 22
+  hold: 0
 --- !u!114 &8387479987248751409
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -246,7 +247,3 @@ MonoBehaviour:
   - {fileID: 4300000, guid: fdfde555f42def14190bd1123693e9dd, type: 2}
   - {fileID: 4300000, guid: e8d523fecf4d50d44b5c80da542c99e2, type: 2}
   - {fileID: 4300000, guid: c8b19d260b0abc849a83f66ee4661636, type: 2}
-  - {fileID: 4300000, guid: 256e1e6ecc4177a4cab9f9f331244a17, type: 2}
-  - {fileID: 4300000, guid: 14700e9dadc38be4884a935b9c901bd4, type: 2}
-  - {fileID: 4300000, guid: 09990a4fab9d82844b2527b4b3312479, type: 2}
-  - {fileID: 4300000, guid: 5dd0184fd53ca77459ac25a595be4ac0, type: 2}

@@ -24,6 +24,7 @@ public static class CombatArt
         var entries = new List<(FlashState state, Material material, Material soft)>
         {
             (FlashState.Hit, Flash("Hit_White", Color.white, 1f), Flash("Hit_White_Soft", new Color(0.75f, 0.74f, 0.7f), 0.45f)),
+            (FlashState.HitWalking, Walking(Flash("Hit_Walking", new Color(1f, 0.93f, 0.88f), 0.95f), 2), Walking(Flash("Hit_Walking_Soft", new Color(0.75f, 0.74f, 0.7f), 0.45f), 2)),
             (FlashState.Lunge, Walking(Flash("Lunge", new Color(1f, 0.72f, 0.08f), 0.85f), 2), Walking(Flash("Lunge_Soft", new Color(0.8f, 0.55f, 0.12f), 0.55f), 2)),
             (FlashState.Hurt, Walking(Flash("Hurt", new Color(1f, 0.12f, 0.08f), 0.9f), 1), Walking(Flash("Hurt_Soft", new Color(0.65f, 0.12f, 0.1f), 0.55f), 1)),
             (FlashState.Immune, Walking(Flash("Immune", new Color(1f, 0.82f, 0.3f), 0.75f), 1), Walking(Flash("Immune_Soft", new Color(0.8f, 0.66f, 0.3f), 0.45f), 1)),
@@ -72,6 +73,7 @@ public static class CombatArt
 
         Effect("MuzzleFlash", new Color(1.7f, 1.45f, 1.2f), BLEND_ADD, false, false);
         ReadabilityArtGenerator.SaveMesh("MuzzleFlash", MuzzleMesh());
+        DressBullet(Effect("Tracer", new Color(1.25f, 1.1f, 0.85f), BLEND_COVER, false, false), Effect("Tracer_Piercing", new Color(1.7f, 0.75f, 0.35f), BLEND_COVER, false, false));
         AssetDatabase.SaveAssets();
     }
 
@@ -112,10 +114,10 @@ public static class CombatArt
     {
         bool isSquad = walk == 1;
         material.SetFloat("_Walk", walk);
-        material.SetFloat("_StepLength", isSquad ? 1.9f : 0.8f);
-        material.SetFloat("_Swing", isSquad ? 0.7f : 0.5f);
+        material.SetFloat("_StepLength", isSquad ? 1.9f : 0.7f);
+        material.SetFloat("_Swing", isSquad ? 0.7f : 0.6f);
         material.SetFloat("_Bob", isSquad ? 0.07f : 0.05f);
-        material.SetFloat("_Sway", isSquad ? 0f : 0.16f);
+        material.SetFloat("_Sway", 0f);
         return material;
     }
 
@@ -129,6 +131,60 @@ public static class CombatArt
         material.SetFloat("_Round", isRound ? 1f : 0f);
         material.SetFloat("_FadeWithScale", fadesWithScale ? 1f : 0f);
         return material;
+    }
+
+    // Only what is seen of the bullet. Its hitbox stays as it is.
+    private static void DressBullet(Material normal, Material piercing)
+    {
+        const string PREFAB = "Assets/Prefabs/Bullet.prefab";
+        ReadabilityArtGenerator.SaveMesh("Tracer", TracerMesh());
+        GameObject bullet = PrefabUtility.LoadPrefabContents(PREFAB);
+        Transform streak = bullet.transform.Find("Visual");
+        streak.localScale = Vector3.one;
+        streak.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ReadabilityArtGenerator.MESH_FOLDER + "Tracer.asset");
+        var view = streak.GetComponent<MeshRenderer>();
+        view.sharedMaterial = normal;
+        view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        view.receiveShadows = false;
+        var saved = new SerializedObject(bullet.GetComponent<BulletLogic>());
+        saved.FindProperty("normalMaterial").objectReferenceValue = normal;
+        saved.FindProperty("piercingMaterial").objectReferenceValue = piercing;
+        saved.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.SaveAsPrefabAsset(bullet, PREFAB);
+        PrefabUtility.UnloadPrefabContents(bullet);
+    }
+
+    // One meter long with its head at 0: a hot core in a wider orange glow, both thinning out toward the tail. Crossed blades, so
+    // it has a width from every side.
+    private static Mesh TracerMesh()
+    {
+        var points = new List<Vector3>();
+        var colors = new List<Color>();
+        var triangles = new List<int>();
+        void Blade(Vector3 side, float width, Color head, Color tail)
+        {
+            int first = points.Count;
+            points.AddRange(new[] { Vector3.zero, Vector3.back * 0.1f + side * width, Vector3.back * 0.1f - side * width, Vector3.back });
+            colors.AddRange(new[] { head, head, head, tail });
+            triangles.AddRange(new[] { first, first + 1, first + 2, first + 1, first + 3, first + 2 });
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 side = Quaternion.Euler(0f, 0f, i * 60f) * Vector3.right;
+            Blade(side, 0.13f, new Color(1f, 0.42f, 0.06f, 0.55f), new Color(1f, 0.2f, 0.02f, 0f));
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 side = Quaternion.Euler(0f, 0f, i * 60f) * Vector3.right;
+            Blade(side, 0.055f, new Color(1f, 0.93f, 0.7f, 1f), new Color(1f, 0.6f, 0.15f, 0.1f));
+        }
+        var mesh = new Mesh();
+        mesh.SetVertices(points);
+        mesh.SetColors(colors);
+        mesh.SetUVs(0, points.ConvertAll(_ => new Vector2(0.5f, 0.5f)));
+        mesh.SetNormals(points.ConvertAll(_ => Vector3.up));
+        mesh.SetTriangles(triangles, 0);
+        return mesh;
     }
 
     private static void DressShield(Material material)

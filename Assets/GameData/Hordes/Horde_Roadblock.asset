@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65dca92351c6bcd4ab9d2cb90403ed0f, type: 3}
+  m_Name: Horde_Roadblock
+  m_EditorClassIdentifier: Assembly-CSharp::HordeData
+  shamblers:
+  - {fileID: 4300000, guid: 4bd6546a1fcadd14d9edd2d8616327f3, type: 2}
+  - {fileID: 4300000, guid: fdfde555f42def14190bd1123693e9dd, type: 2}
+  - {fileID: 4300000, guid: e8d523fecf4d50d44b5c80da542c99e2, type: 2}
+  - {fileID: 4300000, guid: c8b19d260b0abc849a83f66ee4661636, type: 2}
+  runners:
+  - {fileID: 4300000, guid: 0b534cf072acdf84f93a90b0eaf1f98f, type: 2}
+  - {fileID: 4300000, guid: 64d8b708212b32b4081d526f0d18371a, type: 2}
+  heavies:
+  - {fileID: 4300000, guid: 1d6e1cd83634eb047b6fdf1ff2f9c587, type: 2}
+  spitters: []

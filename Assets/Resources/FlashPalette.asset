@@ -16,6 +16,9 @@ MonoBehaviour:
   - state: 1
     material: {fileID: 2100000, guid: c8c0c3ed9c1bbcc429e7aa6770a7aa14, type: 2}
     softMaterial: {fileID: 2100000, guid: b36f71ca8964a9440b00bddb1d255795, type: 2}
+  - state: 11
+    material: {fileID: 2100000, guid: a3d362b8f7110654d815d3dd301c36b2, type: 2}
+    softMaterial: {fileID: 2100000, guid: b62c04893d435b74e8ba3453d4004263, type: 2}
   - state: 2
     material: {fileID: 2100000, guid: 3cebc5b53ca9aaf408e4b2788b566888, type: 2}
     softMaterial: {fileID: 2100000, guid: 5f69a13262ed91045bfe01f10cdca221, type: 2}

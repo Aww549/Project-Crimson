@@ -7,6 +7,9 @@ public class BiomeData : ScriptableObject
     public string locationName = "New Location";
     [Min(1)] public int locationNumber = 1;
 
+    [Tooltip("Who comes at the squad here.")]
+    public HordeData horde;
+
     [Tooltip("In order of their first stage.")]
     public BiomeLook[] looks = new BiomeLook[0];
     [Tooltip("Endless looks like this campaign stage.")]

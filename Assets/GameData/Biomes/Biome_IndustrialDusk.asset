@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BiomeData
   locationName: 'Industrial Corridor: Night'
   locationNumber: 2
+  horde: {fileID: 11400000, guid: 6d556c82e289ca84bbcd3be7bfea3ac7, type: 2}
   looks:
   - firstStage: 11
     groundMesh: {fileID: 4300000, guid: 7385ef9c604cb3d479d3766530904fe2, type: 2}

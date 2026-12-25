@@ -27,6 +27,7 @@ Material:
     m_Floats:
     - _Bob: 0.05
     - _FlashAmount: 1
+    - _GlowPaint: 0
     - _Gradient: 0
     - _Rim: 1
     - _StepLength: 1

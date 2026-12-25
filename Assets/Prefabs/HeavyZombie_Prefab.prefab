@@ -169,6 +169,7 @@ GameObject:
   - component: {fileID: 7262073082596368987}
   - component: {fileID: 6624082760391758911}
   - component: {fileID: 4946648327495204506}
+  - component: {fileID: 2332448770219734252}
   m_Layer: 9
   m_Name: HeavyZombie_Prefab
   m_TagString: Untagged
@@ -290,8 +291,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitPunch
   visual: {fileID: 4688168345528012087}
-  recoil: 0
+  recoil: 7
+  hold: 0.06
 --- !u!114 &4946648327495204506
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2982229027328376070}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 927d8978c79eacf4081df72ed10d742a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LumberSway
+  visual: {fileID: 4688168345528012087}
+--- !u!114 &2332448770219734252
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -300,10 +315,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 2982229027328376070}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 927d8978c79eacf4081df72ed10d742a, type: 3}
+  m_Script: {fileID: 11500000, guid: c161ba3bf3bbe3b42aed6ace8c8b1fe8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LumberSway
-  visual: {fileID: 4688168345528012087}
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieLook
+  figure: {fileID: 3409946810699910701}
+  looks:
+  - {fileID: 4300000, guid: 1d6e1cd83634eb047b6fdf1ff2f9c587, type: 2}
 --- !u!1 &3435781995392893523
 GameObject:
   m_ObjectHideFlags: 0
@@ -510,7 +527,7 @@ Transform:
   m_GameObject: {fileID: 8844819039805254120}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.82692313, z: -0.125}
+  m_LocalPosition: {x: 0, y: 1.25, z: -0.125}
   m_LocalScale: {x: 0.41666666, y: 0.3846154, z: 0.625}
   m_ConstrainProportionsScale: 0
   m_Children:

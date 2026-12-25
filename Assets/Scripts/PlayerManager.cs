@@ -193,7 +193,11 @@ public class PlayerManager : MonoBehaviour
     void Shoot()
     {
         GameObject bullet = PoolManager.Instance.Spawn(bulletPrefab, firePoint.position, firePoint.rotation);
-        bullet.GetComponent<BulletLogic>().Launch(bulletDamage, IsOverdriven);
+        var logic = bullet.GetComponent<BulletLogic>();
+        logic.Launch(bulletDamage, IsOverdriven);
+#if !SWARM_SIM
+        if (playerVisuals != null) logic.ShowFrom(playerVisuals);
+#endif
         AudioManager.PlayGunfire(CurrentFireRate());
 #if SWARM_SIM
         SwarmTelemetry.Shots++;

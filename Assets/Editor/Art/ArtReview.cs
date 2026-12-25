@@ -35,26 +35,32 @@ public static class ArtReview
         public bool isSquad;
     }
 
-    public static readonly Subject SHAMBLER = Shambler(0);
-    public static readonly Subject HEAVY = new Subject { name = "Heavy", prefab = "Assets/Prefabs/HeavyZombie_Prefab.prefab", rootY = 1.3f };
-    public static readonly Subject SPITTER = new Subject { name = "Spitter", prefab = "Assets/Prefabs/SpitterZombie_Prefab.prefab", rootY = 1f };
+    public static readonly Subject SHAMBLER = Shambler(0), HEAVY = Heavy(Horde.Roadblock), SPITTER = Spitter(Horde.Roadblock);
 
-    public static Subject Shambler(int look) => Zombie("Shambler", "Assets/Prefabs/Zombie.prefab", 1f, look);
+    public static Subject Shambler(int look, Horde horde = Horde.Roadblock) => Zombie("Shambler_" + look, "Zombie", 1f, horde);
 
-    public static Subject Runner(int look) => Zombie("Runner", "Assets/Prefabs/RunnerZombie_Prefab.prefab", 0.96f, look);
+    public static Subject Runner(int look, Horde horde = Horde.Roadblock) => Zombie("Runner_" + look, "RunnerZombie_Prefab", 0.96f, horde);
 
-    private static Subject Zombie(string name, string prefab, float rootY, int look) => new Subject { name = name + look, prefab = prefab, mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"Assets/Prefabs/Figures/{name}_{look}.asset"), rootY = rootY };
+    public static Subject Heavy(Horde horde) => Zombie("Heavy", "HeavyZombie_Prefab", 1.3f, horde);
 
-    public static List<Subject> Zombies()
+    // The first three hordes have none of their own.
+    public static Subject Spitter(Horde horde) => Zombie("Spitter", "SpitterZombie_Prefab", 1f, horde < Horde.Siren ? Horde.Roadblock : horde);
+
+    private static Subject Zombie(string name, string prefab, float rootY, Horde horde)
     {
-        var zombies = new List<Subject>();
-        for (int look = 0; look < ZombieArt.SHAMBLERS; look++) zombies.Add(Shambler(look));
-        for (int look = 0; look < ZombieArt.RUNNERS; look++) zombies.Add(Runner(look));
-        zombies.Add(HEAVY);
-        zombies.Add(SPITTER);
-        return zombies;
+        if (horde != Horde.Roadblock) name = $"{horde}_{name}";
+        return new Subject { name = name, prefab = $"Assets/Prefabs/{prefab}.prefab", mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"Assets/Prefabs/Figures/{name}.asset"), rootY = rootY };
     }
 
+    public static List<Subject> Zombies(Horde horde = Horde.Roadblock)
+    {
+        var zombies = new List<Subject>();
+        for (int look = 0; look < ZombieArt.SHAMBLERS; look++) zombies.Add(Shambler(look, horde));
+        for (int look = 0; look < ZombieArt.RUNNERS; look++) zombies.Add(Runner(look, horde));
+        zombies.Add(Heavy(horde));
+        zombies.Add(Spitter(horde));
+        return zombies;
+    }
     private static FigureLibrary Library => AssetDatabase.LoadAssetAtPath<FigureLibrary>("Assets/Resources/FigureLibrary.asset");
 
     public static Subject Leader(int rank, bool isFemale = PlayerVisuals.IS_LEADER_FEMALE) => new Subject { name = $"Leader{rank}{(isFemale ? "F" : "M")}", mesh = Library.Leader(rank, isFemale), rootY = 0.5f, isSquad = true };
@@ -102,7 +108,7 @@ public static class ArtReview
         try
         {
             List<Subject> subjects = People();
-            subjects.AddRange(Zombies());
+            foreach (Horde horde in Enum.GetValues(typeof(Horde))) subjects.AddRange(Zombies(horde));
             foreach (Subject subject in new[] { Leader(1), Rifleman(1, 0), SHAMBLER, Runner(0), HEAVY, SPITTER }) Sheet(subject, label, report);
             Lineups(label);
             Table(subjects, report);
@@ -167,16 +173,16 @@ public static class ArtReview
         ZombieLineups(label);
     }
 
-    /// <summary>The dead: all Shamblers, the four kinds, and Shamblers between the civilians of Rank 1.</summary>
+    /// <summary>The dead: the four kinds of every horde, and Shamblers between the civilians of Rank 1.</summary>
     public static void ZombieLineups(string label)
     {
-        List<Subject> all = Zombies();
-        Lineup(all.GetRange(0, ZombieArt.SHAMBLERS), "Shamblers_" + label);
-        Lineup(new List<Subject> { Shambler(1), Runner(0), Runner(1), SPITTER, HEAVY }, "Zombies_" + label, 1.9f);
+        foreach (Horde horde in Enum.GetValues(typeof(Horde))) HordeLineup(horde, label);
         var mixed = new List<Subject>();
-        for (int i = 0; i < 4; i++) mixed.AddRange(new[] { Shambler(i * 2 + i / 2 % 2), Rifleman(1, i) });
+        for (int i = 0; i < 4; i++) mixed.AddRange(new[] { Shambler(i % ZombieArt.SHAMBLERS), Rifleman(1, i) });
         Lineup(mixed, "ZombiesAndRank1_" + label);
     }
+
+    public static void HordeLineup(Horde horde, string label) => Lineup(new List<Subject> { Leader(1), Shambler(1, horde), Runner(0, horde), Spitter(horde), Heavy(horde) }, $"{horde}_{label}", 2.3f);
 
     public static void Lineup(List<Subject> group, string name, float apart = 1.35f)
     {
@@ -371,10 +377,12 @@ public static class ArtReview
         private readonly Camera camera;
         private readonly BiomeLook biome;
         private readonly SavedLook look = new SavedLook();
+        private readonly Horde horde; // Each holds five stages.
 
         public Stage(BiomeLook biome, int stage = 1)
         {
             this.biome = biome;
+            horde = (Horde)Mathf.Clamp((stage - 1) / 5, 0, 5);
             RenderSettings.fogColor = biome.fogColor;
             RenderSettings.fogStartDistance = biome.fogStart;
             RenderSettings.fogEndDistance = biome.fogEnd;
@@ -459,7 +467,7 @@ public static class ArtReview
             Vector2[] zombies = { new Vector2(-2.9f, 10f), new Vector2(-1.8f, 13f), new Vector2(2.4f, 12f), new Vector2(2f, 17f), new Vector2(3.1f, 20f), new Vector2(-2.4f, 24f), new Vector2(2.6f, 28f), new Vector2(-2.7f, 35f), new Vector2(2.3f, 45f) };
             for (int i = 0; i < zombies.Length; i++)
             {
-                Subject zombie = i == 2 ? Runner(0) : i == 5 ? HEAVY : i == 6 ? SPITTER : i == 7 ? Runner(1) : Shambler(i * 3 % ZombieArt.SHAMBLERS);
+                Subject zombie = i == 2 ? Runner(0, horde) : i == 5 ? Heavy(horde) : i == 6 ? Spitter(horde) : i == 7 ? Runner(1, horde) : Shambler(i * 3 % ZombieArt.SHAMBLERS, horde);
                 Add(zombie, new Vector3(zombies[i].x, 0f, zombies[i].y));
             }
         }

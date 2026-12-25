@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BiomeData
   locationName: 'Quarantine: Ground Zero'
   locationNumber: 3
+  horde: {fileID: 11400000, guid: 32dbbe5b30d51cc4b8ab88c5478755fb, type: 2}
   looks:
   - firstStage: 26
     groundMesh: {fileID: 4300000, guid: 277be249f2437ac4cb2eedcd231c2d5c, type: 2}

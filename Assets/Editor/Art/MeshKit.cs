@@ -21,6 +21,9 @@ public class MeshKit
         public Color color;
         public Vector3 glow; // One per corner.
         public Vector4 limb;
+        public Vector4 joint; // Bend, pivot height, pivot depth, out of step.
+        public Vector3 habit; // Lift, turn, twitch.
+        public bool isKept; // From blood.
         public int ground; // For lamplight: the face it lies on, counted from 1.
     }
 
@@ -28,7 +31,8 @@ public class MeshKit
     private readonly System.Random random;
     private Color paint = Color.gray;
     private float glow;
-    private Vector4 limb;
+    private Vector4 limb, joint;
+    private Vector3 habit;
     private Matrix4x4 place = Matrix4x4.identity;
 
     /// <summary>How much single facets differ in brightness, so large surfaces look worn instead of flat.</summary>
@@ -39,6 +43,12 @@ public class MeshKit
 
     /// <summary>Length of one step, as a multiple of what the material says. Long legs and runners take longer steps.</summary>
     public float Pace = 1f;
+
+    /// <summary>For enemies, which carry joints and habits: how their body moves with each step. Above 0 it sways, in meters, below 0 it rocks back and forth, in radians.</summary>
+    public float? Prowl;
+
+    /// <summary>Splash leaves the next shapes alone.</summary>
+    public bool StaysClean;
 
     /// <summary>Moves every group placed with At after this, to reuse a part at another height.</summary>
     public Vector3 Origin;
@@ -68,6 +78,26 @@ public class MeshKit
     public MeshKit Limb(float swing, float pivotY = 0f, float pivotZ = 0f)
     {
         limb = new Vector4(swing, pivotY, pivotZ, 0f);
+        joint = Vector4.zero;
+        habit = Vector3.zero;
+        return this;
+    }
+
+    /// <summary>
+    /// What the limb does beyond swinging: how far out of step it is, how far it lifts forward in a lunge, how far it turns to
+    /// the sides, and how much it twitches. All in radians.
+    /// </summary>
+    public MeshKit Habit(float outOfStep, float lift = 0f, float turn = 0f, float twitch = 0f)
+    {
+        joint.w = outOfStep;
+        habit = new Vector3(lift, turn, twitch);
+        return this;
+    }
+
+    /// <summary>The next shapes also bend around this second point: a forearm, a shin, a jaw. Above 0 bends forward.</summary>
+    public MeshKit Joint(float bend, float pivotY, float pivotZ)
+    {
+        joint = new Vector4(bend, pivotY, pivotZ, joint.w);
         return this;
     }
 
@@ -256,7 +286,7 @@ public class MeshKit
             (b, c) = (c, b);
             cross = -cross;
         }
-        var face = new Face { a = a, b = b, c = c, normal = cross.normalized, color = paint, glow = Vector3.one * glow, limb = limb };
+        var face = new Face { a = a, b = b, c = c, normal = cross.normalized, color = paint, glow = Vector3.one * glow, limb = limb, joint = joint, habit = habit, isKept = StaysClean };
         faces.Add(face);
         if (!isTwoSided) return;
         face.b = c;
@@ -329,6 +359,20 @@ public class MeshKit
                 Add(On(ring, side), On(ring + 1, side), On(ring + 1, side + 1));
                 if (ring > 0) Add(On(ring, side), On(ring + 1, side + 1), On(ring, side + 1));
             }
+        }
+        return this;
+    }
+
+    /// <summary>Splashes a color over everything near a point that is already built, with a ragged edge. Leaves what glows alone.</summary>
+    public MeshKit Splash(Vector3 at, float reach, Color color, float cover = 0.92f)
+    {
+        for (int i = 0; i < faces.Count; i++)
+        {
+            Face face = faces[i];
+            float distance = ((face.a + face.b + face.c) / 3f - at).magnitude;
+            if (face.isKept || face.glow.x > 0f || distance > reach * Range(0.55f, 1.1f)) continue;
+            face.color = Color.Lerp(face.color, color * Range(0.75f, 1.15f), cover);
+            faces[i] = face;
         }
         return this;
     }
@@ -410,7 +454,7 @@ public class MeshKit
 
     /// <summary>
     /// One mesh with one material slot. The matrix takes it from meters to the space of its renderer. The mesh is
-    /// packed into 36 bytes per corner. Scenery never walks, so it leaves out the limbs and takes 28.
+    /// packed into 36 bytes per corner, 52 for enemies. Scenery never walks, so it leaves out the limbs and takes 28.
     /// </summary>
     public void Bake(Mesh mesh, Matrix4x4 toLocal, bool hasGround, bool isScenery)
     {
@@ -426,8 +470,10 @@ public class MeshKit
         var colors = new List<Color>();
         var details = new List<Vector2>();
         var limbs = new List<Vector4>();
+        var joints = new List<Vector4>();
+        var habits = new List<Vector4>();
         var triangles = new List<int>();
-        var shared = new Dictionary<(Vector3, Vector3, Color, float, Vector4), int>();
+        var shared = new Dictionary<(Vector3, Vector3, Color, float, Vector4, Vector4, Vector3), int>();
         Matrix4x4 turnNormals = toLocal.inverse.transpose; // Or a stretched figure would be lit from the wrong side.
         Dictionary<(Vector3, Vector3), float> occlusion = Occlusion(hasGround ? low : float.NegativeInfinity);
 
@@ -443,7 +489,7 @@ public class MeshKit
 
         void Corner(Vector3 point, Vector3 normal, float shine, in Face face)
         {
-            var key = (point, normal, face.color, shine, face.limb);
+            var key = (point, normal, face.color, shine, face.limb, face.joint, face.habit);
             if (!shared.TryGetValue(key, out int index))
             {
                 float open = face.ground > 0 ? OpenOnGround(point, face.ground - 1) : occlusion[(point, normal)];
@@ -457,8 +503,11 @@ public class MeshKit
                 details.Add(new Vector2(Mathf.InverseLerp(low, high, point.y), shine));
                 Vector3 pivot = toLocal.MultiplyPoint3x4(new Vector3(0f, face.limb.y, face.limb.z));
                 // Turned to face the other way, the same swing runs backward.
-                float swing = face.limb.x * Mathf.Sign(toLocal.MultiplyVector(Vector3.right).x);
-                limbs.Add(new Vector4(swing, pivot.y, pivot.z, Pace));
+                float facing = Mathf.Sign(toLocal.MultiplyVector(Vector3.right).x);
+                limbs.Add(new Vector4(face.limb.x * facing, pivot.y, pivot.z, Pace));
+                Vector3 second = toLocal.MultiplyPoint3x4(new Vector3(0f, face.joint.y, face.joint.z));
+                joints.Add(new Vector4(-face.joint.x * facing, second.y, second.z, face.joint.w));
+                habits.Add(new Vector4(-face.habit.x * facing, face.habit.y, face.habit.z, Prowl ?? 0f));
             }
             triangles.Add(index);
         }
@@ -484,8 +533,18 @@ public class MeshKit
         {
             var corners = new FigureCorner[points.Count];
             for (int i = 0; i < corners.Length; i++) corners[i] = new FigureCorner(new SceneryCorner(points[i], normals[i], colors[i], details[i]), limbs[i]);
-            mesh.SetVertexBufferParams(corners.Length, FIGURE_LAYOUT);
-            mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
+            if (Prowl.HasValue)
+            {
+                var enemies = new EnemyCorner[corners.Length];
+                for (int i = 0; i < corners.Length; i++) enemies[i] = new EnemyCorner { corner = corners[i], joint = new Half4(joints[i]), habit = new Half4(habits[i]) };
+                mesh.SetVertexBufferParams(corners.Length, ENEMY_LAYOUT);
+                mesh.SetVertexBufferData(enemies, 0, 0, corners.Length);
+            }
+            else
+            {
+                mesh.SetVertexBufferParams(corners.Length, FIGURE_LAYOUT);
+                mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
+            }
         }
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateBounds();
@@ -504,6 +563,34 @@ public class MeshKit
         SCENERY_LAYOUT[0], SCENERY_LAYOUT[1], SCENERY_LAYOUT[2], SCENERY_LAYOUT[3],
         new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float16, 4)
     };
+
+    private static readonly VertexAttributeDescriptor[] ENEMY_LAYOUT =
+    {
+        FIGURE_LAYOUT[0], FIGURE_LAYOUT[1], FIGURE_LAYOUT[2], FIGURE_LAYOUT[3], FIGURE_LAYOUT[4],
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float16, 4),
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.Float16, 4)
+    };
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Half4
+    {
+        public ushort x, y, z, w;
+
+        public Half4(Vector4 value)
+        {
+            x = Mathf.FloatToHalf(value.x);
+            y = Mathf.FloatToHalf(value.y);
+            z = Mathf.FloatToHalf(value.z);
+            w = Mathf.FloatToHalf(value.w);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct EnemyCorner
+    {
+        public FigureCorner corner;
+        public Half4 joint, habit;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FigureCorner

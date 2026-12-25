@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65dca92351c6bcd4ab9d2cb90403ed0f, type: 3}
+  m_Name: Horde_Tanker
+  m_EditorClassIdentifier: Assembly-CSharp::HordeData
+  shamblers:
+  - {fileID: 4300000, guid: 66bdf7b04cb97a343ad837edf0d5a734, type: 2}
+  - {fileID: 4300000, guid: 245a803f4273b87449e38922c7270a67, type: 2}
+  - {fileID: 4300000, guid: a2653c64b737686448adba7b22775c26, type: 2}
+  - {fileID: 4300000, guid: 64ac94ebd1e82c544b1ab2679f48ecbd, type: 2}
+  runners:
+  - {fileID: 4300000, guid: 938e163ec85055b4dbcddb700cbbdc86, type: 2}
+  - {fileID: 4300000, guid: 76103ccc8a388884fb60566e6b3a0c14, type: 2}
+  heavies:
+  - {fileID: 4300000, guid: 68ebaee227f5a044ab8fa46c1a3cd50c, type: 2}
+  spitters: []

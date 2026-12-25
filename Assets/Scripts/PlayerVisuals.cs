@@ -207,13 +207,14 @@ public class PlayerVisuals : MonoBehaviour
         rifleman.transform.localPosition = FormationPosition(index);
     }
 
+    /// <summary>The end of the leader's barrel, in the world.</summary>
+    public Vector3 LeaderMuzzle => leaderVisual.TransformPoint(LEADER_MUZZLE_OFFSET);
+
+    /// <summary>At the leader, whose shot it is, and at one of the riflemen firing along.</summary>
     public void TriggerMuzzleFlash()
     {
-        if (visualSurvivors.Count == 0)
-        {
-            CombatFx.MuzzleFlash(leaderVisual, LEADER_MUZZLE_OFFSET);
-            return;
-        }
+        CombatFx.MuzzleFlash(leaderVisual, LEADER_MUZZLE_OFFSET);
+        if (visualSurvivors.Count == 0) return;
 
         // Spawns share this generator, so dropping the call would change which game every swarm seed plays.
         lastShooter = Random.Range(0, visualSurvivors.Count);

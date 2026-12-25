@@ -149,7 +149,7 @@ public class CombatFx : MonoBehaviour
     public static void HeavyHit(Component target, float damage, bool isBigHit)
     {
         if (instance == null) return;
-        instance.ShowHit(target, target.transform.position + Vector3.up * 2.9f, null, damage, isBigHit);
+        instance.ShowHit(target, target.transform.position + Vector3.up * 3.5f, null, damage, isBigHit);
     }
 
     /// <summary>Damage to a boss, after its armor. The number travels with it.</summary>

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65dca92351c6bcd4ab9d2cb90403ed0f, type: 3}
+  m_Name: Horde_Foreman
+  m_EditorClassIdentifier: Assembly-CSharp::HordeData
+  shamblers:
+  - {fileID: 4300000, guid: 3575ae4aea518714d8d3beed22890c69, type: 2}
+  - {fileID: 4300000, guid: a09e1865825fb5549b61a1c6770de396, type: 2}
+  - {fileID: 4300000, guid: 2358771627ab24649a545b7ea98c1524, type: 2}
+  - {fileID: 4300000, guid: 2c4dafb5d0ff6aa4880ea1c342bb85d6, type: 2}
+  runners:
+  - {fileID: 4300000, guid: e86dd95c7c5cfdd479bb5548b156a73a, type: 2}
+  - {fileID: 4300000, guid: 179353f245103714e82e4a4c390cdc43, type: 2}
+  heavies:
+  - {fileID: 4300000, guid: 28d6095f3a56b1c49ad8eca3cfe246fc, type: 2}
+  spitters: []
