@@ -84,7 +84,10 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
   - `Assets/Materials/`, each ending in `_Mat.mat`: `Green_Gate`, `Gold_Vault`, `Cyan_Shield_Gate`, `Orange_Overdrive_Gate`, `Violet_Reset_Gate`, `Cyan_RunThrough`, `Orange_RunThrough`, `Violet_RunThrough`, `Gate_DarkSteel`, `Gate_Steel`, `Gate_Sand`, `Gate_Timber`, `Yellow_Scrap`, `Orange_Blast`, `Sniper_Tracer`, `Engineer_Tracer`, `Overdrive_Tracer`, `Pale_Tracer`, `Olive_Grenadier`, `Road_Dash`. Also `GatePaint.png`.
   - `Assets/Prefabs/GreyboxMeshes/`: `Gate_Checkpoint0` to `2` and `Gate_Roadblock0` to `2`, each `_Paint` and `_Trim`, `Gate_Shutter`, `Chevrons`.
   - `Assets/Prefabs/GateIcons/Bolt.png`.
+  - Since step 4b: the 18 old portraits in `Assets/Resources/UI/Portraits/` (`Sniper1_F.png` and so on), `UI/Ring.png` and `UI/Disc.png`. They are in Resources, so they still go into every build: clean these up before the next APK.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
+- **5A, hero customization (noted on 2026-12-26):** the hero's own corner in the camp, built in step 4b part B, becomes the way in. The haircuts, beards, skin tones and small features of `PeopleArt.cs` are separate pieces on a separate head, so the hero can choose from the same ones.
+- **5A, a memorial wall (noted on 2026-12-26):** the names of the Specialists who were lost, somewhere in the camp. Needs a new save field.
 - **5A, Back during a run:** the phone's Back button opens the pause menu, which only arrives in 5A. Until then it does nothing mid-run.
 - **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** and **E4 Gates and Vault** passed on the phone on 2026-12-25 and run smoothly. **E4b** (skill button, Endless unlock) is built. **E5a** (camp blockout) is built, its second pass (painted signs, no header) waits for its Editor playtest. What follows is under "E5 and E6 steps". Each later gate rechecks how well the figures read.
 - **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes at the end of E2b, not E2a.
@@ -297,7 +300,9 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 1. E5a, second pass | Signs instead of name plates, markers only when needed, no header (done, passed on 2026-12-25) | No |
 | 2. E5b test | The Armory only, at Ranks 1 and 4: the camera glides in, the open building with its gunsmith fills the left 40%, and the upgrades drop down on the right. New narrow upgrade card. Also the hover light, and the Armory sign on its roof (done, passed on 2026-12-25) | No |
 | 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit (done, passed on 2026-12-25) | No |
-| 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling (built, waits for its playtest) | No |
+| 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling (done, passed on 2026-12-25) | No |
+| 4b. The people, part A | A face for each of the 44 names, off duty in the camp. Square portraits with a broken, bloody frame for Scarred. Effects under each deployed Specialist. Patients in beds (done, passed on 2026-12-26) | No |
+| 4b. The life, part B | The hero's own corner, breathing, vendors at work, short talks at the fire, a gardener, a zombie outside, a guard, HOME over the gate at Rank 4 (in progress) | No |
 | 5. E5c, part 2 | Campaign as a road map, run HUD on one line, results with Loot and Stage reward and a 2x LOOT button without a number, the vehicle drives off into the mist, last pass over the Main Menu | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
 | 7. Phone build | The next APK, only once the pacing is tested | |
@@ -330,6 +335,17 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Scrap icon:** in a text it is a letter, `MenuFactory.SCRAP`. Used in the HUD, on prices, in the menu and on the results.
 - **Back:** `OnBackKey` on a button lets the phone's Back button, and Esc on a PC, press it. Only the screen that opened last answers, and nothing answers during an ad or a run. On the front page of the menu, Android puts the game away.
 - **Input:** only the new Input System. It takes effect once the Editor has been restarted.
+
+**Step 4b, part A, as built** (replaces the ring, the summary lines and the hospital benches above)
+- **44 people:** `PeopleArt.cs` has one look for each name: skin (five tones), hair color, haircut, beard, and small things such as freckles, a scar or an earring. The name decides, so nothing new is saved. An unknown name from an old save gets a fixed person by its id. A new name in `SpecialistRules` needs a look there too.
+- **Head and body are two pieces.** `SpecialistArt` builds bodies without heads, for the road, seated, or for a picture. Every head comes in three cuts (`HeadFit`): bare, under a hat, inside a hood. `SpecialistLooks` (one asset in Resources) puts them together. Heads load one by one from `Resources/People`.
+- **Skin is a color of the material** (`_SkinColor`). Bare arms and hands are painted white with a glow mask of -0.25 (`MeshKit.SKIN`). Every other model ignores it.
+- **Off duty:** no helmets, hoods or bandanas in the camp and on portraits.
+- **Portraits:** one sheet for each person, three Tiers wide and three classes high, about 25 s for all. Generate Models, then Camp, then Portraits after a change to a body or a head.
+- **Frame:** `UI/Frame` in the color of the Tier. Scarred uses `UI/FrameBroken` and `UI/FrameBlood`.
+- **Slots:** the effects of each Specialist under their name (`SquadText.Effects`), and LOST IF YOU FAIL only for Scarred.
+- **Hospital:** whoever recovers lies in a bed, up to seven. The bed gets better with the Rank. Two beds always stand there.
+- **Cost:** about 150 draw calls in the hub with four people in beds. Heads add one for each person, and one for its shadow at the fire.
 
 **Steps 5 and 6 in detail**
 - **Step 5, campaign:** a road that winds through the sectors with all 30 stages, the vehicle at the current one, bosses as larger stops, squad portraits below. HUD on one line: health, progress bar, Scrap, with meters instead of the bar in Endless. The vehicle speeds off into the mist in about 2.5 s, a tap skips it, and the results fade in without a freeze.

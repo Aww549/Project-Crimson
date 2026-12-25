@@ -691,12 +691,41 @@ public static partial class CampArt
         if (index % 2 == 0) kit.Paint(index % 4 == 0 ? CLOTH * 1.1f : TEAL * 0.9f).Slab(new Vector3(-0.3f, 0.8f, -0.35f), new Vector3(0.4f, 0.34f, 0.1f), new Vector3(-8f, 0f, 0f)).Slab(-0.3f, HIGH + 0.015f, -0.1f, 0.4f, 0.03f, 0.4f);
     }
 
-    // In world space, along Z.
-    private static void HospitalBench(MeshKit kit, Vector3 at, float length, int rank)
+    // What somebody recovers on, its head end toward -Z and its top at CotHigh: a stretcher on the ground, a wooden cot, a
+    // steel stretcher on wheels, a real bed with a drip.
+    private static void Cot(MeshKit kit, int rank)
     {
-        const float HIGH = 0.55f;
-        kit.At(at).Paint(kit.Vary(PLANK * (rank == 1 ? 0.75f : 0.95f), 0.06f)).Slab(0f, HIGH - 0.05f, 0f, 0.52f, 0.1f, length);
-        for (int i = -1; i <= 1; i++) kit.Paint(rank == 1 ? SectorArt.CONCRETE * 0.7f : WOOD * 0.85f).Slab(0f, HIGH * 0.5f - 0.05f, i * (length * 0.5f - 0.25f), 0.42f, HIGH - 0.1f, rank == 1 ? 0.34f : 0.14f);
+        const float WIDE = 0.86f, LONG = 2.3f;
+        float high = CotHigh(rank);
+        Color cloth = rank == 1 ? CANVAS * 0.75f : rank == 2 ? CANVAS * 0.95f : LINEN;
+        kit.At(Vector3.zero);
+        if (rank <= 2)
+        {
+            for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD * (rank == 1 ? 1f : 0.9f)).Bone(new Vector3(side * WIDE * 0.5f, high - 0.03f, -LONG * 0.56f), new Vector3(side * WIDE * 0.5f, high - 0.03f, LONG * 0.56f), 0.045f, 0.045f, 5);
+            kit.Paint(cloth).Slab(0f, high - 0.05f, 0f, WIDE, 0.07f, LONG * 0.94f);
+            if (rank == 1) for (int end = -1; end <= 1; end += 2) kit.Paint(PLANK * 0.7f).Slab(0f, 0.04f, end * LONG * 0.36f, WIDE * 1.05f, 0.08f, 0.14f);
+            else for (int end = -1; end <= 1; end += 2) for (int side = -1; side <= 1; side += 2) kit.Paint(WOOD).Slab(new Vector3(side * WIDE * 0.24f, high * 0.47f, end * LONG * 0.36f), new Vector3(0.07f, high * 1.25f, 0.07f), new Vector3(0f, 0f, side * 42f));
+        }
+        else
+        {
+            Color frame = rank == 3 ? STEEL * 0.95f : CREAM * 0.85f;
+            kit.Paint(cloth).Brick(new Vector3(0f, high - 0.08f, 0f), new Vector3(WIDE, 0.16f, LONG * 0.95f), 0.03f);
+            kit.Paint(frame).Slab(0f, high - 0.2f, 0f, WIDE * 1.04f, 0.07f, LONG);
+            for (int end = -1; end <= 1; end += 2)
+            {
+                if (rank == 4) kit.Paint(frame).Slab(0f, high + (end < 0 ? 0.16f : 0.02f), end * LONG * 0.5f, WIDE * 1.06f, end < 0 ? 0.62f : 0.4f, 0.06f);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    kit.Paint(frame * 0.8f).Slab(side * WIDE * 0.42f, (high - 0.2f) * 0.5f + 0.05f, end * LONG * 0.4f, 0.05f, high - 0.24f, 0.05f);
+                    kit.Paint(TIRE * 1.6f).Bone(new Vector3(side * WIDE * 0.42f - 0.03f, 0.07f, end * LONG * 0.4f), new Vector3(side * WIDE * 0.42f + 0.03f, 0.07f, end * LONG * 0.4f), 0.07f, 0.07f, 7);
+                }
+            }
+            if (rank == 3) for (int side = -1; side <= 1; side += 2) kit.Paint(frame).Bone(new Vector3(side * WIDE * 0.55f, high + 0.1f, -0.1f), new Vector3(side * WIDE * 0.55f, high + 0.1f, 0.75f), 0.022f, 0.022f, 4);
+        }
+        kit.Paint(LINEN * (rank == 1 ? 0.75f : 1f)).Brick(new Vector3(0f, high + 0.045f, -LONG * 0.39f), new Vector3(0.62f, 0.11f, 0.38f), 0.04f, new Vector3(-7f, 0f, 0f));
+        if (rank < 4) return;
+        kit.Paint(STEEL * 1.2f).Bone(new Vector3(-WIDE * 0.62f, 0f, -LONG * 0.42f), new Vector3(-WIDE * 0.62f, 1.95f, -LONG * 0.42f), 0.022f, 0.02f, 4).Slab(-WIDE * 0.62f, 0.03f, -LONG * 0.42f, 0.36f, 0.05f, 0.36f).Slab(-WIDE * 0.62f, 1.94f, -LONG * 0.42f, 0.28f, 0.025f, 0.025f);
+        kit.Paint(new Color(0.66f, 0.82f, 0.8f)).Slab(-WIDE * 0.62f + 0.11f, 1.75f, -LONG * 0.42f, 0.13f, 0.26f, 0.05f).Paint(CREAM).Bone(new Vector3(-WIDE * 0.62f + 0.11f, 1.62f, -LONG * 0.42f), new Vector3(-0.3f, high + 0.2f, -0.2f), 0.008f, 0.008f, 3);
     }
     #endregion
 

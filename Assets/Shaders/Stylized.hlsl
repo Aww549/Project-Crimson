@@ -17,6 +17,7 @@ CBUFFER_START(UnityPerMaterial)
     half _Bob;
     half _Sway;
     half _GlowPaint;
+    half4 _SkinColor;
 CBUFFER_END
 
 // Set once per frame by PlayerVisuals. X is how far the squad is into its stride: 0 braced, 1 running.
@@ -42,6 +43,13 @@ struct StylizedAttributes
     float4 joint      : TEXCOORD3;  // Elbow, knee or jaw: bend, pivot height, pivot depth. Then how far the limb is out of step, in radians.
     float4 habit      : TEXCOORD4;  // Angle it lifts in a lunge, angle it turns aside, twitch. Then the body: above 0 it sways, below 0 it rocks.
 };
+
+// Bare skin has a glow mask of its own, between the wires at -1 and everything else at 0, and is painted white. So one body
+// fits people of every color.
+half3 SkinPaint(StylizedAttributes input)
+{
+    return input.detail.y < -0.1h && input.detail.y > -0.5h ? input.color.rgb * _SkinColor.rgb : input.color.rgb;
+}
 
 void TurnAcross(inout float3 position, inout float3 normal, float2 pivot, float angle)
 {

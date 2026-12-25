@@ -3,18 +3,20 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-/// <summary>One Squad Slot: who is in it, or that it is free or still locked. A tap sends them back, or leads to where it is sold.</summary>
+/// <summary>
+/// One Squad Slot: who is in it and what they bring, or that it is free or still locked. A tap sends them back, or leads to
+/// where it is sold.
+/// </summary>
 public class SlotUI : MonoBehaviour
 {
-    public const float HEIGHT = 206f;
-    private const float PORTRAIT = 124f, NAME_HEIGHT = 44f;
+    public const float HEIGHT = 300f;
+    private const float PORTRAIT = 124f, NAME_HEIGHT = 42f, EFFECTS_TOP = 188f, EFFECTS = 104f; // Room for three lines.
 
     private Button button;
     private Portrait portrait;
-    private TextMeshProUGUI label;
+    private TextMeshProUGUI label, effects;
     private Image sign;
     private GameObject cross;
-    private StatusBadge scar;
 
     public static SlotUI Create(MenuFactory factory, Transform parent, string name, UnityAction tapped)
     {
@@ -28,10 +30,10 @@ public class SlotUI : MonoBehaviour
         slot.label.textWrappingMode = TextWrappingModes.NoWrap;
         slot.label.margin = new Vector4(10f, 0f, 10f, 0f);
         RectTransform text = slot.label.rectTransform;
-        text.anchorMin = Vector2.zero;
-        text.anchorMax = new Vector2(1f, 0f);
-        text.offsetMin = new Vector2(0f, 10f);
-        text.offsetMax = new Vector2(0f, 10f + NAME_HEIGHT);
+        MenuFactory.PlaceFromTop(text, PORTRAIT + 20f, 0f, NAME_HEIGHT);
+        slot.effects = factory.Line(MenuFactory.FromTop(button.transform, "Effects", EFFECTS_TOP, 8f, EFFECTS), 32f, TextAlignmentOptions.Top);
+        slot.effects.font = factory.TitleFont;
+        slot.effects.characterSpacing = 2f;
 
         var middle = new Vector2(0.5f, 1f);
         var place = new Vector2(0f, -14f - PORTRAIT * 0.5f);
@@ -39,7 +41,7 @@ public class SlotUI : MonoBehaviour
         RectTransform empty = MenuFactory.FullScreen(button.transform, "Sign");
         empty.anchorMin = empty.anchorMax = middle;
         empty.sizeDelta = Vector2.one * 84f;
-        empty.anchoredPosition = place;
+        empty.anchoredPosition = place + Vector2.down * 26f; // A little lower, because nothing stands under it.
         slot.sign = MenuFactory.Icon(empty, null, MenuFactory.MUTED_COLOR, 0f);
         TextMeshProUGUI mark = factory.Label(button.transform, "Remove", Vector2.zero, new Vector2(40f, 40f), 34f);
         mark.rectTransform.anchorMin = mark.rectTransform.anchorMax = Vector2.one;
@@ -47,8 +49,6 @@ public class SlotUI : MonoBehaviour
         mark.text = "X";
         mark.color = MenuFactory.MUTED_COLOR;
         slot.cross = mark.gameObject;
-        slot.scar = StatusBadge.Create(button.transform, 46f);
-        ((RectTransform)slot.scar.transform).anchorMin = ((RectTransform)slot.scar.transform).anchorMax = middle;
         return slot;
     }
 
@@ -57,10 +57,7 @@ public class SlotUI : MonoBehaviour
         Show(specialist.survivorName, true, null);
         portrait.Show(specialist);
         cross.SetActive(true);
-        // The only state someone in a slot can be in that changes what a defeat means.
-        if (!specialist.isScarred) return;
-        scar.Show(BadgeKind.Scarred);
-        ((RectTransform)scar.transform).anchoredPosition = new Vector2(-scar.Width * 0.5f, -PORTRAIT - 2f);
+        effects.text = SquadText.Effects(specialist);
     }
 
     public void ShowEmpty() => Show("EMPTY SLOT", false, "UI/Icon_CombatTraining");
@@ -73,7 +70,7 @@ public class SlotUI : MonoBehaviour
         MenuFactory.SetButton(button, text, isUsable);
         portrait.Hide();
         cross.SetActive(false);
-        scar.Hide();
+        effects.text = "";
         sign.gameObject.SetActive(icon != null);
         if (icon != null) sign.sprite = Resources.Load<Sprite>(icon);
     }

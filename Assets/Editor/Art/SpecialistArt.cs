@@ -15,15 +15,22 @@ public static class SpecialistArt
     // Where all three hold their weapon. SpecialistSquad shows the flash here.
     private const float REACH = 0.88f;
 
-    /// <summary>Seated ones have put their weapon down. It leans beside them.</summary>
-    public static MeshKit Build(SpecialistClass kind, int tier, bool isFemale, bool isSeated = false)
+    /// <summary>
+    /// On the road with weapon and headgear, seated with the weapon put down beside them, or standing without headgear for a
+    /// picture.
+    /// </summary>
+    public enum Pose { Road, Seated, Portrait }
+
+    /// <summary>A body without its head. PeopleArt has the heads, and the material gives it its skin.</summary>
+    public static MeshKit Build(SpecialistClass kind, int tier, bool isFemale, Pose pose = Pose.Road)
     {
+        bool isSeated = pose == Pose.Seated;
         var kit = new MeshKit(300 + (int)kind * 20 + tier * 2 + (isFemale ? 1 : 0));
         switch (kind)
         {
-            case SpecialistClass.Sniper: Sniper(kit, tier, isFemale, isSeated); break;
-            case SpecialistClass.Engineer: Engineer(kit, tier, isFemale, isSeated); break;
-            default: Grenadier(kit, tier, isFemale, isSeated); break;
+            case SpecialistClass.Sniper: Sniper(kit, tier, isFemale, pose); break;
+            case SpecialistClass.Engineer: Engineer(kit, tier, isFemale, pose); break;
+            default: Grenadier(kit, tier, isFemale, pose); break;
         }
         if (!isSeated) return kit;
 
@@ -51,17 +58,19 @@ public static class SpecialistArt
 
     // Sniper
     #region
-    private static void Sniper(MeshKit kit, int tier, bool isFemale, bool isSeated)
+    private static void Sniper(MeshKit kit, int tier, bool isFemale, Pose pose)
     {
-        var who = new Person { isFemale = isFemale, skin = isFemale ? FAIR : BROWN, hair = isFemale ? BLOND_HAIR : BLACK_HAIR, headgear = Hat.Hood, hat = PLUM, top = DARK_PLUM * 1.2f, legs = DARK_PLUM, bulk = 0.92f };
+        bool isSeated = pose == Pose.Seated, isOnDuty = pose == Pose.Road;
+        var who = new Person { isFemale = isFemale, hasTintedSkin = true, skin = isFemale ? FAIR : BROWN, hair = isFemale ? BLOND_HAIR : BLACK_HAIR, headgear = Hat.Hood, hat = PLUM, top = DARK_PLUM * 1.2f, legs = DARK_PLUM, bulk = 0.92f };
         Legs(kit, who, tier >= 2, DARK_PLUM * 1.5f);
         Torso(kit, who);
         if (tier >= 2) Vest(kit, who, DARK_PLUM * 1.7f, STRAP * 1.3f);
-        Head(kit, who);
-        if (isFemale)
+        if (isOnDuty) Headgear(kit, who);
+        else
         {
-            // A braid that falls out of the hood, in front of the shoulder.
-            for (int i = 0; i < 3; i++) kit.Paint(who.hair * (i % 2 == 0 ? 1f : 0.86f)).Brick(new Vector3(-0.13f, 1.5f - i * 0.08f, 0.15f + i * 0.015f), new Vector3(0.075f, 0.09f, 0.065f), 0.02f);
+            // The hood lies on the shoulders.
+            kit.At(Vector3.zero).Limb(0f).Paint(PLUM * 0.9f).Lathe(new Vector3(0f, 1.44f, -0.03f), new Vector3(-12f, 0f, 0f), new Vector3(1f, 1f, 1.05f), 9, false, new Vector2(0.2f, -0.05f), new Vector2(0.19f, 0.035f), new Vector2(0.125f, 0.065f), new Vector2(0.1f, 0.01f));
+            kit.Paint(PLUM * 0.8f).Brick(new Vector3(0f, 1.43f, -0.2f), new Vector3(0.22f, 0.13f, 0.1f), 0.035f, new Vector3(24f, 0f, 0f), 0.75f);
         }
 
         // The cloak gets longer with every Tier.
@@ -83,7 +92,7 @@ public static class SpecialistArt
         if (tier == 3)
         {
             Shoulders(kit, who, WHITE * 0.92f, 1.2f, GOLD);
-            kit.Paint(GOLD).Lathe(new Vector3(0f, 1.6f, -0.005f), new Vector3(-10f, 0f, 0f), new Vector3(1f, 1f, 1.05f), 8, false, new Vector2(0.187f, -0.012f), new Vector2(0.187f, 0.022f)); // Around the hood.
+            if (isOnDuty) kit.Paint(GOLD).Lathe(new Vector3(0f, 1.6f, -0.005f), new Vector3(-10f, 0f, 0f), new Vector3(1f, 1f, 1.05f), 8, false, new Vector2(0.187f, -0.012f), new Vector2(0.187f, 0.022f)); // Around the hood.
         }
         if (isSeated)
         {
@@ -111,15 +120,16 @@ public static class SpecialistArt
 
     // Engineer
     #region
-    private static void Engineer(MeshKit kit, int tier, bool isFemale, bool isSeated)
+    private static void Engineer(MeshKit kit, int tier, bool isFemale, Pose pose)
     {
-        var who = new Person { isFemale = isFemale, skin = isFemale ? TAN : FAIR, hair = isFemale ? BLACK_HAIR : RED_HAIR, cut = isFemale ? Hair.Tail : Hair.Short, headgear = Hat.HardHat, hat = tier == 3 ? WHITE : HAZARD, top = WHITE * 0.9f, legs = new Color(0.38f, 0.46f, 0.56f), bulk = 1.04f };
+        bool isSeated = pose == Pose.Seated, isOnDuty = pose == Pose.Road;
+        var who = new Person { isFemale = isFemale, hasTintedSkin = true, skin = isFemale ? TAN : FAIR, hair = isFemale ? BLACK_HAIR : RED_HAIR, cut = isFemale ? Hair.Tail : Hair.Short, headgear = Hat.HardHat, hat = tier == 3 ? WHITE : HAZARD, top = WHITE * 0.9f, legs = new Color(0.38f, 0.46f, 0.56f), bulk = 1.04f };
         Legs(kit, who, true, tier == 1 ? STRAP * 1.3f : STEEL);
         Torso(kit, who);
         // Work braces at Tier 1, a hazard vest from Tier 2.
         if (tier == 1) for (int side = -1; side <= 1; side += 2) kit.Paint(HAZARD).Brick(new Vector3(side * 0.12f, 1.48f, 0.03f), new Vector3(0.06f, 0.05f, 0.33f), 0.012f).Brick(new Vector3(side * 0.12f, 1.27f, 0.19f), new Vector3(0.055f, 0.4f, 0.025f), 0.005f, new Vector3(8f, 0f, 0f));
         else Vest(kit, who, HAZARD, STRAP * 1.3f);
-        Head(kit, who);
+        if (isOnDuty) Headgear(kit, who);
 
         // The box: square, hard edged and wider at each Tier.
         float wide = 0.4f + tier * 0.05f, high = 0.4f + tier * 0.045f, deep = 0.23f + tier * 0.02f, back = -0.15f - deep * 0.5f;
@@ -134,7 +144,7 @@ public static class SpecialistArt
         {
             Shoulders(kit, who, WHITE, 1.2f, GOLD);
             kit.At(Vector3.zero).Paint(WHITE * 0.95f).Brick(new Vector3(0f, 1.34f, 0.235f), new Vector3(0.32f, 0.22f, 0.06f), 0.02f, new Vector3(8f, 0f, 0f), 1.1f);
-            kit.Paint(GOLD).Lathe(new Vector3(0f, 1.675f, 0.07f), default, new Vector3(1f, 1f, 1.12f), 8, false, new Vector2(0.173f, 0.02f), new Vector2(0.168f, 0.05f));
+            if (isOnDuty) kit.Paint(GOLD).Lathe(new Vector3(0f, 1.675f, 0.07f), default, new Vector3(1f, 1f, 1.12f), 8, false, new Vector2(0.173f, 0.02f), new Vector2(0.168f, 0.05f));
         }
         if (isSeated) RestingArms(kit, who, 0.6f, HAZARD * 0.85f, SpecialistClass.Engineer);
         else Arms(kit, who, 0.6f, HAZARD * 0.85f);
@@ -148,7 +158,8 @@ public static class SpecialistArt
     // A whip aerial, then a dish, then a sentry's sensor head between two panels.
     private static void Mast(MeshKit kit, int tier, float wide, float high)
     {
-        float foot = high * 0.5f, x = tier == 3 ? 0f : wide * 0.5f - 0.08f, top = foot + 0.42f + tier * 0.1f;
+        float foot = high * 0.5f, x = tier == 3 ? 0f : wide * 0.5f + (tier == 2 ? 0.03f : -0.08f), // The dish stays clear of the head.
+             top = foot + 0.42f + tier * 0.1f;
         kit.Paint(GUN * 1.4f).Brick(new Vector3(x, foot + 0.03f, 0f), new Vector3(0.1f, 0.07f, 0.1f), 0.015f);
         kit.Paint(STEEL).Bone(new Vector3(x, foot, 0f), new Vector3(x, top, 0f), 0.028f, tier == 1 ? 0.014f : 0.022f, 5);
         if (tier == 1)
@@ -174,13 +185,14 @@ public static class SpecialistArt
 
     // Grenadier
     #region
-    private static void Grenadier(MeshKit kit, int tier, bool isFemale, bool isSeated)
+    private static void Grenadier(MeshKit kit, int tier, bool isFemale, Pose pose)
     {
-        var who = new Person { isFemale = isFemale, skin = isFemale ? BROWN : TAN, hair = isFemale ? RED_HAIR : BLACK_HAIR, cut = !isFemale ? Hair.None : tier == 3 ? Hair.Braid : Hair.Bun, headgear = tier == 3 ? Hat.Helmet : Hat.Bandana, hat = tier == 3 ? OLIVE : HAZARD * 0.95f, top = tier == 1 ? WHITE * 0.85f : OLIVE, legs = DARK_OLIVE * 1.15f, bulk = isFemale ? 1.38f : 1.32f };
+        bool isSeated = pose == Pose.Seated, isOnDuty = pose == Pose.Road;
+        var who = new Person { isFemale = isFemale, hasTintedSkin = true, skin = isFemale ? BROWN : TAN, hair = isFemale ? RED_HAIR : BLACK_HAIR, cut = !isFemale ? Hair.None : tier == 3 ? Hair.Braid : Hair.Bun, headgear = tier == 3 ? Hat.Helmet : Hat.Bandana, hat = tier == 3 ? OLIVE : HAZARD * 0.95f, top = tier == 1 ? WHITE * 0.85f : OLIVE, legs = DARK_OLIVE * 1.15f, bulk = isFemale ? 1.38f : 1.32f };
         Legs(kit, who, tier >= 2, DARK_OLIVE * 1.6f);
         Torso(kit, who);
         if (tier >= 2) Vest(kit, who, DARK_OLIVE * 1.35f, STRAP * 1.4f);
-        Head(kit, who);
+        if (isOnDuty) Headgear(kit, who);
 
         // A belt of shells across the back, the one thing on it at Tier 1.
         kit.At(new Vector3(0f, 1.27f, tier == 1 ? -0.135f : -0.16f), new Vector3(8f, 0f, 38f)).Limb(0f).Paint(STRAP).Brick(Vector3.zero, new Vector3(0.1f, 0.62f, 0.03f), 0.008f);
@@ -201,8 +213,9 @@ public static class SpecialistArt
         }
         if (tier == 3)
         {
-            // The high collar of a bomb suit.
-            kit.Paint(OLIVE * 0.85f).Lathe(new Vector3(0f, 1.45f, 0.04f), default, new Vector3(1.15f, 1f, 1f), 9, false, new Vector2(0.25f, -0.05f), new Vector2(0.24f, 0.13f), new Vector2(0.19f, 0.14f), new Vector2(0.17f, 0f));
+            // The high collar of a bomb suit, folded down when off duty.
+            float high = isOnDuty ? 0.13f : 0.02f;
+            kit.Paint(OLIVE * 0.85f).Lathe(new Vector3(0f, 1.45f, 0.04f), default, new Vector3(1.15f, 1f, 1f), 9, false, new Vector2(0.25f, -0.05f), new Vector2(0.24f, high), new Vector2(0.19f, high + 0.01f), new Vector2(0.17f, high - 0.1f));
             kit.Paint(OLIVE).Brick(new Vector3(0f, 1.3f, 0.235f), new Vector3(0.44f, 0.3f, 0.09f), 0.03f, new Vector3(8f, 0f, 0f), 1.1f);
             kit.Paint(GOLD).Brick(new Vector3(0f, 1.41f, 0.28f), new Vector3(0.28f, 0.04f, 0.03f), 0.008f, new Vector3(8f, 0f, 0f));
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -30,6 +31,10 @@ public static class ArtReview
     public struct Subject
     {
         public string name, prefab;
+        /// <summary>For a Specialist: whose head it is, and on what kind of body.</summary>
+        public string person;
+        public SpecialistClass kind;
+        public int tier;
         public Mesh mesh;
         public float rootY;
         public bool isSquad;
@@ -67,7 +72,14 @@ public static class ArtReview
 
     public static Subject Rifleman(int rank, int look) => new Subject { name = $"Rifleman{rank}_{look}", prefab = "Assets/Prefabs/Survivor_Prefab_New.prefab", mesh = Library.riflemen[rank - 1].people[look], rootY = 0.5f, isSquad = true };
 
-    public static Subject Specialist(SpecialistClass kind, int tier, bool isFemale) => new Subject { name = $"{kind}{tier}{(isFemale ? "F" : "M")}", prefab = $"Assets/Prefabs/Specialist_{kind}.prefab", mesh = Library.Specialist(kind, tier, isFemale), isSquad = true };
+    // Somebody else for every body, so a lineup shows many people.
+    public static Subject Specialist(SpecialistClass kind, int tier, bool isFemale) => Specialist(kind, tier, PeopleArt.Names.Where(name => PeopleArt.IsFemale(name) == isFemale).ElementAt((int)kind * 7 + tier * 2 + 1));
+
+    public static Subject Specialist(SpecialistClass kind, int tier, string person)
+    {
+        bool isFemale = PeopleArt.IsFemale(person);
+        return new Subject { name = $"{kind}{tier}{(isFemale ? "F" : "M")}", prefab = $"Assets/Prefabs/Specialist_{kind}.prefab", mesh = Library.Specialist(kind, tier, isFemale), isSquad = true, person = person, kind = kind, tier = tier };
+    }
 
     public static Subject Stranded(bool isFemale) => new Subject { name = "Stranded" + (isFemale ? "F" : "M"), prefab = "Assets/Prefabs/HelplessSurvivor_Prefab.prefab", mesh = Library.Stranded(isFemale), rootY = 1f };
 
@@ -787,7 +799,9 @@ public static class ArtReview
                 added.AddComponent<MeshFilter>();
                 added.AddComponent<MeshRenderer>().sharedMaterial = CombatArt.Load("Squad");
             }
-            if (subject.mesh != null) added.GetComponentInChildren<MeshFilter>().sharedMesh = subject.mesh;
+            var figure = added.GetComponentInChildren<MeshFilter>();
+            if (subject.mesh != null) figure.sharedMesh = subject.mesh;
+            if (subject.person != null) SpecialistLooks.Instance.Dress(figure.GetComponent<MeshRenderer>(), new Survivor { survivorName = subject.person }, subject.kind, subject.tier);
             return added;
         }
 

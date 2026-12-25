@@ -176,8 +176,8 @@ Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. 
   * *Squad Slot Unlocks:* Expands active Specialist deployment slots (`1 → 2 → 3`).
   * *Future Utility Perks:* Home for specialized late-game perks (e.g., Gate Hacking).
 * **Campfire (Squad Loadout & Roster):**
-  * *Squad Slots:* Deploy, swap and rest Specialists, with the combined trait effects and what a failed run would cost.
-  * *Roster:* Everyone who is not deployed, the highest Tier first, then the better traits, then by class. Recovering and Downed come below. Every card shows a portrait with a ring in the color of the Tier (steel, blue, gold) and a sign for the class. A tap on the card deploys. Holds up to **6** Specialists. A rescue can push it over the cap. Then the results screen can dismiss the newest recruit, and no raid can launch from the menus until someone is dismissed.
+  * *Squad Slots:* Deploy, swap and rest Specialists. Under each one stand their own trait effects, and *LOST IF YOU FAIL* if they are Scarred.
+  * *Roster:* Everyone who is not deployed, the highest Tier first, then the better traits, then by class. Recovering and Downed come below. Every card shows a portrait in a square frame in the color of the Tier (steel, blue, gold), with a sign for the class. A tap on the card deploys. Holds up to **6** Specialists. A rescue can push it over the cap. Then the results screen can dismiss the newest recruit, and no raid can launch from the menus until someone is dismissed.
 
 ### Upgrade Caps & Prices
 Sanctuary progress is called **Rank**, because Tier belongs to Specialists. (The code still says Tier.) The Rank is always worked out from campaign progress and never saved. All values live in one asset, `SanctuaryConfig`.
@@ -203,8 +203,9 @@ Sanctuary's visual aesthetic evolves across **4 cohesive visual ranks** tied dir
 * **Stage 1 Exception:** Until Stage 1 is cleared, a defeat in any mode, Endless included, downs nobody and the squad stays deployed. A Specialist being rescued in that raid is still lost.
 * **One-Run Bleed-Out:** A downed Specialist can wait through **1 more run**. After that run they are on their **FINAL CHANCE**: they can be saved on the results screen or in the Hospital. Anyone still untreated when the next raid starts is lost. If nothing on offer can still save them (Scrap in hand, a ready Medevac ad, or doubled run Scrap), they are lost at once.
 * **One-Time Medevac:** Players can save a downed Specialist **once** by paying a Scrap fee (75 / 150 / 250 for Tier 1 / 2 / 3) or watching an optional Rewarded Ad.
-* **The `Scarred` Tag:** A saved Specialist returns to the roster permanently marked **`Scarred`**.
-* **Status Badges:** `Tier 3`, `Scarred`, `Recovering`, `Downed` and `Final Chance` always show as the same colored, labelled badge on roster cards, Squad Slots and in the Hospital.
+* **The `Scarred` Tag:** A saved Specialist returns to the roster permanently marked **`Scarred`**. The frame of their portrait is broken, with blood running into the picture.
+* **Status Badges:** `Tier 3`, `Scarred`, `Recovering`, `Downed` and `Final Chance` always show as the same colored, labelled badge on roster cards and in the Hospital. Squad Slots show the Tier and `Scarred` through the frame of the portrait.
+* **Every Specialist is a person:** each of the 44 names has a face of its own, with the same hair, skin and beard on the road, in the camp and on the portrait. In the camp they are off duty, without helmets and hoods. Whoever recovers lies in a bed outside the Hospital.
 * **Permanent Loss:** If a **`Scarred`** Specialist goes down a second time, they are **permanently lost**. This protects players from harsh one-mistake frustration while preserving high-stakes roguelike tension whenever a rare Tier 3 Specialist is taken back onto the highway.
 
 ### First Minutes: Just-in-Time Tutorial

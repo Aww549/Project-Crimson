@@ -65,6 +65,15 @@ public class CampView : MonoBehaviour
         public Mesh[] men, women;
     }
 
+    /// <summary>Where one person can be: a body, and a head on a neck of its own.</summary>
+    [Serializable]
+    public struct Place
+    {
+        public MeshFilter body, head;
+        public MeshRenderer skin;
+        public Transform neck;
+    }
+
     /// <summary>The share of the screen that stays free for the open building, on the left.</summary>
     public const float FREE_SHARE = 0.4f;
 
@@ -88,9 +97,10 @@ public class CampView : MonoBehaviour
     [SerializeField] private Building[] buildings;
     [SerializeField] private MeshFilter leader;
     [Tooltip("One place for everyone in the roster, in its order.")]
-    [SerializeField] private MeshFilter[] fireplaces;
-    [Tooltip("Where the same people stand while they recover.")]
-    [SerializeField] private MeshFilter[] hospitalPlaces;
+    [SerializeField] private Place[] fireplaces;
+    [Tooltip("Where the same people lie while they recover. Fills up from the first one.")]
+    [SerializeField] private Place[] sickbeds;
+    [SerializeField] private Mesh patientMan, patientWoman;
     [SerializeField] private Transform[] flames;
     [Tooltip("Over the gate. One is lit for every Rank.")]
     [SerializeField] private GameObject[] rankLamps;
@@ -379,20 +389,45 @@ public class CampView : MonoBehaviour
     private float HomeView(float aspect) => Mathf.Max(leastHeight, Camera.HorizontalToVerticalFieldOfView(viewWidth, aspect));
 
     /// <summary>
-    /// Everyone who is Ready sits at the fire, and whoever recovers sits at the Hospital. A Downed Specialist is not shown:
-    /// their seat at the fire stays empty.
+    /// Everyone who is Ready sits at the fire, and whoever recovers lies in a bed outside the Hospital. A Downed Specialist is
+    /// not shown: their seat at the fire stays empty.
     /// </summary>
     public void Seat(GameData data, Func<string, SurvivorArchetype> find)
     {
         leader.sharedMesh = FigureLibrary.Instance.Leader(rank, PlayerVisuals.IS_LEADER_FEMALE);
+        SpecialistLooks looks = SpecialistLooks.Instance;
+        int patients = 0;
         for (int i = 0; i < fireplaces.Length; i++)
         {
             Survivor specialist = i < data.specialistRoster.Count ? data.specialistRoster[i] : null;
             SurvivorArchetype archetype = specialist != null ? find(specialist.archetypeName) : null;
-            Mesh figure = archetype != null ? Figure(archetype.specialistClass, TestLooks.Tier(specialist.tier), SpecialistRules.IsFemale(specialist)) : null;
-            Show(fireplaces[i], figure, figure != null && specialist.status == SurvivorStatus.Ready);
-            Show(hospitalPlaces[i], figure, figure != null && specialist.status == SurvivorStatus.Recovering);
+            bool isSeated = archetype != null && specialist.status == SurvivorStatus.Ready;
+            fireplaces[i].body.gameObject.SetActive(isSeated);
+            if (archetype == null) continue;
+
+            SpecialistLooks.Person person = looks.Of(specialist);
+            if (isSeated)
+            {
+                // Every class is stretched its own way, and the head goes along.
+                Vector3 build = looks.builds[(int)archetype.specialistClass];
+                fireplaces[i].neck.localScale = build;
+                fireplaces[i].neck.localPosition = Vector3.Scale(build, SpecialistLooks.NECK + Vector3.down * SpecialistLooks.SITTING);
+                Put(fireplaces[i], Figure(archetype.specialistClass, TestLooks.Tier(specialist.tier), person.isFemale), person, looks);
+            }
+            else if (specialist.status == SurvivorStatus.Recovering && patients < sickbeds.Length)
+            {
+                sickbeds[patients].body.gameObject.SetActive(true);
+                Put(sickbeds[patients++], person.isFemale ? patientWoman : patientMan, person, looks);
+            }
         }
+        for (int i = patients; i < sickbeds.Length; i++) sickbeds[i].body.gameObject.SetActive(false);
+    }
+
+    private static void Put(Place place, Mesh body, SpecialistLooks.Person person, SpecialistLooks looks)
+    {
+        place.body.sharedMesh = body;
+        place.skin.sharedMaterial = looks.campSkins[person.skin];
+        place.head.sharedMesh = SpecialistLooks.Head(person, HeadFit.Bare);
     }
 
     private Mesh Figure(SpecialistClass specialistClass, int tier, bool isFemale)
@@ -404,12 +439,6 @@ public class CampView : MonoBehaviour
             return tiers[Mathf.Clamp(tier, 1, tiers.Length) - 1];
         }
         return null;
-    }
-
-    private static void Show(MeshFilter place, Mesh figure, bool isHere)
-    {
-        if (isHere) place.sharedMesh = figure;
-        place.gameObject.SetActive(isHere);
     }
 
     /// <summary>The part of the view a building covers, from 0 to 1 in both directions.</summary>

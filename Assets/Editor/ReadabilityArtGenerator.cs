@@ -85,16 +85,7 @@ public static class ReadabilityArtGenerator
         Save("Class_Sniper", point => Mathf.Min(Mathf.Abs(point.magnitude - 0.56f) - 0.09f, Mathf.Max(Mathf.Min(Box(point, Vector2.zero, new Vector2(0.86f, 0.06f), 0f), Box(point, Vector2.zero, new Vector2(0.06f, 0.86f), 0f)), 0.2f - point.magnitude)), point => point.magnitude - 0.09f);
         Save("Class_Engineer", point => Cog(point / 1.75f) * 1.75f);
         Save("Class_Grenadier", GRENADE);
-        SaveSprite(UI_FOLDER + "Disc", 128, 128, (x, y) => new Color(1f, 1f, 1f, Mathf.Clamp01((0.49f - new Vector2(x - 0.5f, y - 0.5f).magnitude) * 128f)));
-        // Around a portrait: a band of metal, lit from above, with a thin dark line inside.
-        SaveSprite(UI_FOLDER + "Ring", 256, 256, (x, y) =>
-        {
-            const float OUT = 0.495f, IN = 0.435f;
-            var point = new Vector2(x - 0.5f, y - 0.5f);
-            float radius = point.magnitude, share = Mathf.InverseLerp(IN, OUT, radius), light = 0.5f + 0.5f * point.y / Mathf.Max(radius, 0.01f);
-            float value = Mathf.Lerp(0.62f, 1f, light) * (share < 0.16f || share > 0.9f ? 0.5f : share < 0.5f ? 1f : 0.86f);
-            return new Color(value, value, value, Mathf.Clamp01((OUT - radius) * 256f) * Mathf.Clamp01((radius - IN) * 256f));
-        });
+        SaveFrames();
 
         // One slat of a roll-up shutter: light on its upper edge, and a dark gap under it.
         SaveSprite(UI_FOLDER + "Shutter", 64, 64, (x, y) =>
@@ -116,6 +107,85 @@ public static class ReadabilityArtGenerator
             else if (bolt < 7.5f) value = 0.6f;
             return new Color(value / 1.3f, value / 1.3f, value / 1.3f, Mathf.Clamp01(edge));
         }, 0, BORDER);
+    }
+
+    // Around a portrait, as round as the buttons: a whole one, a broken one, and the blood that goes with the broken one.
+    private static void SaveFrames()
+    {
+        const int SIZE = 256;
+        const float HALF = 0.985f, CORNER = 0.34f, WIDE = 0.115f;
+        // Where pieces are missing, and how large they are. Then where cracks start, bend and end.
+        Vector3[] chips = { new Vector3(-0.42f, 0.98f, 0.13f), new Vector3(0.97f, 0.3f, 0.11f), new Vector3(0.2f, -0.98f, 0.12f), new Vector3(-0.98f, -0.55f, 0.1f), new Vector3(0.62f, 0.96f, 0.07f) };
+        Vector2[][] cracks =
+        {
+            new[] { new Vector2(-0.42f, 0.92f), new Vector2(-0.36f, 0.72f), new Vector2(-0.5f, 0.58f) }, new[] { new Vector2(0.93f, 0.3f), new Vector2(0.74f, 0.36f), new Vector2(0.62f, 0.24f) },
+            new[] { new Vector2(0.2f, -0.93f), new Vector2(0.1f, -0.76f), new Vector2(0.18f, -0.64f) }, new[] { new Vector2(-0.93f, -0.55f), new Vector2(-0.78f, -0.5f), new Vector2(-0.7f, -0.6f) }
+        };
+
+        Vector3[] runs = { new Vector3(-0.83f, -0.08f, 0.024f), new Vector3(-0.71f, 0.3f, 0.017f), new Vector3(-0.56f, 0.46f, 0.02f), new Vector3(-0.32f, 0.66f, 0.014f) };
+
+        Color Metal(Vector2 point, float distance)
+        {
+            float share = Mathf.InverseLerp(-WIDE, 0f, distance), light = 0.5f + 0.5f * Mathf.Clamp(point.y * 1.1f, -1f, 1f);
+            float value = Mathf.Lerp(0.62f, 1f, light) * (share < 0.14f || share > 0.9f ? 0.5f : share < 0.5f ? 1f : 0.86f);
+            return new Color(value, value, value, Mathf.Clamp01(0.5f - distance * SIZE * 0.5f) * Mathf.Clamp01(0.5f + (distance + WIDE) * SIZE * 0.5f));
+        }
+        float Edge(Vector2 point) => Box(point, Vector2.zero, HALF * Vector2.one, CORNER);
+
+        SaveSprite(UI_FOLDER + "Frame", SIZE, SIZE, (x, y) =>
+        {
+            var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+            return Metal(point, Edge(point));
+        });
+        SaveSprite(UI_FOLDER + "FrameBroken", SIZE, SIZE, (x, y) =>
+        {
+            var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+            // Bent inward here and there, and jagged where a piece broke off.
+            float bend = 0.022f * Mathf.Sin(point.x * 5f + 1f) * Mathf.Sin(point.y * 4f), distance = Edge(point) + bend;
+            Color color = Metal(point, distance);
+            foreach (Vector3 chip in chips)
+            {
+                var way = point - new Vector2(chip.x, chip.y);
+                float jag = 0.035f * Mathf.Abs(Mathf.Repeat(Mathf.Atan2(way.y, way.x) * 2.2f, 2f) - 1f), away = way.magnitude - chip.z + jag;
+                color.a *= Mathf.Clamp01(away * SIZE * 0.4f);
+                if (away < 0.05f) color = new Color(color.r * 0.55f, color.g * 0.55f, color.b * 0.55f, color.a);
+            }
+            if (Noise(x * 19f, y * 19f, 4.4f) > 0.64f) color = new Color(color.r * 0.72f, color.g * 0.72f, color.b * 0.72f, color.a);
+            return color;
+        });
+        SaveSprite(UI_FOLDER + "FrameBlood", SIZE, SIZE, (x, y) =>
+        {
+            var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+            float inside = Mathf.Clamp01(0.5f - (Edge(point) + 0.03f) * SIZE * 0.5f);
+            // From the upper left and the lower right corner. The face in the middle stays free.
+            float upper = (point - new Vector2(-1f, 1f)).magnitude, lower = (point - new Vector2(1.02f, -1.04f)).magnitude;
+            float rough = Noise(x * 7f, y * 7f, 2.7f) * 0.5f + Noise(x * 21f, y * 21f, 9.1f) * 0.2f;
+            // A splash with ragged fingers, and thin drops that run down from it, each to its own length.
+            Vector2 fromUpper = point - new Vector2(-1f, 1f), fromLower = point - new Vector2(1.02f, -1.04f);
+            float fingers = Mathf.PerlinNoise(Mathf.Atan2(fromUpper.y, fromUpper.x) * 5.5f + 20f, 3.1f) * 0.42f, lowerFingers = Mathf.PerlinNoise(Mathf.Atan2(fromLower.y, fromLower.x) * 5.5f + 40f, 7.7f) * 0.42f;
+            float reach = Mathf.Max(0.34f + fingers + rough * 0.24f - upper, 0.27f + lowerFingers + rough * 0.24f - lower);
+            foreach (Vector3 run in runs)
+            {
+                // Where it hangs, how far down it runs, and how wide it is. The end is a round drop.
+                float down = Mathf.Clamp(point.y, run.y, 0.9f), away = new Vector2(point.x - run.x - 0.012f * Mathf.Sin(point.y * 9f), point.y - down).magnitude;
+                float wide = run.z * (1f + 0.6f * Mathf.Clamp01(1f - (point.y - run.y) * 9f));
+                reach = Mathf.Max(reach, (wide - away) * 2.2f);
+            }
+            float cover = Mathf.Clamp01(reach * 16f) * inside;
+            float thick = Mathf.Clamp01(reach * 3.2f);
+            Color color = Color.Lerp(new Color(0.5f, 0.045f, 0.035f), new Color(0.27f, 0.015f, 0.02f), thick * 0.75f + rough * 0.25f);
+            color.a = cover * Mathf.Lerp(0.82f, 0.96f, thick);
+            // Splashes, and cracks that run in from the broken pieces.
+            float drop = Noise(x * 30f, y * 30f, 6.3f);
+            if (drop > 0.8f && Mathf.Min(upper, lower) < 1.05f && inside > 0.5f && color.a < 0.3f) color = new Color(0.42f, 0.03f, 0.03f, Mathf.Clamp01((drop - 0.8f) * 22f) * 0.9f);
+            foreach (Vector2[] crack in cracks)
+            {
+                float away = Mathf.Min(ToLine(point, crack[0], crack[1]), ToLine(point, crack[1], crack[2]) + 0.006f);
+                float line = Mathf.Clamp01((0.016f - away) * SIZE * 0.5f) * inside;
+                if (line > 0f) color = Color.Lerp(color, new Color(0.03f, 0.03f, 0.05f, 1f), line);
+            }
+            return color;
+        });
     }
 
     /// <summary>The Scrap icon as a letter, so a text can have it in its middle. TextMeshPro finds it in this folder by its name.</summary>

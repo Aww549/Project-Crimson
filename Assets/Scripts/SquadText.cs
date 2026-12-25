@@ -16,37 +16,23 @@ public static class SquadText
         return names.Count > 0 ? "SQUAD: " + string.Join(", ", names) : "SQUAD: no Specialists";
     }
 
-    /// <summary>The combined trait effects of everyone deployed.</summary>
-    public static string DescribeModifiers(GameData data)
+    /// <summary>What one Specialist's traits do, one effect to a line, and what a defeat costs if there is no way back.</summary>
+    public static string Effects(Survivor specialist)
     {
-        SquadModifiers squad = SquadModifiers.Of(data, SanctuaryManager.Instance.GetTrait);
-        var parts = new List<string>();
-        if (squad.scrapBonus > 0f) parts.Add($"<color=#86EFAC>+{Percent(squad.scrapBonus)} Scrap</color>");
-        if (squad.cooldownReduction > 0f) parts.Add($"<color=#86EFAC>-{Percent(squad.cooldownReduction)} cooldowns</color>");
-        if (squad.extraZombies > 0f) parts.Add($"<color=#FB923C>+{Percent(squad.extraZombies)} zombies</color>");
-        return parts.Count > 0 ? string.Join("   ", parts) : "No squad trait effects";
+        var lines = new List<string>();
+        foreach (string id in specialist.traitIds)
+        {
+            Trait trait = SanctuaryManager.Instance.GetTrait(id);
+            if (trait == null) continue;
+            if (trait.scrapBonus > 0f) lines.Add($"<color=#86EFAC>+{Percent(trait.scrapBonus)} SCRAP</color>");
+            if (trait.cooldownReduction > 0f) lines.Add($"<color=#86EFAC>-{Percent(trait.cooldownReduction)} COOLDOWNS</color>");
+            if (trait.extraZombies > 0f) lines.Add($"<color=#FB923C>+{Percent(trait.extraZombies)} ZOMBIES</color>");
+            if (trait.ownCooldownPenalty > 0f) lines.Add($"<color=#FB923C>+{Percent(trait.ownCooldownPenalty)} OWN COOLDOWN</color>");
+        }
+        if (specialist.isScarred) lines.Add("<color=#F87171>LOST IF YOU FAIL</color>");
+        return string.Join("\n", lines);
     }
 
     /// <summary>0.15 becomes 15%. The built-in format adds a space in some languages.</summary>
     public static string Percent(float fraction) => $"{fraction * 100f:0}%";
-
-    /// <summary>What a defeat would do to everyone deployed.</summary>
-    public static string DescribeRisk(GameData data)
-    {
-        if (RosterRules.IsSquadSpared(data)) return "Nobody is at risk until Stage 1 is cleared.";
-
-        var lost = new List<string>();
-        var downed = new List<string>();
-        foreach (Survivor specialist in RosterRules.GetDeployed(data))
-        {
-            (specialist.isScarred ? lost : downed).Add(specialist.survivorName);
-        }
-        if (lost.Count + downed.Count == 0) return "Nobody is at risk.";
-
-        string text = "If the run fails:";
-        if (lost.Count > 0) text += $" <color=#F87171><b>{string.Join(", ", lost)} lost forever</b></color>";
-        if (lost.Count > 0 && downed.Count > 0) text += ",";
-        if (downed.Count > 0) text += $" <color=#FB923C>{string.Join(", ", downed)} Downed</color>";
-        return text;
-    }
 }

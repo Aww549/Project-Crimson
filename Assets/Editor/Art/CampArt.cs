@@ -120,7 +120,14 @@ public static partial class CampArt
             saved.FindProperty("haloCalled").objectReferenceValue = halos[1];
             saved.FindProperty("haloPressed").objectReferenceValue = halos[2];
             saved.FindProperty("haloHover").objectReferenceValue = halos[3];
-            People(root.transform, saved, people);
+            var bed = new MeshKit(rank * 1000 + 70) { ShadeReach = 0.4f, Wear = 0.07f };
+            Cot(bed, rank);
+            People(root.transform, saved, rank, SectorArt.Save(log, MESHES, $"Camp{rank}_Cot", bed, Matrix4x4.identity, true, true), scenery, people);
+            foreach (bool isFemale in new[] { false, true })
+            {
+                string name = isFemale ? "Patient_F" : "Patient_M";
+                saved.FindProperty(isFemale ? "patientWoman" : "patientMan").objectReferenceValue = rank == 1 ? SectorArt.Save(log, MESHES, name, PeopleArt.Patient(isFemale), Matrix4x4.identity, false, false) : AssetDatabase.LoadAssetAtPath<Mesh>(MESHES + name + ".asset");
+            }
             SeatedPeople(log, saved.FindProperty("seated"), rank == 1);
             Buildings(saved.FindProperty("buildings"), lights);
             saved.ApplyModifiedPropertiesWithoutUndo();
@@ -236,30 +243,56 @@ public static partial class CampArt
 
     private static float FireAngle(int seat) => Mathf.Lerp(-OPENING, OPENING, seat / (PEOPLE - 1f));
 
-    // Whoever recovers sits outside the Hospital: four along its wall, and three across from its door.
-    private static Vector3 HospitalSeat(int index) => index < 4 ? new Vector3(1.85f, 0f, 1.9f + index * 1.05f) : new Vector3(5.95f, 0f, -0.9f - (index - 4) * 1.05f);
-
-    private static void People(Transform root, SerializedObject saved, Material material)
+    // Whoever recovers lies outside the Hospital: five in a row before its door, two along its wall. The best seen come first.
+    private static readonly (Vector3 at, float yaw)[] SICKBEDS =
     {
+        (new Vector3(4.35f, 0f, -2.05f), 4f), (new Vector3(5.4f, 0f, -2.15f), -3f), (new Vector3(6.4f, 0f, -2f), 2f), (new Vector3(3.3f, 0f, -2.2f), -5f),
+        (new Vector3(1.3f, 0f, 2.3f), 5f), (new Vector3(1.25f, 0f, 4.7f), -2f), (new Vector3(2.3f, 0f, -0.1f), 82f)
+    };
+    private const int EMPTY_BEDS = 2; // These stand there even when nobody needs them, as a part of the yard.
+
+    private static float CotHigh(int rank) => rank == 1 ? 0.14f : rank == 2 ? 0.42f : rank == 3 ? 0.62f : 0.72f;
+
+    private static void People(Transform root, SerializedObject saved, int rank, Mesh cot, Material scenery, Material people)
+    {
+        const float PATIENT = 1.08f; // As large as whoever sits at the fire.
         int[] order = { 2, 4, 3, 1, 5, 0, 6 };
-        var fire = new List<UnityEngine.Object>();
-        var hospital = new List<UnityEngine.Object>();
-        MeshFilter Place(string name, Vector3 at, float yaw)
+        SerializedProperty fire = saved.FindProperty("fireplaces"), beds = saved.FindProperty("sickbeds");
+        fire.arraySize = beds.arraySize = PEOPLE;
+        void Place(SerializedProperty entry, string name, Transform parent, Vector3 at, float yaw, float scale, Matrix4x4 pose)
         {
-            MeshRenderer view = Show(root, name, null, material);
-            view.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
-            view.transform.localScale = Vector3.one * FIGURE_SCALE;
-            return view.GetComponent<MeshFilter>();
+            MeshRenderer body = Show(parent, name, null, people);
+            body.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+            body.transform.localScale = Vector3.one * scale;
+            Transform neck = new GameObject("Neck").transform;
+            neck.SetParent(body.transform, false);
+            neck.SetLocalPositionAndRotation(pose.MultiplyPoint3x4(SpecialistLooks.NECK), pose.rotation);
+            MeshRenderer head = Show(neck, "Head", null, people);
+            head.transform.localPosition = -SpecialistLooks.NECK;
+            entry.FindPropertyRelative("body").objectReferenceValue = body.GetComponent<MeshFilter>();
+            entry.FindPropertyRelative("skin").objectReferenceValue = body;
+            entry.FindPropertyRelative("neck").objectReferenceValue = neck;
+            entry.FindPropertyRelative("head").objectReferenceValue = head.GetComponent<MeshFilter>();
         }
         for (int i = 0; i < PEOPLE; i++)
         {
             float angle = FireAngle(order[i]);
-            fire.Add(Place("Fireplace " + i, FIRE + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * RING, angle + 180f + (i % 2 == 0 ? 9f : -8f)));
-            hospital.Add(Place("Hospital place " + i, HospitalSeat(i), (i < 4 ? -108f : -78f) + (i * 37 % 24 - 12)));
+            Place(fire.GetArrayElementAtIndex(i), "Fireplace " + i, root, FIRE + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * RING, angle + 180f + (i % 2 == 0 ? 9f : -8f), FIGURE_SCALE, Matrix4x4.identity);
+
+            (Vector3 at, float yaw) = SICKBEDS[i];
+            Place(beds.GetArrayElementAtIndex(i), "Hospital place " + i, root, at + Vector3.up * CotHigh(rank), yaw + 180f, FIGURE_SCALE * PATIENT, MeshKit.LYING);
+            // Whoever lies in a bed only has the shadow of the bed.
+            var body = (MeshFilter)beds.GetArrayElementAtIndex(i).FindPropertyRelative("body").objectReferenceValue;
+            foreach (MeshRenderer part in body.GetComponentsInChildren<MeshRenderer>()) part.shadowCastingMode = ShadowCastingMode.Off;
+            if (i < EMPTY_BEDS) continue;
+            Transform bed = Show(body.transform, "Cot " + i, cot, scenery).transform;
+            bed.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw + 180f, 0f));
+            bed.localScale = Vector3.one / (FIGURE_SCALE * PATIENT);
         }
-        List(saved.FindProperty("fireplaces"), fire);
-        List(saved.FindProperty("hospitalPlaces"), hospital);
-        saved.FindProperty("leader").objectReferenceValue = Place("Leader", new Vector3(-3.5f, 0.5f * FIGURE_SCALE, -7.1f), 128f);
+        MeshRenderer leader = Show(root, "Leader", null, people);
+        leader.transform.SetLocalPositionAndRotation(new Vector3(-3.5f, 0.5f * FIGURE_SCALE, -7.1f), Quaternion.Euler(0f, 128f, 0f));
+        leader.transform.localScale = Vector3.one * FIGURE_SCALE;
+        saved.FindProperty("leader").objectReferenceValue = leader.GetComponent<MeshFilter>();
     }
 
     // Only the camp needs them, so they load with it and not with a run.
@@ -278,7 +311,7 @@ public static partial class CampArt
                 {
                     string name = $"Seated_{classes[i]}{tier}_{(isFemale ? "F" : "M")}";
                     // The same for every Rank, so only the first one builds them.
-                    Mesh mesh = isFirst ? SectorArt.Save(log, MESHES, name, SpecialistArt.Build(classes[i], tier, isFemale, true), Matrix4x4.Scale(ModelArt.SpecialistBuild(classes[i])), true, false) : AssetDatabase.LoadAssetAtPath<Mesh>(MESHES + name + ".asset");
+                    Mesh mesh = isFirst ? SectorArt.Save(log, MESHES, name, SpecialistArt.Build(classes[i], tier, isFemale, SpecialistArt.Pose.Seated), Matrix4x4.Scale(ModelArt.SpecialistBuild(classes[i])), true, false) : AssetDatabase.LoadAssetAtPath<Mesh>(MESHES + name + ".asset");
                     tiers.Add(mesh);
                 }
                 List(entry.FindPropertyRelative(isFemale ? "women" : "men"), tiers);
@@ -740,11 +773,11 @@ public static partial class CampArt
     private static void Yard(MeshKit kit, int rank)
     {
         bool isStrong = rank >= 3;
-        foreach (bool isWall in new[] { true, false })
+        for (int i = 0; i < EMPTY_BEDS; i++)
         {
-            // Two benches for whoever recovers.
-            Vector3 from = HospitalSeat(isWall ? 0 : 4), to = HospitalSeat(isWall ? 3 : 6);
-            HospitalBench(kit, (from + to) * 0.5f, (to - from).magnitude + 0.95f, rank);
+            int first = kit.TriangleCount;
+            Cot(kit, rank);
+            kit.MoveSince(first, Matrix4x4.TRS(SICKBEDS[i].at, Quaternion.Euler(0f, SICKBEDS[i].yaw + 180f, 0f), Vector3.one));
         }
         if (rank == 2)
         {

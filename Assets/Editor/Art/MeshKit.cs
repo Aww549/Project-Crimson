@@ -27,6 +27,12 @@ public class MeshKit
         public int ground; // For lamplight: the face it lies on, counted from 1.
     }
 
+    /// <summary>The glow mask of bare skin. The material gives it its color, so paint it white.</summary>
+    public const float SKIN = -0.25f;
+
+    /// <summary>For a piece of something larger: the lowest and highest point of the whole, which decide its shading.</summary>
+    public Vector2? Heights { get; set; }
+
     private readonly List<Face> faces = new List<Face>();
     private readonly System.Random random;
     private Color paint = Color.gray;
@@ -273,6 +279,10 @@ public class MeshKit
         for (int i = 1; i < ring.Length - 1; i++) Triangle(ring[0], ring[i], ring[i + 1], facing, false);
     }
 
+    // Unity gives up on normalizing the cross of a very small triangle, such as the tip of a curl. A normal of zero breaks the
+    // light on it, and the bloom makes a white ball of that.
+    private static Vector3 Facing(Vector3 cross) => cross.magnitude > 1e-5f ? cross.normalized : (cross * 1e5f).normalized;
+
     private void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 outward, bool isTwoSided)
     {
         a = place.MultiplyPoint3x4(a);
@@ -286,7 +296,7 @@ public class MeshKit
             (b, c) = (c, b);
             cross = -cross;
         }
-        var face = new Face { a = a, b = b, c = c, normal = cross.normalized, color = paint, glow = Vector3.one * glow, limb = limb, joint = joint, habit = habit, isKept = StaysClean };
+        var face = new Face { a = a, b = b, c = c, normal = Facing(cross), color = paint, glow = Vector3.one * glow, limb = limb, joint = joint, habit = habit, isKept = StaysClean };
         faces.Add(face);
         if (!isTwoSided) return;
         face.b = c;
@@ -382,13 +392,36 @@ public class MeshKit
         for (int i = 0; i < normals.Length; i++) normals[i] = by.MultiplyVector(normals[i]).normalized;
     }
 
+    /// <summary>Drops every triangle whose middle does not pass.</summary>
+    public MeshKit Keep(System.Predicate<Vector3> passes)
+    {
+        var kept = new List<Face>();
+        var normals = new Dictionary<int, Vector3[]>();
+        for (int i = 0; i < faces.Count; i++)
+        {
+            if (!passes((faces[i].a + faces[i].b + faces[i].c) / 3f)) continue;
+            if (smoothNormals.TryGetValue(i, out Vector3[] own)) normals[kept.Count] = own;
+            kept.Add(faces[i]);
+        }
+        faces.Clear();
+        faces.AddRange(kept);
+        smoothNormals.Clear();
+        foreach (KeyValuePair<int, Vector3[]> entry in normals) smoothNormals[entry.Key] = entry.Value;
+        return this;
+    }
+
+    /// <summary>Lays a standing person on their back, with the middle of the body at 0 and the head toward -Z.</summary>
+    public static readonly Matrix4x4 LYING = Matrix4x4.TRS(new Vector3(0f, 0.12f, 0.92f), Quaternion.Euler(-90f, 0f, 0f), Vector3.one);
+
+    public MeshKit Lie() => MoveSince(0, LYING);
+
     /// <summary>
     /// Sits a standing person down on something 0.42 meters high: thighs forward, shins straight down. Everything that swings
     /// with a leg goes with it.
     /// </summary>
     public MeshKit Sit()
     {
-        const float DOWN = 0.384f;
+        const float DOWN = SpecialistLooks.SITTING;
         Vector3 hip = new Vector3(0f, 0.9f, 0f), knee = new Vector3(0f, 0.5f, 0.04f);
         Matrix4x4 lower = Matrix4x4.Translate(Vector3.down * DOWN);
         Matrix4x4 thigh = lower * Matrix4x4.Translate(hip) * Matrix4x4.Rotate(Quaternion.Euler(-82f, 0f, 0f)) * Matrix4x4.Translate(-hip);
@@ -509,7 +542,7 @@ public class MeshKit
             face.a = Moved(face.a);
             face.b = Moved(face.b);
             face.c = Moved(face.c);
-            face.normal = Vector3.Cross(face.b - face.a, face.c - face.a).normalized;
+            face.normal = Facing(Vector3.Cross(face.b - face.a, face.c - face.a));
             faces[i] = face;
         }
         return this;
@@ -527,6 +560,8 @@ public class MeshKit
             low = Mathf.Min(low, Mathf.Min(face.a.y, Mathf.Min(face.b.y, face.c.y)));
             high = Mathf.Max(high, Mathf.Max(face.a.y, Mathf.Max(face.b.y, face.c.y)));
         }
+
+        if (Heights.HasValue) (low, high) = (Heights.Value.x, Heights.Value.y);
 
         var points = new List<Vector3>();
         var normals = new List<Vector3>();
@@ -585,6 +620,7 @@ public class MeshKit
 
         mesh.Clear();
         mesh.indexFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+        if (normals.Exists(normal => normal.sqrMagnitude < 0.5f)) Debug.LogError($"{mesh.name} has corners without a normal. They would glow white.");
         if (isScenery)
         {
             var corners = new SceneryCorner[points.Count];

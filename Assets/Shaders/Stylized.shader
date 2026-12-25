@@ -7,6 +7,7 @@ Shader "The Last Mile/Stylized"
         [MainColor] _BaseColor("Tint", Color) = (1, 1, 1, 1)
         [HDR] _GlowColor("Glow (times the glow mask)", Color) = (0, 0, 0, 1)
         [Toggle] _GlowPaint("Glow in the mesh's own color", Float) = 0
+        _SkinColor("Skin, on Specialists", Color) = (1, 1, 1, 1)
         _Gradient("Darker toward the ground", Range(0, 1)) = 0
 
         _Rim("Rim light (0 for the ground)", Range(0, 1)) = 1
@@ -61,7 +62,7 @@ Shader "The Last Mile/Stylized"
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                output.color = input.color;
+                output.color = half4(SkinPaint(input), input.color.a);
                 output.detail = half3(input.detail, ComputeFogFactor(output.positionCS.z));
                 return output;
             }

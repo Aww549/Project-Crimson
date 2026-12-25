@@ -26,6 +26,8 @@ public static class SurvivorArt
         public Hat headgear;
         /// <summary>Wider or narrower than most, for the Specialists' shapes.</summary>
         public float bulk = 1f;
+        /// <summary>The material decides the color of the skin, and the head is a piece of its own.</summary>
+        public bool hasTintedSkin;
 
         public float Wide => (isFemale ? 0.9f : 1f) * bulk;
         public float Shoulder => 0.255f * Wide;
@@ -70,6 +72,8 @@ public static class SurvivorArt
         }
     }
 
+    private static MeshKit Skin(MeshKit kit, Person who) => who.hasTintedSkin ? kit.Paint(Color.white, MeshKit.SKIN) : kit.Paint(who.skin);
+
     /// <summary>Both arms, holding a gun. Sleeves run from 0, bare, to 1, down to the wrist.</summary>
     public static void Arms(MeshKit kit, Person who, float sleeve, Color gloves)
     {
@@ -83,10 +87,11 @@ public static class SurvivorArt
         Vector3 shoulder = new Vector3(side * who.Shoulder, 1.4f, 0.03f), wrist = Vector3.Lerp(elbow, hand, 0.9f);
         float thick = Mathf.Lerp(who.isFemale ? 0.9f : 1f, who.bulk, 0.6f);
         kit.Paint(who.top).Tube(shoulder + new Vector3(-side * 0.02f, 0.02f, 0f), Vector3.Lerp(shoulder, elbow, 0.5f), 0.095f * thick, 0.088f * thick, 5);
-        kit.Paint(sleeve > 0.4f ? who.top * 0.97f : who.skin).Bone(shoulder, elbow, 0.085f * thick, 0.07f * thick);
-        kit.Paint(sleeve > 0.9f ? who.top * 0.93f : who.skin).Bone(elbow, wrist, 0.072f * thick, 0.05f * thick);
+        (sleeve > 0.4f ? kit.Paint(who.top * 0.97f) : Skin(kit, who)).Bone(shoulder, elbow, 0.085f * thick, 0.07f * thick);
+        (sleeve > 0.9f ? kit.Paint(who.top * 0.93f) : Skin(kit, who)).Bone(elbow, wrist, 0.072f * thick, 0.05f * thick);
         if (sleeve > 0.4f && sleeve <= 0.9f) kit.Paint(who.top * 0.85f).Bone(Vector3.Lerp(shoulder, elbow, 0.85f), Vector3.Lerp(elbow, wrist, 0.18f), 0.086f * thick, 0.084f * thick);
-        kit.Paint(gloves).Brick(hand, new Vector3(0.085f, 0.09f, 0.11f), 0.025f);
+        // White gloves on someone with a tinted skin are bare hands.
+        (who.hasTintedSkin && gloves == Color.white ? Skin(kit, who) : kit.Paint(gloves)).Brick(hand, new Vector3(0.085f, 0.09f, 0.11f), 0.025f);
     }
 
     /// <summary>Pads over the shoulders, tilted so they catch the light from above. A trim runs along their lower edge.</summary>
@@ -121,6 +126,14 @@ public static class SurvivorArt
         for (int side = -1; side <= 1; side += 2) kit.Paint(BLACK_HAIR).Brick(new Vector3(side * 0.048f, 1.64f, 0.118f), new Vector3(0.036f, 0.026f, 0.012f), 0.002f);
 
         if (who.cut != Hair.None) HairOf(kit, who);
+        HatOf(kit, who);
+        kit.At(Vector3.zero);
+    }
+
+    /// <summary>Only the hat, for a head that is a piece of its own.</summary>
+    public static void Headgear(MeshKit kit, Person who)
+    {
+        kit.At(new Vector3(0f, 0f, 0.07f)).Limb(0f);
         HatOf(kit, who);
         kit.At(Vector3.zero);
     }

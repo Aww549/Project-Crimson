@@ -4,13 +4,13 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// What the RosterSheet at the Campfire shows: the squad's slots, what the squad adds up to, and everyone who is not in it.
+/// What the RosterSheet at the Campfire shows: the squad's slots with what everyone in them brings, and whoever is not in it.
 /// Whoever is deployed leaves the list and stands in a slot instead.
 /// </summary>
 public class SurvivorCampUI : MonoBehaviour
 {
     private const float WIDTH = 880f, SLOT_GAP = 14f;
-    private const float SUMMARY_TOP = 212f, SUMMARY = 96f, TOOLS_TOP = 312f, TOOLS = 76f;
+    private const float TOOLS_TOP = 312f, TOOLS = 76f;
     private const float GROUP_HEIGHT = 56f;
 
     [SerializeField] private Transform SurvivorRoster_Content;
@@ -25,7 +25,6 @@ public class SurvivorCampUI : MonoBehaviour
     private GameObject awayHeading;
     private Button dismissModeButton;
     private bool isDismissing;
-    private TextMeshProUGUI modifiersText, riskText;
 
     /// <summary>Called once, while the panel is still inactive.</summary>
     public void Build(MenuFactory menuFactory, SanctuaryOverlayUI sanctuaryOverlay)
@@ -43,10 +42,6 @@ public class SurvivorCampUI : MonoBehaviour
             place.offsetMin = new Vector2(i == 0 ? 0f : SLOT_GAP * 0.5f, 0f);
             place.offsetMax = new Vector2(i == slots.Length - 1 ? 0f : -SLOT_GAP * 0.5f, 0f);
         }
-
-        RectTransform summary = Middle(MenuFactory.TopStrip(transform, "Summary", SUMMARY_TOP, SUMMARY));
-        modifiersText = factory.Line(MenuFactory.FromTop(summary, "Modifiers", 2f, 0f, SUMMARY * 0.5f - 2f), 36f, TextAlignmentOptions.Center);
-        riskText = factory.Line(MenuFactory.FromTop(summary, "Risk", SUMMARY * 0.5f, 0f, SUMMARY * 0.5f - 2f), 34f, TextAlignmentOptions.Center);
 
         RectTransform tools = Middle(MenuFactory.TopStrip(transform, "Roster Tools", TOOLS_TOP, TOOLS));
         dismissModeButton = factory.Button(tools, "DISMISS", Vector2.zero, Vector2.zero, ToggleDismissing);
@@ -152,8 +147,6 @@ public class SurvivorCampUI : MonoBehaviour
             else if (i < unlocked) slots[i].ShowEmpty();
             else slots[i].ShowLocked();
         }
-        modifiersText.text = SquadText.DescribeModifiers(data);
-        riskText.text = SquadText.DescribeRisk(data);
 
         // A roster that is too full has to lose someone before the next run, so then the buttons show by themselves.
         int count = data.specialistRoster.Count;
