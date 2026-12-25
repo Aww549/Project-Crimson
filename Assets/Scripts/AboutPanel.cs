@@ -49,7 +49,7 @@ public class AboutPanel : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         AddTestButtons(factory);
 #endif
-        factory.Button(transform, "BACK", new Vector2(0f, -540f), new Vector2(640f, 130f), () => gameObject.SetActive(false));
+        factory.Button(transform, "BACK", new Vector2(0f, -540f), new Vector2(640f, 130f), () => gameObject.SetActive(false)).gameObject.AddComponent<OnBackKey>();
     }
 
     private void AddFact(MenuFactory factory, string title, string value, float y)

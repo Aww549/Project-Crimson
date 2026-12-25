@@ -23,7 +23,7 @@ public class LaunchFooter : MonoBehaviour
         warningText = factory.Label(transform, "Warning", new Vector2(0f, -55f), new Vector2(810f, 110f), 38f);
         startButton = factory.Button(transform, "START RUN", new Vector2(0f, -220f), new Vector2(640f, 160f), onStart);
         factory.Button(transform, "SANCTUARY", new Vector2(0f, -385f), new Vector2(640f, 120f), menu.GoToSanctuary);
-        factory.Button(transform, "BACK", new Vector2(0f, -525f), new Vector2(640f, 100f), menu.ShowHome);
+        factory.Button(transform, "BACK", new Vector2(0f, -525f), new Vector2(640f, 100f), menu.ShowHome).gameObject.AddComponent<OnBackKey>();
     }
 
     /// <summary>Pass false when the chosen stage itself cannot be played.</summary>

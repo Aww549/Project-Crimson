@@ -85,8 +85,7 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
   - `Assets/Prefabs/GreyboxMeshes/`: `Gate_Checkpoint0` to `2` and `Gate_Roadblock0` to `2`, each `_Paint` and `_Trim`, `Gate_Shutter`, `Chevrons`.
   - `Assets/Prefabs/GateIcons/Bolt.png`.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
-- **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's X is a Back arrow since E5a (`Resources/UI/Back`). The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run.
-- **E5c, Android input handling:** switch Player Settings > Active Input Handling from **Both** to **Input System Package (New)**, together with Android Back navigation. Unity warns that Both is unsupported on Android and may hurt input and performance. Check first that no script or UI still needs the old Input Manager. Also add `.utmp/` to `.gitignore`, which is missing there today.
+- **5A, Back during a run:** the phone's Back button opens the pause menu, which only arrives in 5A. Until then it does nothing mid-run.
 - **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** and **E4 Gates and Vault** passed on the phone on 2026-12-25 and run smoothly. **E4b** (skill button, Endless unlock) is built. **E5a** (camp blockout) is built, its second pass (painted signs, no header) waits for its Editor playtest. What follows is under "E5 and E6 steps". Each later gate rechecks how well the figures read.
 - **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes at the end of E2b, not E2a.
 
@@ -297,8 +296,8 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | :--- | :--- | :--- |
 | 1. E5a, second pass | Signs instead of name plates, markers only when needed, no header (done, passed on 2026-12-25) | No |
 | 2. E5b test | The Armory only, at Ranks 1 and 4: the camera glides in, the open building with its gunsmith fills the left 40%, and the upgrades drop down on the right. New narrow upgrade card. Also the hover light, and the Armory sign on its roof (done, passed on 2026-12-25) | No |
-| 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit (built, waits for its playtest) | No |
-| 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling | No |
+| 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit (done, passed on 2026-12-25) | No |
+| 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling (built, waits for its playtest) | No |
 | 5. E5c, part 2 | Campaign as a road map, run HUD on one line, results with Loot and Stage reward and a 2x LOOT button without a number, the vehicle drives off into the mist, last pass over the Main Menu | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
 | 7. Phone build | The next APK, only once the pacing is tested | |
@@ -321,11 +320,18 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Every building opens:** two curtains at the Hospital. A tarp, two barn doors or a roller shutter at the Workshop. The board with the name folds back, so no cut-off letters hang over the vendor.
 - **Vendors:** `VendorArt.cs` has the gunsmith, the nurse and the mechanic at four Ranks, always the same faces. They stay nameless until the story pass in 5A.
 - **The crew sits** (`MeshKit.Sit`, `SpecialistArt.Build` with isSeated) with the weapon leaning beside them, on seats that get better with the Rank. A Downed Specialist leaves an empty seat. Recovering ones sit on two benches at the Hospital. These figures belong to the camp prefab, so a run never loads them.
-- **Panels:** `BuildingPanel` takes any `PanelBlock` and scrolls when they do not fit. `PatientListUI` replaces `HospitalPanel`, and `UpgradeRowUI` is gone. The Campfire has a `RosterSheet`: its cards need the width, so on a tall screen the crew sits above and the roster rises below. Step 4 replaces the cards.
+- **Panels:** `BuildingPanel` takes any `PanelBlock` and scrolls when they do not fit. `PatientListUI` replaces `HospitalPanel`, and `UpgradeRowUI` is gone. The Campfire has a `RosterSheet`: its cards need the width, so on a tall screen the crew sits above and the roster rises below.
 - **Cost:** 132 to 139 draw calls in the hub, 93 to 149 inside, 98,000 to 157,000 triangles with shadows (PC pipeline), no memory per frame. A camp has 4.1 to 5.5 MB of meshes. To check on the phone in step 7.
 
-**Steps 4 to 6 in detail**
-- **Step 4, portraits:** rendered in the Editor from the models, 3 classes, 3 Tiers and 2 bodies. The ring shows the Tier: steel, blue, gold. Order: Tier, then traits (good ones raise, flaws lower), then class. Recovering and Downed form their own group below. The whole card deploys, and a tap on a slot sends the Specialist back.
+**Step 4, as built**
+- **Portraits:** `PortraitArt.cs` (menu *The Last Mile/Art/Generate Portraits*) photographs the real models: 3 classes, 3 Tiers, 2 bodies. Run it again when a model changes. `Portrait` adds a ring in the color of the Tier (steel, blue, gold) and a sign for the class (scope, cog, grenade). It stands in the roster, the slots, the Hospital and on the results. Whoever is away is darker.
+- **Roster:** `RosterOrder` lists the highest Tier first, then the better traits (drawbacks count against someone), then the class. Recovering and Downed come below, under a heading. Whoever is deployed leaves the list and stands in a slot. The save keeps the order people joined in.
+- **Cards:** the whole card is the button. A word at the right says what a tap does: DEPLOY, SWAP for whom, or TREAT. Dismissing still takes DISMISS and then two taps. `RosterCardUI` and `SlotUI` replace `SurvivorListItemUI` and its prefab.
+- **Scrap icon:** in a text it is a letter, `MenuFactory.SCRAP`. Used in the HUD, on prices, in the menu and on the results.
+- **Back:** `OnBackKey` on a button lets the phone's Back button, and Esc on a PC, press it. Only the screen that opened last answers, and nothing answers during an ad or a run. On the front page of the menu, Android puts the game away.
+- **Input:** only the new Input System. It takes effect once the Editor has been restarted.
+
+**Steps 5 and 6 in detail**
 - **Step 5, campaign:** a road that winds through the sectors with all 30 stages, the vehicle at the current one, bosses as larger stops, squad portraits below. HUD on one line: health, progress bar, Scrap, with meters instead of the bar in Endless. The vehicle speeds off into the mist in about 2.5 s, a tap skips it, and the results fade in without a freeze.
 - **Step 6, pacing, values to start from:** wake at about 110 m instead of 55 to 60. Shambler 2.2 m/s (0.8 today), Heavy 1.5 (0.5), Spitter 1.5 (0.6), Runner 7 (4.5). Spitters get their own spitting range, or they would spit more often. A small pack behind the last gates of all six boss stages. In Endless, loot rows always bring a few enemies and Runners come in pairs. The swarm gets a "longest quiet time" column. Order: golden check, change, small batch, 240 campaigns, playtest, new golden batch.
 

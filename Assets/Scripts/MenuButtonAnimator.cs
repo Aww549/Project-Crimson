@@ -93,6 +93,20 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
         if (buttonImage != null) ResetLook();
     }
 
+    /// <summary>For a whole card that can be tapped: a steel plate instead of a box, and no border.</summary>
+    public void SetPlate(string sprite, Color normal, Color hover, Color pressed)
+    {
+        normalColor = normal;
+        hoverColor = hover;
+        downColor = pressed;
+        normalBorderColor = startRunHoverBorder = Color.clear;
+        var image = GetComponent<Image>();
+        image.sprite = Resources.Load<Sprite>(sprite);
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = 1f;
+        if (buttonImage != null) ResetLook();
+    }
+
     private Color FillColor => look switch
     {
         ButtonLook.Main => ACCENT_COLOR,

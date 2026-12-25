@@ -4,53 +4,82 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Campfire: the squad's slots, what the squad adds up to, and the whole roster.
-/// One of the building tabs in SanctuaryOverlayUI.
+/// What the RosterSheet at the Campfire shows: the squad's slots, what the squad adds up to, and everyone who is not in it.
+/// Whoever is deployed leaves the list and stands in a slot instead.
 /// </summary>
 public class SurvivorCampUI : MonoBehaviour
 {
-    private const float SLOT_BADGE_HEIGHT = 36f;
-    private const float SLOT_BADGE_SPACE = 56f;
+    private const float WIDTH = 880f, SLOT_GAP = 14f;
+    private const float SUMMARY_TOP = 212f, SUMMARY = 96f, TOOLS_TOP = 312f, TOOLS = 76f;
+    private const float GROUP_HEIGHT = 56f;
 
     [SerializeField] private Transform SurvivorRoster_Content;
-    [SerializeField] private GameObject survivorListItemPrefab;
     [SerializeField] private GameObject emptyRosterMessage;
     [Tooltip("Also warns when the roster is too full to start a run.")]
     [SerializeField] private TextMeshProUGUI rosterCountText;
 
-    private readonly List<SurvivorListItemUI> cards = new List<SurvivorListItemUI>();
-    private readonly Button[] slotButtons = new Button[RosterRules.MAX_SLOTS];
-    private readonly StatusBadge[] slotBadges = new StatusBadge[RosterRules.MAX_SLOTS];
-    private readonly GameObject[] slotCrosses = new GameObject[RosterRules.MAX_SLOTS];
+    private readonly List<RosterCardUI> cards = new List<RosterCardUI>();
+    private readonly SlotUI[] slots = new SlotUI[RosterRules.MAX_SLOTS];
+    private MenuFactory factory;
+    private SanctuaryOverlayUI overlay;
+    private GameObject awayHeading;
     private Button dismissModeButton;
     private bool isDismissing;
-    private SanctuaryOverlayUI overlay;
-    private TextMeshProUGUI modifiersText;
-    private TextMeshProUGUI riskText;
+    private TextMeshProUGUI modifiersText, riskText;
 
     /// <summary>Called once, while the panel is still inactive.</summary>
-    public void Build(MenuFactory factory, SanctuaryOverlayUI sanctuaryOverlay)
+    public void Build(MenuFactory menuFactory, SanctuaryOverlayUI sanctuaryOverlay)
     {
+        factory = menuFactory;
         overlay = sanctuaryOverlay;
 
-        RectTransform slots = MenuFactory.TopStrip(transform, "Slots", 0f, 200f);
-        for (int i = 0; i < slotButtons.Length; i++)
+        RectTransform row = Middle(MenuFactory.TopStrip(transform, "Slots", 0f, SlotUI.HEIGHT));
+        for (int i = 0; i < slots.Length; i++)
         {
             int slot = i;
-            slotButtons[i] = factory.Button(slots, "Slot " + (i + 1), new Vector2((i - 1) * 305f, 0f), new Vector2(290f, 180f), () => OnSlotTapped(slot));
-            slotBadges[i] = StatusBadge.Create(slotButtons[i].transform, SLOT_BADGE_HEIGHT);
-            TextMeshProUGUI cross = factory.Label(slotButtons[i].transform, "Remove", new Vector2(120f, 64f), new Vector2(36f, 36f), 30f);
-            cross.text = "X";
-            cross.color = MenuFactory.MUTED_COLOR;
-            slotCrosses[i] = cross.gameObject;
+            slots[i] = SlotUI.Create(factory, row, "Slot " + (i + 1), () => OnSlotTapped(slot));
+            var place = (RectTransform)slots[i].transform;
+            MenuFactory.Fill(place, i / (float)slots.Length, (i + 1f) / slots.Length);
+            place.offsetMin = new Vector2(i == 0 ? 0f : SLOT_GAP * 0.5f, 0f);
+            place.offsetMax = new Vector2(i == slots.Length - 1 ? 0f : -SLOT_GAP * 0.5f, 0f);
         }
 
-        RectTransform summary = MenuFactory.TopStrip(transform, "Summary", 205f, 120f);
-        modifiersText = factory.Label(summary, "Modifiers", new Vector2(0f, 28f), new Vector2(900f, 54f), 38f);
-        riskText = factory.Label(summary, "Risk", new Vector2(0f, -28f), new Vector2(900f, 54f), 38f);
+        RectTransform summary = Middle(MenuFactory.TopStrip(transform, "Summary", SUMMARY_TOP, SUMMARY));
+        modifiersText = factory.Line(MenuFactory.FromTop(summary, "Modifiers", 2f, 0f, SUMMARY * 0.5f - 2f), 36f, TextAlignmentOptions.Center);
+        riskText = factory.Line(MenuFactory.FromTop(summary, "Risk", SUMMARY * 0.5f, 0f, SUMMARY * 0.5f - 2f), 34f, TextAlignmentOptions.Center);
 
-        RectTransform heading = MenuFactory.TopStrip(transform, "Roster Tools", 325f, 80f);
-        dismissModeButton = factory.Button(heading, "DISMISS", new Vector2(345f, 0f), new Vector2(210f, 70f), ToggleDismissing);
+        RectTransform tools = Middle(MenuFactory.TopStrip(transform, "Roster Tools", TOOLS_TOP, TOOLS));
+        dismissModeButton = factory.Button(tools, "DISMISS", Vector2.zero, Vector2.zero, ToggleDismissing);
+        var dismiss = (RectTransform)dismissModeButton.transform;
+        dismiss.anchorMin = dismiss.anchorMax = dismiss.pivot = new Vector2(1f, 0.5f);
+        dismiss.sizeDelta = new Vector2(210f, 66f);
+        RectTransform count = rosterCountText.rectTransform;
+        count.SetParent(tools, false);
+        MenuFactory.Fill(count, 0f, 0.74f);
+        count.pivot = new Vector2(0.5f, 0.5f);
+        rosterCountText.font = factory.TitleFont;
+        rosterCountText.alignment = TextAlignmentOptions.Left;
+        rosterCountText.enableAutoSizing = true;
+        rosterCountText.fontSizeMin = 28f;
+        rosterCountText.fontSizeMax = 46f;
+
+        RectTransform heading = MenuFactory.FullScreen(SurvivorRoster_Content, "Away");
+        heading.anchorMin = heading.anchorMax = new Vector2(0.5f, 1f);
+        heading.sizeDelta = new Vector2(WIDTH, GROUP_HEIGHT);
+        TextMeshProUGUI away = factory.Line(MenuFactory.FullScreen(heading, "Text"), 38f, TextAlignmentOptions.BottomLeft);
+        away.font = factory.TitleFont;
+        away.color = MenuFactory.MUTED_COLOR;
+        away.text = "RECOVERING AND DOWNED";
+        awayHeading = heading.gameObject;
+    }
+
+    // As wide as the cards below, on any screen.
+    private static RectTransform Middle(RectTransform strip)
+    {
+        strip.anchorMin = new Vector2(0.5f, 1f);
+        strip.anchorMax = new Vector2(0.5f, 1f);
+        strip.sizeDelta = new Vector2(WIDTH, strip.sizeDelta.y);
+        return strip;
     }
 
     // Sending someone away is rare and final, so its buttons stay hidden until they are asked for.
@@ -58,18 +87,6 @@ public class SurvivorCampUI : MonoBehaviour
     {
         isDismissing = !isDismissing;
         Refresh();
-    }
-
-    // Someone can join while this is open: a late ad reward brings back a Specialist who was lost.
-    private void AddMissingCards(GameData data)
-    {
-        foreach (Survivor survivor in data.specialistRoster)
-        {
-            if (cards.Exists(existing => existing.Survivor == survivor)) continue;
-            var card = Instantiate(survivorListItemPrefab, SurvivorRoster_Content).GetComponent<SurvivorListItemUI>();
-            card.Setup(survivor, OnCardAction, OnDismiss);
-            cards.Add(card);
-        }
     }
 
     void OnEnable()
@@ -93,28 +110,23 @@ public class SurvivorCampUI : MonoBehaviour
             overlay.Show(SanctuaryBuilding.Workshop);
             return;
         }
-
         List<Survivor> deployed = RosterRules.GetDeployed(data);
         if (slot >= deployed.Count) return;
         RosterRules.Undeploy(data, deployed[slot]);
         GameDataManager.Instance.SaveGame();
     }
 
-    private void OnCardAction(Survivor survivor)
+    private void OnCardTapped(Survivor survivor)
     {
         if (survivor.status == SurvivorStatus.Downed)
         {
             overlay.Show(SanctuaryBuilding.Hospital);
             return;
         }
-
-        GameData data = GameDataManager.Instance.gameData;
-        if (RosterRules.IsDeployed(data, survivor)) RosterRules.Undeploy(data, survivor);
-        else RosterRules.Deploy(data, survivor);
-        GameDataManager.Instance.SaveGame();
+        if (RosterRules.Deploy(GameDataManager.Instance.gameData, survivor)) GameDataManager.Instance.SaveGame();
     }
 
-    private void OnDismiss(SurvivorListItemUI card)
+    private void OnDismiss(RosterCardUI card)
     {
         cards.Remove(card);
         Destroy(card.gameObject);
@@ -126,65 +138,62 @@ public class SurvivorCampUI : MonoBehaviour
     private void Refresh()
     {
         GameData data = GameDataManager.Instance.gameData;
-        AddMissingCards(data);
-        ShowSlots(data);
+        // Someone can join while this is open: a late ad reward brings back a Specialist who was lost.
+        foreach (Survivor survivor in data.specialistRoster)
+        {
+            if (!cards.Exists(existing => existing.Survivor == survivor)) cards.Add(RosterCardUI.Create(factory, SurvivorRoster_Content, survivor, OnCardTapped, OnDismiss));
+        }
+
+        List<Survivor> deployed = RosterRules.GetDeployed(data);
+        int unlocked = RosterRules.SquadSlots(data);
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (i < deployed.Count) slots[i].ShowSpecialist(deployed[i]);
+            else if (i < unlocked) slots[i].ShowEmpty();
+            else slots[i].ShowLocked();
+        }
         modifiersText.text = SquadText.DescribeModifiers(data);
         riskText.text = SquadText.DescribeRisk(data);
 
-        int count = data.specialistRoster.Count;
-        rosterCountText.text = RosterRules.IsOverCap(data)
-            ? $"<color=#F87171>ROSTER {count}/{RosterRules.ROSTER_CAP}: dismiss {count - RosterRules.ROSTER_CAP} to start a run</color>"
-            : $"ROSTER {count}/{RosterRules.ROSTER_CAP}";
-        emptyRosterMessage.SetActive(count == 0);
-
         // A roster that is too full has to lose someone before the next run, so then the buttons show by themselves.
-        bool isOverCap = RosterRules.IsOverCap(data);
+        int count = data.specialistRoster.Count;
+        bool isOverCap = RosterRules.IsOverCap(data), canDismiss = isDismissing || isOverCap;
+        rosterCountText.text = isOverCap
+            ? $"<color=#F87171>ROSTER {count}/{RosterRules.ROSTER_CAP}: DISMISS {count - RosterRules.ROSTER_CAP} TO START A RUN</color>"
+            : $"ROSTER {count}/{RosterRules.ROSTER_CAP}";
         dismissModeButton.gameObject.SetActive(count > 0 && !isOverCap);
         dismissModeButton.GetComponentInChildren<TextMeshProUGUI>(true).text = isDismissing ? "DONE" : "DISMISS";
+        ShowCards(data, deployed, canDismiss);
+    }
 
-        // Ready, then Recovering, then Downed, each in the order they joined.
-        int position = 0;
-        foreach (SurvivorListItemUI card in cards) card.Refresh(isDismissing || isOverCap);
-        for (SurvivorStatus status = SurvivorStatus.Ready; status <= SurvivorStatus.Downed; status++)
+    // The ones who can go come first. While someone has to be dismissed, those in the squad are listed too.
+    private void ShowCards(GameData data, List<Survivor> deployed, bool canDismiss)
+    {
+        SanctuaryManager sanctuary = SanctuaryManager.Instance;
+        cards.Sort((a, b) =>
         {
-            foreach (SurvivorListItemUI card in cards)
+            int byState = a.Survivor.status.CompareTo(b.Survivor.status);
+            return byState != 0 ? byState : RosterOrder.Compare(a.Survivor, b.Survivor, sanctuary.GetTrait, sanctuary.GetArchetype);
+        });
+
+        int position = 0, shown = 0;
+        bool hasAway = false;
+        foreach (RosterCardUI card in cards)
+        {
+            bool isListed = canDismiss || !deployed.Contains(card.Survivor);
+            card.gameObject.SetActive(isListed);
+            if (!isListed) continue;
+            if (card.Survivor.status != SurvivorStatus.Ready && !hasAway)
             {
-                if (card.Status == status) card.transform.SetSiblingIndex(position++);
+                hasAway = true;
+                awayHeading.transform.SetSiblingIndex(position++);
             }
+            card.Refresh(data, canDismiss);
+            card.transform.SetSiblingIndex(position++);
+            shown++;
         }
-    }
-
-    private void ShowSlots(GameData data)
-    {
-        List<Survivor> deployed = RosterRules.GetDeployed(data);
-        int unlocked = RosterRules.SquadSlots(data);
-        for (int i = 0; i < slotButtons.Length; i++)
-        {
-            bool isScarred = i < deployed.Count && deployed[i].isScarred;
-            ShowScar(slotBadges[i], isScarred);
-            slotCrosses[i].SetActive(i < deployed.Count);
-            slotButtons[i].GetComponentInChildren<TextMeshProUGUI>(true).margin = new Vector4(12f, 14f, 12f, isScarred ? SLOT_BADGE_SPACE : 14f);
-
-            if (i < deployed.Count) MenuFactory.SetButton(slotButtons[i], DescribeSlot(deployed[i]), true);
-            else if (i < unlocked) MenuFactory.SetButton(slotButtons[i], "EMPTY SLOT", false);
-            else MenuFactory.SetButton(slotButtons[i], $"SLOT {i + 1} LOCKED\n<color=#67E8F9>GO TO WORKSHOP</color>", true);
-        }
-    }
-
-    // The only state someone in a slot can be in that changes what a defeat means.
-    private static void ShowScar(StatusBadge badge, bool isScarred)
-    {
-        if (!isScarred)
-        {
-            badge.Hide();
-            return;
-        }
-        badge.Show(BadgeKind.Scarred);
-        ((RectTransform)badge.transform).anchoredPosition = new Vector2(-badge.Width * 0.5f, -58f);
-    }
-
-    private static string DescribeSlot(Survivor specialist)
-    {
-        return $"<b>{specialist.survivorName}</b>\n<size=85%>T{specialist.tier} {specialist.archetypeName}</size>";
+        awayHeading.SetActive(hasAway);
+        emptyRosterMessage.SetActive(shown == 0);
+        if (shown == 0) emptyRosterMessage.GetComponent<TextMeshProUGUI>().text = cards.Count > 0 ? "Everybody is in the squad." : "No Specialists yet. Rescue survivors on the highway.";
     }
 }

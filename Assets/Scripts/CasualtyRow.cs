@@ -12,13 +12,15 @@ public class CasualtyRow : MonoBehaviour
     public const float BUTTON_WIDTH = 168f;
     public const float BUTTON_GAP = 12f;
     public const float MARGIN = 8f;
-    private const float TEXT_LEFT = 36f;
+    private const float PORTRAIT = 92f, TEXT_LEFT = PORTRAIT + 34f;
     private const float DIVIDER = 2f;
     private static readonly Color DIVIDER_COLOR = new Color(1f, 1f, 1f, 0.12f);
 
     private Image stripe;
     private TextMeshProUGUI nameText;
     private TextMeshProUGUI statusText;
+    private Portrait portrait;
+    private PriceButton medevacPrice;
     private Button medevacButton;
     private Button adButton;
 
@@ -47,12 +49,14 @@ public class CasualtyRow : MonoBehaviour
         stripe.pixelsPerUnitMultiplier = 8f;
 
         nameText = PlaceLeft(factory.LeftLabel(transform, "Name", Vector2.zero, Vector2.zero, 40f), 21f, 50f);
-        nameText.text = $"<b>{Specialist.survivorName}</b>  <size=72%>T{Specialist.tier} {Specialist.archetypeName}</size>";
+        nameText.text = $"<b>{Specialist.survivorName}</b>";
+        portrait = Portrait.Create(transform, new Vector2(0f, 0.5f), new Vector2(26f + PORTRAIT * 0.5f, 0f), PORTRAIT);
         statusText = PlaceLeft(factory.LeftLabel(transform, "Status", Vector2.zero, Vector2.zero, 28f), -24f, 36f);
         statusText.fontStyle = FontStyles.Bold;
 
         adButton = PlaceRight(factory.Button(transform, "Ad Medevac " + Specialist.survivorName, Vector2.zero, Vector2.zero, watchAd), 0);
-        medevacButton = PlaceRight(factory.Button(transform, "Medevac " + Specialist.survivorName, Vector2.zero, Vector2.zero, medevac), 1);
+        medevacPrice = PriceButton.Create(factory, transform, "Medevac " + Specialist.survivorName, medevac, 0.86f);
+        medevacButton = PlaceRight(medevacPrice.Button, 1);
     }
 
     public void Show(CasualtyState state, GameData data)
@@ -63,6 +67,7 @@ public class CasualtyRow : MonoBehaviour
             : state == CasualtyState.FinalChance ? "FINAL CHANCE"
             : state == CasualtyState.Saved ? "SAVED, NOW SCARRED" : "DOWNED";
 
+        portrait.Show(Specialist, state == CasualtyState.Lost);
         bool canTreat = state == CasualtyState.FinalChance || state == CasualtyState.Downed;
         bool hasAd = canTreat && RewardedAds.IsReady(AdPlacement.EmergencyMedevac);
         medevacButton.gameObject.SetActive(canTreat);
@@ -70,9 +75,9 @@ public class CasualtyRow : MonoBehaviour
         PlaceRight(medevacButton, hasAd ? 1 : 0);
         if (!canTreat) return;
 
-        bool canPay = RosterRules.CanMedevac(data, Specialist) && !RewardedAds.IsBusy;
-        MenuFactory.SetMainButton(medevacButton, $"{RosterRules.MedevacCost(Specialist)}\n<size=70%>SCRAP</size>", canPay,
-            state == CasualtyState.FinalChance ? ButtonLook.Main : ButtonLook.Normal); // Bright only for whoever cannot wait.
+        // Bright only for whoever cannot wait.
+        medevacPrice.Show(RosterRules.MedevacCost(Specialist), data.totalScrap, null, state == CasualtyState.FinalChance ? ButtonLook.Main : ButtonLook.Normal);
+        if (RewardedAds.IsBusy) medevacButton.interactable = false;
         MenuFactory.SetButton(adButton, "FREE\n<size=70%>WATCH AD</size>", !RewardedAds.IsBusy);
     }
 

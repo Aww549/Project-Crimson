@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TextCore;
 
 /// <summary>
 /// Makes the greybox icons, textures and meshes that explain the game at a glance: the Settings gear, the blood and the
@@ -77,6 +79,22 @@ public static class ReadabilityArtGenerator
         // One in front, and two behind who wait for their place.
         Save("Icon_SquadSlots", point => Soldier((point - new Vector2(-0.48f, 0.12f)) / 0.62f) * 0.62f, point => Soldier((point - new Vector2(0.48f, 0.12f)) / 0.62f) * 0.62f, point => Soldier((point - new Vector2(0f, -0.16f)) / 0.78f) * 0.78f);
         SaveSprite(UI_FOLDER + "Scrap", ICON_PIXELS, ICON_PIXELS, ScrapPixel);
+        SaveScrapLetter();
+
+        // One sign for each class: a scope, a cog, a grenade.
+        Save("Class_Sniper", point => Mathf.Min(Mathf.Abs(point.magnitude - 0.56f) - 0.09f, Mathf.Max(Mathf.Min(Box(point, Vector2.zero, new Vector2(0.86f, 0.06f), 0f), Box(point, Vector2.zero, new Vector2(0.06f, 0.86f), 0f)), 0.2f - point.magnitude)), point => point.magnitude - 0.09f);
+        Save("Class_Engineer", point => Cog(point / 1.75f) * 1.75f);
+        Save("Class_Grenadier", GRENADE);
+        SaveSprite(UI_FOLDER + "Disc", 128, 128, (x, y) => new Color(1f, 1f, 1f, Mathf.Clamp01((0.49f - new Vector2(x - 0.5f, y - 0.5f).magnitude) * 128f)));
+        // Around a portrait: a band of metal, lit from above, with a thin dark line inside.
+        SaveSprite(UI_FOLDER + "Ring", 256, 256, (x, y) =>
+        {
+            const float OUT = 0.495f, IN = 0.435f;
+            var point = new Vector2(x - 0.5f, y - 0.5f);
+            float radius = point.magnitude, share = Mathf.InverseLerp(IN, OUT, radius), light = 0.5f + 0.5f * point.y / Mathf.Max(radius, 0.01f);
+            float value = Mathf.Lerp(0.62f, 1f, light) * (share < 0.16f || share > 0.9f ? 0.5f : share < 0.5f ? 1f : 0.86f);
+            return new Color(value, value, value, Mathf.Clamp01((OUT - radius) * 256f) * Mathf.Clamp01((radius - IN) * 256f));
+        });
 
         // One slat of a roll-up shutter: light on its upper edge, and a dark gap under it.
         SaveSprite(UI_FOLDER + "Shutter", 64, 64, (x, y) =>
@@ -98,6 +116,31 @@ public static class ReadabilityArtGenerator
             else if (bolt < 7.5f) value = 0.6f;
             return new Color(value / 1.3f, value / 1.3f, value / 1.3f, Mathf.Clamp01(edge));
         }, 0, BORDER);
+    }
+
+    /// <summary>The Scrap icon as a letter, so a text can have it in its middle. TextMeshPro finds it in this folder by its name.</summary>
+    private static void SaveScrapLetter()
+    {
+        const string LETTERS = "Assets/Resources/Sprite Assets/", PATH = LETTERS + "Scrap.asset";
+        var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(UI_FOLDER + "Scrap.png");
+        Directory.CreateDirectory(LETTERS);
+        AssetDatabase.Refresh();
+        if (AssetDatabase.LoadAssetAtPath<TMP_SpriteAsset>(PATH) != null) return; // It only points at the picture.
+
+        var letter = ScriptableObject.CreateInstance<TMP_SpriteAsset>();
+        AssetDatabase.CreateAsset(letter, PATH);
+        var saved = new SerializedObject(letter);
+        saved.FindProperty("m_Version").stringValue = "1.1.0"; // Or it takes itself for an old one, and starts over empty.
+        saved.ApplyModifiedPropertiesWithoutUndo();
+        letter.spriteSheet = texture;
+        var glyph = new TMP_SpriteGlyph(0, new GlyphMetrics(ICON_PIXELS, ICON_PIXELS, 0f, ICON_PIXELS * 0.84f, ICON_PIXELS * 1.02f), new GlyphRect(0, 0, ICON_PIXELS, ICON_PIXELS), 1f, 0);
+        letter.spriteGlyphTable.Add(glyph);
+        letter.spriteCharacterTable.Add(new TMP_SpriteCharacter(0xE000, letter, glyph) { name = "Scrap", scale = 1f });
+        letter.material = new Material(Shader.Find("TextMeshPro/Sprite")) { name = "Scrap Material", mainTexture = texture };
+        AssetDatabase.AddObjectToAsset(letter.material, letter);
+        letter.UpdateLookupTables();
+        EditorUtility.SetDirty(letter);
+        AssetDatabase.SaveAssets();
     }
 
     // Loose parts in worn brass and steel, so it reads as Scrap at any size.

@@ -27,6 +27,16 @@ public class MainMenu : MonoBehaviour
     public void GoToSanctuary() => SceneTransitionManager.Instance.LoadCampScene();
     public void ExitGame() => Application.Quit();
 
+    /// <summary>Back on the front page: Android puts the game away, and it is still there when the player returns.</summary>
+    public void PutAway()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+        using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+        activity.Call<bool>("moveTaskToBack", true);
+#endif
+    }
+
     private void Show(MenuView view)
     {
         SceneTransitionManager.Instance.LastMenuView = view;

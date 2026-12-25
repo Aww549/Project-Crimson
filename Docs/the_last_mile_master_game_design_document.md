@@ -177,7 +177,7 @@ Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. 
   * *Future Utility Perks:* Home for specialized late-game perks (e.g., Gate Hacking).
 * **Campfire (Squad Loadout & Roster):**
   * *Squad Slots:* Deploy, swap and rest Specialists, with the combined trait effects and what a failed run would cost.
-  * *Roster:* Holds up to **6** Specialists. A rescue can push it over the cap. Then the results screen can dismiss the newest recruit, and no raid can launch from the menus until someone is dismissed.
+  * *Roster:* Everyone who is not deployed, the highest Tier first, then the better traits, then by class. Recovering and Downed come below. Every card shows a portrait with a ring in the color of the Tier (steel, blue, gold) and a sign for the class. A tap on the card deploys. Holds up to **6** Specialists. A rescue can push it over the cap. Then the results screen can dismiss the newest recruit, and no raid can launch from the menus until someone is dismissed.
 
 ### Upgrade Caps & Prices
 Sanctuary progress is called **Rank**, because Tier belongs to Specialists. (The code still says Tier.) The Rank is always worked out from campaign progress and never saved. All values live in one asset, `SanctuaryConfig`.

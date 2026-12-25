@@ -57,3 +57,5 @@
 # We will ignore these entirely to get a clean commit.
 */Project Crimson_Data/*
 */MonoBleedingEdge/*
+# Scratch folder of the Unity tools
+/.utmp/

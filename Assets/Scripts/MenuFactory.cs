@@ -10,6 +10,8 @@ public class MenuFactory
     public static readonly Color DISABLED_COLOR = new Color(0.45f, 0.47f, 0.52f);
     public static readonly Color MUTED_COLOR = new Color32(148, 163, 184, 255);
     public static readonly Color ACCENT_TEXT_COLOR = new Color32(28, 25, 23, 255);
+    /// <summary>The Scrap icon, for the middle of a text. As high as its line, and in its own colors.</summary>
+    public const string SCRAP = "<sprite=\"Scrap\" index=0>";
     /// <summary>Tints the steel plate that cards on a shutter are made of.</summary>
     public static readonly Color PLATE_COLOR = new Color32(66, 80, 108, 255);
     public static readonly Color GOLD_COLOR = new Color32(250, 204, 21, 255);
@@ -165,13 +167,14 @@ public class MenuFactory
         return button;
     }
 
-    /// <summary>The same arrow for every way back.</summary>
+    /// <summary>The same arrow for every way back. The phone's Back button presses it too.</summary>
     public Button BackButton(Transform parent, UnityAction onClick)
     {
         const float MARGIN = 26f;
         Button button = CornerButton(parent, "BACK", onClick);
         button.GetComponentInChildren<TextMeshProUGUI>(true).text = "";
         Icon(button.transform, "UI/Back", TEXT_COLOR, MARGIN);
+        button.gameObject.AddComponent<OnBackKey>();
         return button;
     }
 

@@ -376,7 +376,7 @@ public class RunEndPanel : MonoBehaviour
     {
         if (Data == null) return "";
         bool canBuy = SanctuaryRules.CanBuyAnything(Data, GameDataManager.Instance.SanctuaryConfig);
-        return Note($"<color=#FACC15>{Data.totalScrap} SCRAP</color>" + (canBuy ? "  <color=#4ADE80>UPGRADE READY</color>" : ""));
+        return Note($"{MenuFactory.SCRAP} <color=#FACC15>{Data.totalScrap}</color>" + (canBuy ? "  <color=#4ADE80>UPGRADE READY</color>" : ""));
     }
 
     private static string Note(string text) => $"\n<size=62%>{text}</size>";

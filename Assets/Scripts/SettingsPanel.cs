@@ -59,7 +59,7 @@ public class SettingsPanel : MonoBehaviour
         if (GraphicsPresets.AreAvailable) graphicsToggle = AddToggleRow(factory, "GRAPHICS", RowY(5), NextGraphics);
         AboutPanel about = AboutPanel.Create(factory, transform);
         factory.Button(transform, "ABOUT", new Vector2(0f, -425f), new Vector2(640f, 100f), about.Open);
-        factory.Button(transform, "BACK", new Vector2(0f, -560f), new Vector2(640f, 120f), () => gameObject.SetActive(false));
+        factory.Button(transform, "BACK", new Vector2(0f, -560f), new Vector2(640f, 120f), () => gameObject.SetActive(false)).gameObject.AddComponent<OnBackKey>();
         about.transform.SetAsLastSibling(); // Over everything else.
     }
 

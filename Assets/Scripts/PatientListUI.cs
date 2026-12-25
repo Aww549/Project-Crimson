@@ -8,7 +8,7 @@ public class PatientListUI : PanelBlock
 {
     private const float HEAD = 142f, GAP = 14f, PAD = 24f;
     private const float RECOVERING = 158f, DOWNED = 272f, BUTTON = 100f;
-    private const float BADGE_HEIGHT = 46f;
+    private const float BADGE_HEIGHT = 46f, PORTRAIT = 116f;
 
     private MenuFactory factory;
     private TextMeshProUGUI noteText;
@@ -68,10 +68,11 @@ public class PatientListUI : PanelBlock
         height += high + GAP;
         MenuFactory.Plate(MenuFactory.FullScreen(row, "Plate"), "UI/Plate", MenuFactory.PLATE_COLOR);
 
-        factory.Line(MenuFactory.FromTop(row, "Name", 16f, PAD, 50f), 42f, TextAlignmentOptions.Left).text =
-            $"{patient.survivorName} <size=75%><color=#94A3B8>T{patient.tier} {patient.archetypeName}</color></size>";
-        SurvivorBadges.Create(row, new Vector2(0f, 1f), new Vector2(PAD, -90f), BADGE_HEIGHT, 0f).Show(patient, StatusBadge.Condition(patient));
-        factory.Line(MenuFactory.FromTop(row, "Condition", 114f, PAD, 36f), 30f, TextAlignmentOptions.Left).text = Condition(patient);
+        Portrait.Create(row, new Vector2(0f, 1f), new Vector2(PAD + PORTRAIT * 0.5f - 4f, -20f - PORTRAIT * 0.5f), PORTRAIT).Show(patient);
+        const float BESIDE = PAD + PORTRAIT + 12f;
+        factory.Line(MenuFactory.FromTop(row, "Name", 14f, PAD, 50f, BESIDE), 42f, TextAlignmentOptions.Left).text = patient.survivorName;
+        SurvivorBadges.Create(row, new Vector2(0f, 1f), new Vector2(BESIDE, -88f), BADGE_HEIGHT, 0f).Show(patient, StatusBadge.Condition(patient));
+        factory.Line(MenuFactory.FromTop(row, "Condition", 112f, PAD, 36f, BESIDE), 30f, TextAlignmentOptions.Left).text = Condition(patient);
         if (!isDowned) return;
 
         GameData data = GameDataManager.Instance.gameData;
@@ -91,7 +92,7 @@ public class PatientListUI : PanelBlock
     private static string Condition(Survivor patient)
     {
         if (patient.status == SurvivorStatus.Recovering) return "Ready after 1 run";
-        return patient.isFinalChance ? "<color=#F87171><b>Lost if you start a run</b></color>" : "1 run left to Medevac";
+        return patient.isFinalChance ? "<color=#F87171>Lost if you start a run</color>" : "1 run left to Medevac";
     }
 
     private static void Medevac(Survivor patient)

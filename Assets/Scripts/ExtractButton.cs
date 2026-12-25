@@ -71,7 +71,7 @@ public class ExtractButton : MonoBehaviour, IPointerClickHandler
         TextMeshProUGUI hint = new MenuFactory(null, label.font).Label(transform, "Hint", new Vector2(0f, -24f), new Vector2(320f, 40f), 34f);
         hint.font = label.font;
         hint.color = label.color;
-        hint.text = $"TAP TO LEAVE: +{bonus} SCRAP";
+        hint.text = $"TAP TO LEAVE: +{bonus} {MenuFactory.SCRAP}";
         timeFill = MenuFactory.Bar(transform, new Vector2(0f, -56f), new Vector2(310f, 14f), BAR_COLOR);
     }
 

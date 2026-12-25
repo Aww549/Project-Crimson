@@ -95,7 +95,7 @@ public class SanctuaryButton : MonoBehaviour
     private void Refresh()
     {
         GameData data = GameDataManager.Instance.gameData;
-        scrapText.text = $"{data.totalScrap}<size=45%> SCRAP</size>";
+        scrapText.text = $"<size=80%>{MenuFactory.SCRAP}</size> {data.totalScrap}";
         rankText.text = "RANK " + SanctuaryRules.Tier(data, GameDataManager.Instance.SanctuaryConfig);
 
         // The most urgent patient, so nobody is lost for want of a look into the Hospital.

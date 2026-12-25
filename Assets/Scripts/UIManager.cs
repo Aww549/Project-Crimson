@@ -48,7 +48,7 @@ public class UIManager : MonoBehaviour
 
     // Leaves the space under the timer to the radio.
     private const float OVERDRIVE_Y = -390f;
-    private const string SCRAP_FORMAT = "SCRAP {0}";
+    private const string SCRAP_FORMAT = MenuFactory.SCRAP + " {0}";
     private const float SCRAP_SECONDS = 0.25f;
 
     private CountUpText scrapCounter;

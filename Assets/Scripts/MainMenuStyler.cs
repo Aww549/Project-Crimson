@@ -47,6 +47,16 @@ public class MainMenuStyler : MonoBehaviour
         CreateViews();
     }
 
+    // Nothing to see: it only answers the phone's Back button while no other screen is open.
+    private void AddBackKey(Transform home)
+    {
+        if (!Application.isMobilePlatform) return;
+        var key = new GameObject("Put Away", typeof(RectTransform), typeof(Button));
+        key.transform.SetParent(home, false);
+        key.GetComponent<Button>().onClick.AddListener(mainMenuLogic.PutAway);
+        key.AddComponent<OnBackKey>();
+    }
+
     void CreateViews()
     {
         var factory = new MenuFactory(buttonPrefab, titleFont);
@@ -55,6 +65,7 @@ public class MainMenuStyler : MonoBehaviour
 
         RectTransform home = MenuFactory.FullScreen(safeArea, "HomeView");
         Instantiate(titlePrefab, home);
+        AddBackKey(home);
         SettingsPanel settings = SettingsPanel.Create(factory, safeArea);
         CreateButtons(home, factory, settings);
 
