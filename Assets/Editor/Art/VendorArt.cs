@@ -4,19 +4,38 @@ using static SurvivorArt;
 /// <summary>
 /// The people who run the buildings of Sanctuary. They work, so nobody carries a gun ready to fire. The same faces at every
 /// Rank, and their clothes and tools get better: scraps, then mended, then matching, then the real thing. Facing +Z, with
-/// both hands over a bench about 1.08 meters high.
+/// both hands over a bench about 1.08 meters high. The arms are pieces of their own, with whatever is in the hand, so
+/// CampVendor can put them to work.
 /// </summary>
 public static class VendorArt
 {
     private static readonly Color LEATHER = new Color(0.47f, 0.3f, 0.18f), TROUSERS = new Color(0.3f, 0.32f, 0.36f), CLOTH = new Color(0.72f, 0.62f, 0.45f), BRASS = new Color(0.85f, 0.65f, 0.3f), STEEL = new Color(0.55f, 0.58f, 0.62f);
     private static readonly Color LINEN = new Color(0.9f, 0.88f, 0.82f), TEAL = new Color(0.2f, 0.52f, 0.52f), OCHRE = new Color(0.86f, 0.62f, 0.28f);
 
+    /// <summary>All three pieces are in the space of the body.</summary>
+    public class Vendor
+    {
+        public MeshKit body, right, left;
+        /// <summary>Where the arms turn: x to both sides.</summary>
+        public Vector3 shoulder;
+
+        public Vendor(int seed)
+        {
+            body = new MeshKit(seed);
+            right = new MeshKit(seed + 100);
+            left = new MeshKit(seed + 200);
+        }
+
+        public MeshKit Side(int side) => side > 0 ? right : left;
+    }
+
     // Gunsmith
     #region
     /// <summary>Gray, broad and patient, cleaning a rifle. A patched vest at first, and a proper leather apron from Rank 3 on.</summary>
-    public static MeshKit Gunsmith(int rank)
+    public static Vendor Gunsmith(int rank)
     {
-        var kit = new MeshKit(70 + rank);
+        var made = new Vendor(70 + rank);
+        MeshKit kit = made.body;
         bool hasApron = rank >= 3;
         Color[] shirts = { new Color(0.5f, 0.44f, 0.37f), new Color(0.56f, 0.47f, 0.36f), new Color(0.4f, 0.47f, 0.47f), new Color(0.36f, 0.5f, 0.53f) };
         var who = new Person { skin = TAN, hair = GRAY_HAIR, cut = Hair.Short, headgear = hasApron ? Hat.Cap : Hat.Bandana, hat = hasApron ? LEATHER * 0.75f : new Color(0.62f, 0.3f, 0.18f), top = shirts[rank - 1], legs = TROUSERS, bulk = 1.14f };
@@ -46,21 +65,22 @@ public static class VendorArt
             for (int side = -1; side <= 1; side += 2) kit.Paint(BRASS).Bone(new Vector3(side * 0.05f, 1.74f, 0.11f), new Vector3(side * 0.05f, 1.765f, 0.175f), 0.04f, 0.034f, 6);
         }
 
-        Bench(kit, who, 0.6f, who.skin);
-        kit.At(Vector3.zero).Paint(CLOTH).Brick(new Vector3(0.21f, 1.12f, 0.49f), new Vector3(0.16f, 0.05f, 0.13f), 0.02f, new Vector3(0f, 24f, 6f));
+        Bench(made, who, 0.6f, who.skin);
+        made.right.At(Vector3.zero).Paint(CLOTH).Brick(new Vector3(0.21f, 1.12f, 0.49f), new Vector3(0.16f, 0.05f, 0.13f), 0.02f, new Vector3(0f, 24f, 6f));
         // The rifle lies across the bench, its muzzle to the right of whoever stands in front.
         kit.At(new Vector3(0f, 1.1f, 0.48f), new Vector3(0f, 8f, 0f));
         kit.Paint(WOOD).Brick(new Vector3(0.46f, -0.01f, 0f), new Vector3(0.34f, 0.055f, 0.13f), 0.015f, new Vector3(0f, -7f, 0f));
         kit.Paint(GUN * 1.5f).Brick(new Vector3(0.14f, 0f, 0f), new Vector3(0.36f, 0.07f, 0.085f), 0.015f);
         kit.Paint(WOOD * 1.1f).Brick(new Vector3(-0.2f, 0f, 0f), new Vector3(0.36f, 0.055f, 0.08f), 0.015f);
         kit.Paint(GUN * 1.3f).Bone(new Vector3(0f, 0.01f, 0f), new Vector3(-0.72f, 0.01f, 0f), 0.026f, 0.022f, 5);
-        return kit.At(Vector3.zero);
+        made.shoulder = new Vector3(who.Shoulder, 1.4f, 0.03f);
+        return made;
     }
 
     // Both hands on what lies in front.
-    private static void Bench(MeshKit kit, Person who, float sleeve, Color gloves)
+    private static void Bench(Vendor made, Person who, float sleeve, Color gloves)
     {
-        for (int side = -1; side <= 1; side += 2) Arm(kit, who, side, new Vector3(side * 0.31f * who.Wide, 1.13f, 0.17f), new Vector3(side * 0.2f, 1.13f, 0.465f), sleeve, gloves);
+        for (int side = -1; side <= 1; side += 2) Arm(made.Side(side), who, side, new Vector3(side * 0.31f * who.Wide, 1.13f, 0.17f), new Vector3(side * 0.2f, 1.13f, 0.465f), sleeve, gloves);
     }
 
     private static void Apron(MeshKit kit, Color color, bool hasTools)
@@ -80,9 +100,10 @@ public static class VendorArt
     // Nurse
     #region
     /// <summary>Calm, hair up, winding a bandage. Faded scrubs and a torn apron at first, a white coat at Rank 4.</summary>
-    public static MeshKit Nurse(int rank)
+    public static Vendor Nurse(int rank)
     {
-        var kit = new MeshKit(80 + rank);
+        var made = new Vendor(80 + rank);
+        MeshKit kit = made.body;
         Color[] scrubs = { new Color(0.42f, 0.55f, 0.52f), new Color(0.38f, 0.58f, 0.56f), new Color(0.27f, 0.58f, 0.57f), new Color(0.24f, 0.6f, 0.6f) };
         var who = new Person { isFemale = true, skin = BROWN, hair = BLACK_HAIR, cut = Hair.Bun, top = scrubs[rank - 1], legs = scrubs[rank - 1] * 0.85f, bulk = 0.98f };
         Legs(kit, who, false, default);
@@ -118,10 +139,12 @@ public static class VendorArt
             for (int side = -1; side <= 1; side += 2) kit.Paint(GUN * 1.2f).Bone(new Vector3(side * 0.09f, 1.5f, 0.1f), new Vector3(side * 0.045f, 1.27f, 0.25f), 0.012f, 0.012f, 4);
             kit.Paint(STEEL).Bone(new Vector3(0.045f, 1.27f, 0.245f), new Vector3(0.045f, 1.235f, 0.26f), 0.03f, 0.03f, 6);
         }
-        Bench(kit, who, rank == 4 ? 1f : 0.55f, rank >= 3 ? new Color(0.62f, 0.78f, 0.78f) : who.skin);
+        Bench(made, who, rank == 4 ? 1f : 0.55f, rank >= 3 ? new Color(0.62f, 0.78f, 0.78f) : who.skin);
         // The bandage: a roll in one hand, its end in the other.
-        kit.At(Vector3.zero).Paint(LINEN * 1.1f).Bone(new Vector3(-0.2f, 1.09f, 0.52f), new Vector3(-0.2f, 1.21f, 0.52f), 0.06f, 0.06f, 8).Paint(LINEN * 0.95f).Slab(new Vector3(0f, 1.15f, 0.53f), new Vector3(0.36f, 0.085f, 0.012f), new Vector3(0f, 0f, 2f));
-        return kit.At(Vector3.zero);
+        made.left.At(Vector3.zero).Paint(LINEN * 1.1f).Bone(new Vector3(-0.2f, 1.09f, 0.52f), new Vector3(-0.2f, 1.21f, 0.52f), 0.06f, 0.06f, 8);
+        made.right.At(Vector3.zero).Paint(LINEN * 0.95f).Slab(new Vector3(0f, 1.15f, 0.53f), new Vector3(0.36f, 0.085f, 0.012f), new Vector3(0f, 0f, 2f));
+        made.shoulder = new Vector3(who.Shoulder, 1.4f, 0.03f);
+        return made;
     }
 
     private static void Cross(MeshKit kit, Vector3 at, float size)
@@ -134,9 +157,10 @@ public static class VendorArt
     // Mechanic
     #region
     /// <summary>Red hair, rolled sleeves, a wrench in her hand. Overalls with one strap down at first, a welding mask later.</summary>
-    public static MeshKit Mechanic(int rank)
+    public static Vendor Mechanic(int rank)
     {
-        var kit = new MeshKit(90 + rank);
+        var made = new Vendor(90 + rank);
+        MeshKit kit = made.body;
         Color overalls = rank == 1 ? new Color(0.3f, 0.36f, 0.45f) : rank == 2 ? new Color(0.3f, 0.39f, 0.52f) : new Color(0.27f, 0.4f, 0.57f);
         var who = new Person { isFemale = true, skin = FAIR, hair = RED_HAIR, cut = rank == 1 ? Hair.Tail : Hair.Bun, headgear = rank >= 3 ? Hat.None : Hat.Bandana, hat = OCHRE, top = rank == 1 ? new Color(0.62f, 0.58f, 0.5f) : OCHRE * 0.95f, legs = overalls, bulk = 1.02f };
         Legs(kit, who, rank >= 2, rank >= 3 ? STEEL : STRAP * 1.4f);
@@ -158,12 +182,13 @@ public static class VendorArt
             kit.At(new Vector3(0f, 0f, 0.07f)).Paint(GUN).Lathe(new Vector3(0f, 1.69f, -0.005f), new Vector3(-10f, 0f, 0f), new Vector3(1f, 1f, 1.12f), 8, false, new Vector2(0.134f, 0f), new Vector2(0.134f, 0.03f));
         }
         Color hands = rank == 1 ? who.skin : LEATHER * 1.15f;
-        Arm(kit, who, 1, new Vector3(0.33f, 1.12f, 0.16f), new Vector3(0.21f, 1.2f, 0.45f), 0.55f, hands);
-        Arm(kit, who, -1, new Vector3(-0.31f, 1.13f, 0.17f), new Vector3(-0.17f, 1.14f, 0.47f), 0.55f, hands);
+        Arm(made.right, who, 1, new Vector3(0.33f, 1.12f, 0.16f), new Vector3(0.21f, 1.2f, 0.45f), 0.55f, hands);
+        Arm(made.left, who, -1, new Vector3(-0.31f, 1.13f, 0.17f), new Vector3(-0.17f, 1.14f, 0.47f), 0.55f, hands);
         // The wrench.
-        kit.At(new Vector3(0.2f, 1.21f, 0.47f), new Vector3(20f, 0f, 38f)).Paint(STEEL * 1.15f).Brick(new Vector3(0f, 0.08f, 0f), new Vector3(0.04f, 0.38f, 0.022f), 0.006f);
-        for (int side = -1; side <= 1; side += 2) kit.Paint(STEEL * 1.15f).Brick(new Vector3(side * 0.035f, 0.3f, 0f), new Vector3(0.035f, 0.1f, 0.028f), 0.006f, new Vector3(0f, 0f, side * -10f));
-        return kit.At(Vector3.zero);
+        made.right.At(new Vector3(0.2f, 1.21f, 0.47f), new Vector3(20f, 0f, 38f)).Paint(STEEL * 1.15f).Brick(new Vector3(0f, 0.08f, 0f), new Vector3(0.04f, 0.38f, 0.022f), 0.006f);
+        for (int side = -1; side <= 1; side += 2) made.right.Paint(STEEL * 1.15f).Brick(new Vector3(side * 0.035f, 0.3f, 0f), new Vector3(0.035f, 0.1f, 0.028f), 0.006f, new Vector3(0f, 0f, side * -10f));
+        made.shoulder = new Vector3(who.Shoulder, 1.4f, 0.03f);
+        return made;
     }
     #endregion
 }

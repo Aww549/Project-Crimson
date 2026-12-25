@@ -85,6 +85,7 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
   - `Assets/Prefabs/GreyboxMeshes/`: `Gate_Checkpoint0` to `2` and `Gate_Roadblock0` to `2`, each `_Paint` and `_Trim`, `Gate_Shutter`, `Chevrons`.
   - `Assets/Prefabs/GateIcons/Bolt.png`.
   - Since step 4b: the 18 old portraits in `Assets/Resources/UI/Portraits/` (`Sniper1_F.png` and so on), `UI/Ring.png` and `UI/Disc.png`. They are in Resources, so they still go into every build: clean these up before the next APK.
+  - Also since step 4b, in `Assets/Prefabs/Camp/`: `RankLamp.asset` and `Camp1_Signs.asset` to `Camp4_Signs.asset`. Nothing loads them, so they do not go into a build.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
 - **5A, hero customization (noted on 2026-12-26):** the hero's own corner in the camp, built in step 4b part B, becomes the way in. The haircuts, beards, skin tones and small features of `PeopleArt.cs` are separate pieces on a separate head, so the hero can choose from the same ones.
 - **5A, a memorial wall (noted on 2026-12-26):** the names of the Specialists who were lost, somewhere in the camp. Needs a new save field.
@@ -302,8 +303,10 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit (done, passed on 2026-12-25) | No |
 | 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling (done, passed on 2026-12-25) | No |
 | 4b. The people, part A | A face for each of the 44 names, off duty in the camp. Square portraits with a broken, bloody frame for Scarred. Effects under each deployed Specialist. Patients in beds (done, passed on 2026-12-26) | No |
-| 4b. The life, part B | The hero's own corner, breathing, vendors at work, short talks at the fire, a gardener, a zombie outside, a guard, HOME over the gate at Rank 4 (in progress) | No |
-| 5. E5c, part 2 | Campaign as a road map, run HUD on one line, results with Loot and Stage reward and a 2x LOOT button without a number, the vehicle drives off into the mist, last pass over the Main Menu | No |
+| 4b. The life, part B | The hero's own corner, breathing, vendors at work, short talks at the fire, a gardener, a zombie outside, a guard, HOME over the gate at Rank 4 (done, passed on 2026-12-26) | No |
+| 5a. Camp fixes and main menu | The Campfire sign goes, the fire and the hero's corner get more room. A new menu background with the player's own squad, vehicle and gate, and a new title on one line (in progress) | No |
+| 5b. Road map | The campaign as a worn paper map with all 30 stages, and one shared launch part for Campaign and Endless. Only after 5a passes | No |
+| 5c. During and after the run | HUD on one line, the vehicle drives off into the mist, new results with a 2x LOOT button without a number. Only after 5b passes | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
 | 7. Phone build | The next APK, only once the pacing is tested | |
 | 8. Tablet and PC | See "Phone, tablet and PC" below. The last wide layouts, scenery out to the edges, input, settings, and both builds | No |
@@ -346,6 +349,21 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Slots:** the effects of each Specialist under their name (`SquadText.Effects`), and LOST IF YOU FAIL only for Scarred.
 - **Hospital:** whoever recovers lies in a bed, up to seven. The bed gets better with the Rank. Two beds always stand there.
 - **Cost:** about 150 draw calls in the hub with four people in beds. Heads add one for each person, and one for its shadow at the fire.
+
+**Step 4b, part B, as built**
+- **Scripts on the camp prefab:** `CampCrew` (who sits or lies where, breathing, glances, turns in bed), `CampHero` (a fixed round of poses), `CampVisitors` with `CampWalker` (gardener, zombie, guard). `CampVendor` works only while its room is open. `CampTalk` and `CampBubble` belong to the screen. All chance comes from `CampDice`, never from `UnityEngine.Random`.
+- **Moving without clips:** heads and arms are pieces that turn around a neck or a shoulder. Walkers are one piece: their legs move in the shader, and the way they went is a value of the renderer (`SetShaderUserValue`), so they cost no extra draw call. `_Walk` 3 is a person and 4 a zombie.
+- **The hero's corner** is at the left, between the fire and the wall (`HERO` in `CampArt.cs`). Rank 1: crate and bedroll. Rank 2: lean-to, two barrels, a map. Rank 3: workbench under canvas. Rank 4: a shed with a light on.
+- **The talks** are in one list, `Assets/Resources/CampChatter`, with 26 exchanges as a first draft. Edit them there. The menu *Create Chatter Draft* never overwrites the list. Small talk only, so the story stays free for 5A.
+- **A talk** needs two people at the fire, then it is quiet for 15 to 25 seconds. It ends when a building opens or somebody leaves. No talk while the roster is over its cap, because a marker hangs over the fire then.
+- **Visitors** come one at a time, with 18 to 38 seconds in between. Rank 1 has no gardener and no guard yet.
+- **Cost:** with the phone's settings about 91 draw calls in the hub and 102 at the fire, with six people. With the PC settings 155 to 176, and up to 213 at the fire. No memory per frame.
+
+**Decided after step 4b (2026-12-26)**
+- **Draw calls:** the limit is 200 now, measured with the phone's settings (`Mobile_RPAsset`). The Editor counts about twice as many with the PC settings.
+- **The guard never shoots.** The noise would bring more of them. Step 8 makes that visible: on tablets and PC, many more zombies stand in the distance, and nobody wants to wake them.
+- **The talks** keep their frequency. Their tone comes with the story pass in 5A.
+- **The hero** becomes the way to their own screen in 5A. Until then they only get more room and light.
 
 **Steps 5 and 6 in detail**
 - **Step 5, campaign:** a road that winds through the sectors with all 30 stages, the vehicle at the current one, bosses as larger stops, squad portraits below. HUD on one line: health, progress bar, Scrap, with meters instead of the bar in Endless. The vehicle speeds off into the mist in about 2.5 s, a tap skips it, and the results fade in without a freeze.

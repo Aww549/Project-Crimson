@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// The camp of Sanctuary at one Rank: buildings, light and the people in it. CampArt makes the prefabs. Holds the
+/// The camp of Sanctuary at one Rank: buildings and light. CampCrew and the others on the same prefab bring it to life. CampArt makes the prefabs. Holds the
 /// camera, also on its way into a building and back. Knows nothing about taps: CampUI asks where the buildings are on the
 /// screen, and says which halo to change.
 /// </summary>
@@ -41,8 +41,6 @@ public class CampView : MonoBehaviour
         public Lid[] lids;
         [Tooltip("Only there while somebody looks inside. Empty for a place that is open anyway.")]
         public GameObject inside;
-        [Tooltip("Whoever runs the place. Empty if nobody does.")]
-        public Transform vendor;
         [Tooltip("Cast no shadow while somebody looks inside. Up close its edges would be jagged, and the evening sun reaches in.")]
         public MeshRenderer[] shades;
     }
@@ -56,24 +54,6 @@ public class CampView : MonoBehaviour
         public Vector3 openSize;
     }
 
-    /// <summary>The Specialists of one class, sitting down with their weapon beside them.</summary>
-    [Serializable]
-    public struct Seated
-    {
-        public SpecialistClass specialistClass;
-        [Tooltip("Tiers 1 to 3.")]
-        public Mesh[] men, women;
-    }
-
-    /// <summary>Where one person can be: a body, and a head on a neck of its own.</summary>
-    [Serializable]
-    public struct Place
-    {
-        public MeshFilter body, head;
-        public MeshRenderer skin;
-        public Transform neck;
-    }
-
     /// <summary>The share of the screen that stays free for the open building, on the left.</summary>
     public const float FREE_SHARE = 0.4f;
 
@@ -81,7 +61,6 @@ public class CampView : MonoBehaviour
     private const float MAX_STEP = 1f / 30f; // Loading the screen on top must not skip the way in.
     private const float LID_FROM = 0.35f; // The lid starts to move this far into the way.
     private const float ARC = 0.2f, HIGHEST_ARC = 3f; // From one building to the next, over whatever stands between them.
-    private const float BREATH = 0.006f, BREATHS = 1.5f, TURN = 2.5f, TURNS = 0.45f;
     private const string FOLDER = "Camp/Camp_Rank";
     private const float FAR_PLANE = 160f;
     private const float FLICKER = 0.09f;
@@ -95,20 +74,13 @@ public class CampView : MonoBehaviour
     [SerializeField] private Color ambient, fog, rim;
     [SerializeField] private Vector2 fogRange;
     [SerializeField] private Building[] buildings;
-    [SerializeField] private MeshFilter leader;
-    [Tooltip("One place for everyone in the roster, in its order.")]
-    [SerializeField] private Place[] fireplaces;
-    [Tooltip("Where the same people lie while they recover. Fills up from the first one.")]
-    [SerializeField] private Place[] sickbeds;
-    [SerializeField] private Mesh patientMan, patientWoman;
+    [SerializeField] private CampCrew crew;
     [SerializeField] private Transform[] flames;
-    [Tooltip("Over the gate. One is lit for every Rank.")]
+    [Tooltip("Over the gate, one piece for each Rank: one lamp, then two together, and so on.")]
     [SerializeField] private GameObject[] rankLamps;
     [SerializeField] private Shop[] shops;
-    [SerializeField] private Seated[] seated;
     [SerializeField] private Material haloIdle, haloCalled, haloHover, haloPressed;
 
-    private int rank;
     private Camera view;
     private int shop = -1; // Which one is open or closing, or -1.
     private int last = -1; // The one just left for another, until its lid is shut.
@@ -123,6 +95,12 @@ public class CampView : MonoBehaviour
 
     /// <summary>True while the camera shows the whole camp and stands still.</summary>
     public bool IsHome => shop < 0;
+
+    /// <summary>The building the camera has arrived in, or null.</summary>
+    public SanctuaryBuilding? Inside => shop >= 0 && isEntering && way >= 1f ? shops[shop].building : (SanctuaryBuilding?)null;
+
+    /// <summary>The Specialists in it.</summary>
+    public CampCrew Crew => crew;
 
     /// <summary>0 at home, 1 inside a building.</summary>
     public float Closeness => shop < 0 ? 0f : isEntering ? Eased(way) : 1f - Eased(way);
@@ -296,12 +274,6 @@ public class CampView : MonoBehaviour
                 }
             }
         }
-
-        if (place.vendor == null) return;
-        // Whoever works there breathes, and looks around a little.
-        float time = Time.time;
-        place.vendor.localScale = new Vector3(1f, 1f + Mathf.Sin(time * BREATHS) * BREATH, 1f);
-        place.vendor.localRotation = Quaternion.Euler(0f, Mathf.Sin(time * TURNS) * TURN, 0f);
     }
 
     /// <summary>Where the camera ends up inside a building, on a screen of this shape.</summary>
@@ -330,11 +302,10 @@ public class CampView : MonoBehaviour
     }
     #endregion
 
-    /// <summary>One lamp over the gate for every Rank, and the leader dressed for it.</summary>
-    public void SetRank(int newRank)
+    /// <summary>One lamp over the gate for every Rank.</summary>
+    public void SetRank(int rank)
     {
-        rank = newRank;
-        for (int i = 0; i < rankLamps.Length; i++) rankLamps[i].SetActive(i < rank);
+        for (int i = 0; i < rankLamps.Length; i++) rankLamps[i].SetActive(i == rank - 1);
     }
 
     // Only ever swaps shared materials.
@@ -387,59 +358,6 @@ public class CampView : MonoBehaviour
     }
 
     private float HomeView(float aspect) => Mathf.Max(leastHeight, Camera.HorizontalToVerticalFieldOfView(viewWidth, aspect));
-
-    /// <summary>
-    /// Everyone who is Ready sits at the fire, and whoever recovers lies in a bed outside the Hospital. A Downed Specialist is
-    /// not shown: their seat at the fire stays empty.
-    /// </summary>
-    public void Seat(GameData data, Func<string, SurvivorArchetype> find)
-    {
-        leader.sharedMesh = FigureLibrary.Instance.Leader(rank, PlayerVisuals.IS_LEADER_FEMALE);
-        SpecialistLooks looks = SpecialistLooks.Instance;
-        int patients = 0;
-        for (int i = 0; i < fireplaces.Length; i++)
-        {
-            Survivor specialist = i < data.specialistRoster.Count ? data.specialistRoster[i] : null;
-            SurvivorArchetype archetype = specialist != null ? find(specialist.archetypeName) : null;
-            bool isSeated = archetype != null && specialist.status == SurvivorStatus.Ready;
-            fireplaces[i].body.gameObject.SetActive(isSeated);
-            if (archetype == null) continue;
-
-            SpecialistLooks.Person person = looks.Of(specialist);
-            if (isSeated)
-            {
-                // Every class is stretched its own way, and the head goes along.
-                Vector3 build = looks.builds[(int)archetype.specialistClass];
-                fireplaces[i].neck.localScale = build;
-                fireplaces[i].neck.localPosition = Vector3.Scale(build, SpecialistLooks.NECK + Vector3.down * SpecialistLooks.SITTING);
-                Put(fireplaces[i], Figure(archetype.specialistClass, TestLooks.Tier(specialist.tier), person.isFemale), person, looks);
-            }
-            else if (specialist.status == SurvivorStatus.Recovering && patients < sickbeds.Length)
-            {
-                sickbeds[patients].body.gameObject.SetActive(true);
-                Put(sickbeds[patients++], person.isFemale ? patientWoman : patientMan, person, looks);
-            }
-        }
-        for (int i = patients; i < sickbeds.Length; i++) sickbeds[i].body.gameObject.SetActive(false);
-    }
-
-    private static void Put(Place place, Mesh body, SpecialistLooks.Person person, SpecialistLooks looks)
-    {
-        place.body.sharedMesh = body;
-        place.skin.sharedMaterial = looks.campSkins[person.skin];
-        place.head.sharedMesh = SpecialistLooks.Head(person, HeadFit.Bare);
-    }
-
-    private Mesh Figure(SpecialistClass specialistClass, int tier, bool isFemale)
-    {
-        foreach (Seated looks in seated)
-        {
-            if (looks.specialistClass != specialistClass) continue;
-            Mesh[] tiers = isFemale ? looks.women : looks.men;
-            return tiers[Mathf.Clamp(tier, 1, tiers.Length) - 1];
-        }
-        return null;
-    }
 
     /// <summary>The part of the view a building covers, from 0 to 1 in both directions.</summary>
     public static Rect ViewRect(Camera camera, Bounds bounds)

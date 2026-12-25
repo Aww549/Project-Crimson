@@ -538,7 +538,7 @@ public static class ArtReview
             var camp = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/Camp/Camp_Rank{rank}.prefab"), scene);
             var view = camp.GetComponent<CampView>();
             view.SetRank(rank);
-            view.Seat(data, name => AssetDatabase.LoadAssetAtPath<SurvivorArchetype>($"Assets/Resources/SurvivorArchetypes/{name}.asset"));
+            view.Crew.Seat(data, name => AssetDatabase.LoadAssetAtPath<SurvivorArchetype>($"Assets/Resources/SurvivorArchetypes/{name}.asset"));
             var eye = new GameObject("Camera");
             SceneManager.MoveGameObjectToScene(eye, scene);
             var camera = eye.AddComponent<Camera>();

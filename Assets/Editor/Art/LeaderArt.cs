@@ -33,6 +33,51 @@ public static class LeaderArt
         return kit;
     }
 
+    // In the camp
+    #region
+    /// <summary>Sitting in their own corner of the camp, in pieces that CampHero turns.</summary>
+    public enum Piece { Body, Head, RightArm, LeftArm, Pistol }
+
+    /// <summary>Where an arm turns, in the space of a standing body. Side is 1 for the right one.</summary>
+    public static Vector3 Shoulder(bool isFemale, int side) => new Vector3(side * new Person { isFemale = isFemale }.Shoulder, 1.4f, 0.03f);
+
+    /// <summary>Where the pistol is held, in the same space.</summary>
+    public static readonly Vector3 GRIP = new Vector3(0.075f, 1.1f, 0.4f);
+
+    /// <summary>The body sits. Head and arms stay in the space of a standing one, and the pistol lies around its own grip.</summary>
+    public static MeshKit Resting(int rank, bool isFemale, Piece piece)
+    {
+        var kit = new MeshKit(650 + rank * 10 + (int)piece) { Heights = piece == Piece.Head ? new Vector2(0f, 1.85f) : (Vector2?)null };
+        var who = new Person
+        {
+            isFemale = isFemale, skin = FAIR, hair = isFemale ? ASH_BLOND : ASH_BROWN, cut = isFemale ? Hair.Lob : Hair.Swept,
+            headgear = isFemale ? Hat.Headband : Hat.None, hat = new Color(0.24f, 0.52f, 0.95f), top = isFemale ? SLATE : PALE_SLATE, legs = TROUSERS
+        };
+        Color gloves = rank >= 2 ? LEATHER * 1.1f : who.skin;
+        switch (piece)
+        {
+            case Piece.Body:
+                Legs(kit, who, false, default);
+                Fitted(kit, who);
+                Harness(kit, who);
+                LegGear(kit, rank);
+                Belt(kit, who, rank);
+                kit.Sit();
+                break;
+            case Piece.Head: Head(kit, who); break;
+            case Piece.RightArm: Arm(kit, who, 1, new Vector3(0.285f, 1.14f, 0.09f), GRIP, 0.6f, gloves); break;
+            case Piece.LeftArm: Arm(kit, who, -1, new Vector3(-0.285f, 1.15f, 0.08f), new Vector3(-0.115f, 1.12f, 0.29f), 0.6f, gloves); break;
+            default:
+                float slide = rank == 4 ? 0.3f : 0.25f;
+                kit.Paint(GUN * 1.5f).Brick(new Vector3(0f, 0.075f, slide * 0.5f - 0.04f), new Vector3(0.05f, 0.06f, slide), 0.012f);
+                kit.Paint(GUN).Brick(new Vector3(0f, 0.03f, 0.08f), new Vector3(0.042f, 0.04f, 0.16f), 0.01f);
+                kit.Paint(GUN * 0.8f).Brick(Vector3.zero, new Vector3(0.05f, 0.14f, 0.075f), 0.012f, new Vector3(14f, 0f, 0f));
+                break;
+        }
+        return kit.At(Vector3.zero);
+    }
+    #endregion
+
     // Close to the body: a chest, a narrower waist and an open collar.
     private static void Fitted(MeshKit kit, Person who)
     {

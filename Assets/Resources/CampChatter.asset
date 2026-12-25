@@ -1,0 +1,179 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3b0a8c45c90bc649af93e63a82adcab, type: 3}
+  m_Name: CampChatter
+  m_EditorClassIdentifier: Assembly-CSharp::CampChatter
+  exchanges:
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - Smells like beans again.
+    - It's always beans.
+    - Good. I like beans.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - Did you hear that?
+    - That was my stomach.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - You ever sleep through a whole night?
+    - Once. Before.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - What would you give for a hot coffee?
+    - Your boots.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - You're staring at the fire again.
+    - Best show in town.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - I tried counting the stars last night.
+    - And?
+    - Fell asleep at forty.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - My socks are finally dry.
+    - Don't say it out loud. It'll rain.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - Cards later?
+    - You still owe me two cans of peaches.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - I dreamed about a supermarket.
+    - Full or empty?
+    - Full. I woke up angry.
+  - when: 0
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - Who's on watch tonight?
+    - Not me. I did yours yesterday.
+  - when: 0
+    firstRank: 1
+    lastRank: 1
+    lines:
+    - That wall won't stop much.
+    - It stops the wind. That's a start.
+  - when: 0
+    firstRank: 1
+    lastRank: 1
+    lines:
+    - We should fix that gate.
+    - With what?
+    - I'm still working on that part.
+  - when: 0
+    firstRank: 2
+    lastRank: 2
+    lines:
+    - Look at that. Real walls.
+    - I sharpened half of those logs.
+  - when: 0
+    firstRank: 2
+    lastRank: 4
+    lines:
+    - The plants are coming up.
+    - Don't tell anyone. They'll be gone by morning.
+  - when: 0
+    firstRank: 3
+    lastRank: 3
+    lines:
+    - Steel walls. Clean beds. Fancy.
+    - Give it a week. We'll complain about the food again.
+  - when: 0
+    firstRank: 4
+    lastRank: 4
+    lines:
+    - Did you see what someone painted over the gate?
+    - Yeah.
+    - They're right, you know.
+  - when: 0
+    firstRank: 4
+    lastRank: 4
+    lines:
+    - I stopped checking the exits at night.
+    - Me too. When did that happen?
+  - when: 1
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - How's {name}?
+    - Asking for seconds. So, better.
+  - when: 1
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - Somebody should sit with {name} tonight.
+    - I'll go. You snore.
+  - when: 2
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - That's {name}'s spot.
+    - I know. I was only moving the bag.
+  - when: 2
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - It's quiet without {name}.
+    - Then let's go and get help. Come on.
+  - when: 3
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - It's getting hard to find a seat.
+    - Best problem we've had all year.
+  - when: 4
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - One more like that and I'm done, they say.
+    - Then don't do one more like that.
+  - when: 5
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - From up there you can see the whole road.
+    - Anything good?
+    - Road.
+  - when: 6
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - I can fix that radio.
+    - You said that last week.
+    - Last week I had fewer parts left over.
+  - when: 7
+    firstRank: 1
+    lastRank: 4
+    lines:
+    - Relax. It's perfectly safe.
+    - You're polishing a grenade next to a fire.
+    - Perfectly safe.

@@ -738,7 +738,7 @@ public static partial class CampArt
         public Vector3 origin;
         public float yaw, scale;
         public Action<MeshKit, int> inside;
-        public MeshKit vendor;
+        public VendorArt.Vendor vendor;
         public Vector3 stand, lamp; // Where the vendor stands, and the lamp in front of them, in their own space.
         public float vendorYaw;
         public List<(string name, Action<MeshKit, int> build, Vector3 hinge, Vector3 shut, Vector3 open, Vector3 size)> lids;
@@ -819,7 +819,6 @@ public static partial class CampArt
         sinking.FindPropertyRelative("shutTurn").vector3Value = sinking.FindPropertyRelative("openTurn").vector3Value = none;
         sinking.FindPropertyRelative("openSize").vector3Value = new Vector3(1f, 0.01f, 1f);
         fire.FindPropertyRelative("inside").objectReferenceValue = null;
-        fire.FindPropertyRelative("vendor").objectReferenceValue = null;
     }
 
     private static void AddShop(StringBuilder log, SerializedProperty shop, Plan plan, int rank, Transform root, Material scenery, Material inside, Material vendorLook)
@@ -843,11 +842,12 @@ public static partial class CampArt
         var shades = new List<UnityEngine.Object> { plan.root.GetComponent<MeshRenderer>() };
         SerializedProperty lids = shop.FindPropertyRelative("lids");
         lids.arraySize = 0;
-        void AddLid(Transform pivot, string name, MeshKit kit, Vector3 shut, Vector3 open, Vector3 size)
+        void AddLid(Transform pivot, string name, MeshKit kit, Vector3 shut, Vector3 open, Vector3 size, bool hasShadow)
         {
             MeshRenderer lid = Show(pivot, name, SectorArt.Save(log, MESHES, $"{prefix}{name.Replace(" ", "")}", kit, Matrix4x4.identity, false, true), scenery);
             lid.transform.localRotation = Quaternion.Euler(shut);
-            shades.Add(lid);
+            if (hasShadow) shades.Add(lid);
+            else lid.shadowCastingMode = ShadowCastingMode.Off;
             SerializedProperty entry = lids.GetArrayElementAtIndex(lids.arraySize++);
             entry.FindPropertyRelative("part").objectReferenceValue = lid.transform;
             entry.FindPropertyRelative("shutTurn").vector3Value = shut;
@@ -857,7 +857,7 @@ public static partial class CampArt
         for (int i = 0; i < plan.lids.Count; i++)
         {
             var (name, build, hinge, shut, open, size) = plan.lids[i];
-            AddLid(Pivot(plan.root, name + " hinge", hinge), name, Kit(1 + i, build), shut, open, size);
+            AddLid(Pivot(plan.root, name + " hinge", hinge), name, Kit(1 + i, build), shut, open, size, plan.building == SanctuaryBuilding.Armory); // Doors and curtains stand in the shadow of their building.
         }
         // Its board turns around its lower edge, and lies flat for whoever stands below.
         Board board = BoardOf(plan.building, rank);
@@ -867,16 +867,29 @@ public static partial class CampArt
         edge.localRotation = facing;
         var letters = new MeshKit(seed + 6) { ShadeReach = 0.5f, Wear = 0.07f };
         Sign(letters, up, 0f, plan.building.ToString().ToUpperInvariant(), board.letters, board.board, board.ink, rank);
-        AddLid(edge, "Sign", letters, Vector3.zero, new Vector3(62f, 0f, 0f), Vector3.one);
+        AddLid(edge, "Sign", letters, Vector3.zero, new Vector3(62f, 0f, 0f), Vector3.one, true);
 
         MeshRenderer room = Show(plan.root, "Inside", SectorArt.Save(log, MESHES, prefix + "Inside", Kit(5, plan.inside), Matrix4x4.identity, false, true), inside);
         // Behind the counter, facing whoever comes in.
         Transform spot = Pivot(room.transform, "Vendor spot", plan.stand);
         spot.localRotation = Quaternion.Euler(0f, plan.vendorYaw, 0f);
         spot.localScale = Vector3.one * (FIGURE_SCALE / plan.scale);
-        plan.vendor.LampLit(plan.lamp, 2.8f, rank >= 3 ? 0.9f : 0.75f);
-        MeshRenderer vendor = Show(spot, "Vendor", SectorArt.Save(log, MESHES, prefix + "Vendor", plan.vendor, Matrix4x4.identity, true, false), vendorLook);
-        room.shadowCastingMode = vendor.shadowCastingMode = ShadowCastingMode.Off;
+        MeshRenderer Limb(Transform parent, string name, MeshKit kit, Vector3 pivot)
+        {
+            kit.LampLit(plan.lamp, 2.8f, rank >= 3 ? 0.9f : 0.75f);
+            MeshRenderer limb = Show(parent, name, SectorArt.Save(log, MESHES, prefix + name.Replace(" ", ""), kit, Matrix4x4.Translate(-pivot), pivot == Vector3.zero, false), vendorLook);
+            limb.transform.localPosition = pivot;
+            limb.shadowCastingMode = ShadowCastingMode.Off;
+            return limb;
+        }
+        MeshRenderer vendor = Limb(spot, "Vendor", plan.vendor.body, Vector3.zero);
+        Vector3 shoulder = plan.vendor.shoulder;
+        var work = new SerializedObject(vendor.gameObject.AddComponent<CampVendor>());
+        work.FindProperty("building").intValue = (int)plan.building;
+        work.FindProperty("rightArm").objectReferenceValue = Limb(vendor.transform, "Vendor right arm", plan.vendor.right, shoulder).transform;
+        work.FindProperty("leftArm").objectReferenceValue = Limb(vendor.transform, "Vendor left arm", plan.vendor.left, Vector3.Scale(shoulder, new Vector3(-1f, 1f, 1f))).transform;
+        work.ApplyModifiedPropertiesWithoutUndo();
+        room.shadowCastingMode = ShadowCastingMode.Off;
         room.gameObject.SetActive(false);
 
         Quaternion turn = Quaternion.Euler(0f, plan.yaw, 0f);
@@ -889,7 +902,6 @@ public static partial class CampArt
         shop.FindPropertyRelative("tallView").floatValue = 30f;
         shop.FindPropertyRelative("wideView").floatValue = plan.wideView;
         shop.FindPropertyRelative("inside").objectReferenceValue = room.gameObject;
-        shop.FindPropertyRelative("vendor").objectReferenceValue = vendor.transform;
         List(shop.FindPropertyRelative("shades"), shades);
     }
     #endregion

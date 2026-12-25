@@ -27,6 +27,10 @@ float4 _SquadPose;
 half4 _RimColor;
 
 #define WALK_SQUAD 1
+// Alone, in the camp: a person, and a zombie. Everyone has a way and a stride of their own.
+#define WALK_ALONE 3
+#define PROWL_ALONE 4
+#define TOOL_ANGLE 1.15
 #define BRACED_ANGLE 0.32
 // As far as every zombie's lunge reaches; ModelArt checks that. From there on its feet also cover part of the gap it closes.
 #define LUNGE_DISTANCE 9.0
@@ -69,6 +73,13 @@ void TurnAside(inout float3 position, inout float3 normal, float pivotZ, float a
     normal.xz = float2(normal.x * turnCos + normal.z * turnSin, normal.z * turnCos - normal.x * turnSin);
 }
 
+// What CampWalker packs into its renderer: the way in 1/256 of a meter, the stride and the tool from 0 to 1.
+float3 Alone()
+{
+    uint packed = unity_RendererUserValue;
+    return float3((packed & 0xFFFF) / 256.0, ((packed >> 16) & 0xFF) / 255.0, (packed >> 24) / 255.0);
+}
+
 // Uneven on purpose: every limb has its own rhythm, steps snap forward and drag back, and it never quite stands still.
 void ApplyProwl(inout StylizedAttributes input)
 {
@@ -76,7 +87,14 @@ void ApplyProwl(inout StylizedAttributes input)
     // A lunging enemy keeps up with the squad, so it hardly moves over the road itself, and would glide without the gap.
     float travelled = max(0.0, LUNGE_DISTANCE - ahead) * LUNGE_STRIDE - UNITY_MATRIX_M._m23;
     float lunge = smoothstep(LUNGE_DISTANCE, LUNGE_DISTANCE * 0.45, ahead);
-    float own = UNITY_MATRIX_M._m03 * 2.7;
+    float own = UNITY_MATRIX_M._m03 * 2.7, stride = 1.0;
+    if (_Walk > PROWL_ALONE - 0.5)
+    {
+        float3 alone = Alone();
+        travelled = alone.x;
+        stride = alone.y;
+        lunge = own = 0.0;
+    }
     float body = travelled * PI / max(_StepLength * input.limb.w, 0.01), beat = body + input.joint.w;
 
     // Short spasms with rests between them.
@@ -84,8 +102,8 @@ void ApplyProwl(inout StylizedAttributes input)
     float spasm = pow(saturate(sin(clock * 1.9) * sin(clock * 3.1 + 1.0)), 3.0) * sin(clock * 31.0) + sin(clock * 2.3 + input.joint.w) * 0.35;
     float twitch = spasm * input.habit.z;
 
-    float swing = sin(beat + 0.45 * sin(beat));
-    float bend = max(0.0, sin(beat + 1.1)) * (1.0 + lunge * 0.5);
+    float swing = sin(beat + 0.45 * sin(beat)) * stride;
+    float bend = max(0.0, sin(beat + 1.1)) * (1.0 + lunge * 0.5) * stride;
     float3 position = input.positionOS.xyz, normal = input.normalOS;
     TurnAcross(position, normal, input.joint.yz, input.joint.x * bend + twitch * 0.5);
     TurnAside(position, normal, input.limb.z, input.habit.y * (sin(beat * 0.5) + spasm * 0.8));
@@ -106,6 +124,18 @@ void ApplyWalk(inout StylizedAttributes input)
 {
     if (_Walk < 0.5) return;
 
+    if (abs(_Walk - WALK_ALONE) < 0.5)
+    {
+        // Limbs beyond 2 hold a tool, and tip it instead of swinging.
+        float3 alone = Alone();
+        float step, rise;
+        sincos(alone.x * PI / max(_StepLength * input.limb.w, 0.01), step, rise);
+        float3 moved = input.positionOS.xyz;
+        TurnAcross(moved, input.normalOS, input.limb.yz, input.limb.x > 2.0 ? alone.z * TOOL_ANGLE : input.limb.x * step * _Swing * alone.y);
+        moved.y += abs(rise) * _Bob * alone.y;
+        input.positionOS.xyz = moved;
+        return;
+    }
     if (_Walk > WALK_SQUAD + 0.5)
     {
         ApplyProwl(input);

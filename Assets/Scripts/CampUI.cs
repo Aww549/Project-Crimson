@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// The Sanctuary hub. The camp itself is the menu: every building is its own button, with its name painted on a sign in the
-/// scene. This adds only what the scene cannot show: a marker over a building that needs the player, and the way back. A tap
+/// scene. This adds only what the scene cannot show: a marker over a building that needs the player, what the crew says, and
+/// the way back. A tap
 /// opens the building in the SanctuaryOverlay scene on top. Runs start from the main menu, not from here.
 /// </summary>
 public class CampUI : MonoBehaviour
@@ -40,9 +41,11 @@ public class CampUI : MonoBehaviour
 
         GameData data = GameDataManager.Instance.gameData;
         view = Camera.main;
-        camp = CampView.Create(TestLooks.Rank(SanctuaryRules.Tier(data, GameDataManager.Instance.SanctuaryConfig)));
+        int rank = TestLooks.Rank(SanctuaryRules.Tier(data, GameDataManager.Instance.SanctuaryConfig));
+        camp = CampView.Create(rank);
         camp.Apply(view);
         Build(new MenuFactory(buttonPrefab, titleFont));
+        CampTalk.Create(transform, camp, view, rank); // Over all of it, because it goes on while the fire is open.
         // The buildings change the save while this screen stays open underneath.
         GameDataManager.Instance.Saved += Refresh;
         Refresh();
@@ -133,7 +136,7 @@ public class CampUI : MonoBehaviour
     private void Refresh()
     {
         GameData data = GameDataManager.Instance.gameData;
-        camp.Seat(data, SanctuaryManager.Instance.GetArchetype);
+        camp.Crew.Seat(data, SanctuaryManager.Instance.GetArchetype);
         camp.Called = TutorialRules.PointsAt(data, SanctuaryUpgrade.FortifyAmmo, GameDataManager.Instance.SanctuaryConfig) ? SanctuaryBuilding.Armory : (SanctuaryBuilding?)null;
 
         pulsing = null;

@@ -197,6 +197,8 @@ Sanctuary progress is called **Rank**, because Tier belongs to Specialists. (The
 ### Milestone-Driven Visual Evolution
 Sanctuary's visual aesthetic evolves across **4 cohesive visual ranks** tied directly to clearing campaign Locations (Starting Ruins → Rank 2 Outpost → Rank 3 Fortified Camp → Rank 4 Stronghold). Clearing a Location Boss simultaneously upgrades the camp's appearance and unlocks the next rank of Scrap upgrade caps in the Armory, Hospital and Workshop.
 
+**The camp lives.** Nobody stands still: the crew breathes, looks around and talks a little at the fire when there is company, patients turn in their sleep, and vendors work. The player has a corner of their own that grows with the Rank, from a crate and a bedroll to a small shed, and later becomes the way to the hero's own screen. Now and then somebody waters the plants, or a zombie shuffles past outside while a guard follows it with their eyes. It never gets in. At Rank 4 somebody has painted *HOME* over the name on the gate. All of it is small and slow, and none of it needs the player.
+
 ### Recovery & Roguelite Permadeath: One-Time Medevac (`Scarred`)
 * **No Real-Time Recovery Clocks:** Newly rescued Specialists stabilize at the Hospital and automatically become `Ready` after **1 completed run**.
 * **Downed Specialists:** Failing a raid downs all equipped Specialists, placing them in Hospital Trauma Care.

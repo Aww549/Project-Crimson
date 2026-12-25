@@ -81,9 +81,9 @@ public static class SurvivorArt
         Arm(kit, who, -1, new Vector3(-0.27f * who.Wide, 1.17f, 0.23f), new Vector3(0.05f, 1.23f, 0.6f), sleeve, gloves);
     }
 
-    public static void Arm(MeshKit kit, Person who, int side, Vector3 elbow, Vector3 hand, float sleeve, Color gloves)
+    public static void Arm(MeshKit kit, Person who, int side, Vector3 elbow, Vector3 hand, float sleeve, Color gloves, float swing = 0f)
     {
-        kit.At(Vector3.zero).Limb(0f);
+        kit.At(Vector3.zero).Limb(swing, swing == 0f ? 0f : 1.4f, swing == 0f ? 0f : 0.03f);
         Vector3 shoulder = new Vector3(side * who.Shoulder, 1.4f, 0.03f), wrist = Vector3.Lerp(elbow, hand, 0.9f);
         float thick = Mathf.Lerp(who.isFemale ? 0.9f : 1f, who.bulk, 0.6f);
         kit.Paint(who.top).Tube(shoulder + new Vector3(-side * 0.02f, 0.02f, 0f), Vector3.Lerp(shoulder, elbow, 0.5f), 0.095f * thick, 0.088f * thick, 5);
