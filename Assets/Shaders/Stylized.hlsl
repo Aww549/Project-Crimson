@@ -34,7 +34,7 @@ struct StylizedAttributes
     float3 normalOS   : NORMAL;
     half4 color       : COLOR;      // RGB is the paint, A the ambient occlusion.
     half2 detail      : TEXCOORD1;  // Height from 0 to 1, glow mask.
-    float4 limb       : TEXCOORD2;  // Swing, pivot height, pivot depth, unused.
+    float4 limb       : TEXCOORD2;  // Swing, pivot height, pivot depth, length of a step.
 };
 
 // Swings the limbs and moves the body, from distance alone: whoever stands still, stands still.
@@ -49,7 +49,7 @@ void ApplyWalk(inout StylizedAttributes input)
     float stride = isSquad ? _SquadPose.x : 1.0;
 
     float swing, lift;
-    sincos(travelled * PI / max(_StepLength, 0.01), swing, lift);
+    sincos(travelled * PI / max(_StepLength * input.limb.w, 0.01), swing, lift);
 
     float angle = input.limb.x * lerp(BRACED_ANGLE, swing * _Swing, stride);
     float turnSin, turnCos;

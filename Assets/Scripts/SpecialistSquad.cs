@@ -19,7 +19,8 @@ public class SpecialistSquad : MonoBehaviour
 
     private const float SHOT_HEIGHT = 1.2f;
     private const float PIERCE_RADIUS = 1.2f;
-    private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0f, SHOT_HEIGHT, 0.8f);
+    // Where the flash shows, at the end of every Specialist's barrel.
+    private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0.09f, 1.39f, 1f);
     // Lunging zombies can be level with the squad for a moment before contact.
     private const float BEHIND_TOLERANCE = 1f;
     private const float EMPTY_ROAD_THROW = 18f;
@@ -115,6 +116,9 @@ public class SpecialistSquad : MonoBehaviour
     private Unit AddUnit(Survivor specialist, SurvivorArchetype archetype)
     {
         Transform visual = Instantiate(archetype.visualPrefab, transform).transform;
+#if !SWARM_SIM
+        visual.GetComponentInChildren<MeshFilter>().sharedMesh = FigureLibrary.Instance.Specialist(archetype.specialistClass, specialist.tier, SpecialistRules.IsFemale(specialist));
+#endif
         var unit = new Unit
         {
             archetype = archetype,

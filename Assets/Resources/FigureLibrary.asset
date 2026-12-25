@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0010800d823941e4584ddc7da1664df0, type: 3}
+  m_Name: FigureLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::FigureLibrary
+  leaders:
+  - {fileID: 4300000, guid: 787d2dd1d6ffef1479203e2d6fd172bc, type: 2}
+  - {fileID: 4300000, guid: d5b6234450c0e954a85b59dd17fdfa05, type: 2}
+  - {fileID: 4300000, guid: fe93843f98059884492484f823b1447b, type: 2}
+  - {fileID: 4300000, guid: e71e716b91f4fa848ab7a180919112aa, type: 2}
+  riflemen:
+  - people:
+    - {fileID: 4300000, guid: e219178b022013c4dbd048dff038c458, type: 2}
+    - {fileID: 4300000, guid: 193fb531577deea4b98038e630d03d9e, type: 2}
+    - {fileID: 4300000, guid: 5f8eda346f4fc8347b9c6bf63f553fe2, type: 2}
+    - {fileID: 4300000, guid: f490cf34eca200046bec44e0d34e4e2e, type: 2}
+    - {fileID: 4300000, guid: 0fa7d7e437ef1644987cf7b722a24ed2, type: 2}
+    - {fileID: 4300000, guid: 3e7f9ba25c6dfda49be402c7fb8a4fb9, type: 2}
+  - people:
+    - {fileID: 4300000, guid: 69838f1b936fb3a4db0263d0693687c4, type: 2}
+    - {fileID: 4300000, guid: ef4cfd71bb6eed74983ebfcc9bcdcbff, type: 2}
+    - {fileID: 4300000, guid: 776cdd6a1238c6442956c0777c57890a, type: 2}
+    - {fileID: 4300000, guid: 7f3f614a6b6edc34c83c8a0e382e6294, type: 2}
+    - {fileID: 4300000, guid: 59492ee2499a4864d8d48b7d120f9556, type: 2}
+  - people:
+    - {fileID: 4300000, guid: ba790e48432686b40ac85078c5d55f41, type: 2}
+    - {fileID: 4300000, guid: 1d2855be2080bbe45b263722f446ad17, type: 2}
+    - {fileID: 4300000, guid: 754450f607c70cd42961637704b30c16, type: 2}
+    - {fileID: 4300000, guid: 2eb27d4778db5c1429ea830068e5f1f1, type: 2}
+  - people:
+    - {fileID: 4300000, guid: 95937c259ddc5ef43a6f0cc87570df52, type: 2}
+    - {fileID: 4300000, guid: 1ae50ea02709dd141a10c2c03c06a860, type: 2}
+    - {fileID: 4300000, guid: 26d697fe0b75b2045bc60f3aa020d77a, type: 2}
+    - {fileID: 4300000, guid: 5b429a858faf43a479253a61815489f3, type: 2}
+  specialists:
+  - specialistClass: 0
+    men:
+    - {fileID: 4300000, guid: 771cc04130145d44b884416777069753, type: 2}
+    - {fileID: 4300000, guid: 0e70ed7ae7d4f844c879beac1fdd6a0c, type: 2}
+    - {fileID: 4300000, guid: 5208e63b048ff054eb5687ba0d848ad7, type: 2}
+    women:
+    - {fileID: 4300000, guid: edbb441e8b5d8cb42baf1f884d6a488b, type: 2}
+    - {fileID: 4300000, guid: fc3211ee7e70ed346a59ee475d4c22db, type: 2}
+    - {fileID: 4300000, guid: 29480503b52d0cf4185c23790ecc5ed4, type: 2}
+  - specialistClass: 1
+    men:
+    - {fileID: 4300000, guid: 67516c7f5ad7f244fa4fab0a13ceda88, type: 2}
+    - {fileID: 4300000, guid: a0ab0ad19c3e1874ea7567c5597ba5fd, type: 2}
+    - {fileID: 4300000, guid: 848f9fc2ca4f8024ba6bea301a021fff, type: 2}
+    women:
+    - {fileID: 4300000, guid: 4660f146654bcd540962a0337cfca4b7, type: 2}
+    - {fileID: 4300000, guid: 931a96b108506d247a05f5ea51797f32, type: 2}
+    - {fileID: 4300000, guid: 06685b98ba5153d4ba11e273b554bdf0, type: 2}
+  - specialistClass: 2
+    men:
+    - {fileID: 4300000, guid: ce352923c9d26984780ee066b875d3c4, type: 2}
+    - {fileID: 4300000, guid: f7dc4ae242d2ef74e8092690fdc634c5, type: 2}
+    - {fileID: 4300000, guid: df64ef3848434ba4b9f3a18ebc1c8b3e, type: 2}
+    women:
+    - {fileID: 4300000, guid: 7b2f0058a55ee53448540d4b641bc947, type: 2}
+    - {fileID: 4300000, guid: 16fde219f62557a4e9622f4a9fba0f0b, type: 2}
+    - {fileID: 4300000, guid: 8ed7f7223ae4b7049ab4a5c91adae6a4, type: 2}
+  strandedMan: {fileID: 4300000, guid: d118ee7d2a0b9654ba007a691733be5e, type: 2}
+  strandedWoman: {fileID: 4300000, guid: adde207bcb8639549ae354e46578a3b6, type: 2}

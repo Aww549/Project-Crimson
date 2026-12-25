@@ -4,7 +4,11 @@ using System.Collections.Generic;
 public class PlayerVisuals : MonoBehaviour
 {
     private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0.12f, 1.09f, 1.6f);
-    private static readonly Vector3 LEADER_MUZZLE_OFFSET = new Vector3(0f, 0.6f, 1f);
+    private static readonly Vector3 LEADER_MUZZLE_OFFSET = new Vector3(0.1f, 0.96f, 1.17f);
+    // Background shots, from riflemen who are not the one the game shows firing.
+    private const float TRACERS_PER_RIFLEMAN = 0.5f;
+    private const float MAX_TRACERS_PER_SECOND = 3f;
+    private const float TRACER_RANGE = 22f;
     private const float MAX_LEAN = 12f;
     private const float LEAN_SPEED = 160f;
     private const float BRACE_SPEED = 4f; // Settles into a stand in a quarter of a second.
@@ -32,10 +36,17 @@ public class PlayerVisuals : MonoBehaviour
     private float lean;
     private float stride;
     private float lastZ;
+    private float nextTracer;
+    private Transform lastShooter;
+    // Never UnityEngine.Random: spawns share that.
+    private readonly System.Random random = new System.Random();
 
     void Awake()
     {
         AddLeaning(leaderVisual);
+#if !SWARM_SIM
+        leaderVisual.GetComponent<MeshFilter>().sharedMesh = FigureLibrary.Instance.Leader(Rank);
+#endif
     }
 
     /// <summary>Tilts this visual into lane changes, around its own origin.</summary>
@@ -49,6 +60,45 @@ public class PlayerVisuals : MonoBehaviour
     {
         ShowWalk();
         ShowLean();
+        ShowTracers();
+    }
+
+    // Everyone's clothes and gear follow Sanctuary's Rank. 1 when the highway is played on its own.
+    private static int Rank
+    {
+        get
+        {
+            GameDataManager manager = GameDataManager.Instance;
+            return manager != null ? SanctuaryRules.Tier(manager.gameData, manager.SanctuaryConfig) : 1;
+        }
+    }
+
+    private void ShowTracers()
+    {
+        int count = visualSurvivors.Count;
+        if (count < 2 || RunManager.Instance == null || RunManager.Instance.State != RunState.Running) return;
+
+        nextTracer -= Time.deltaTime;
+        if (nextTracer > 0f) return;
+        // Uneven gaps, so it never sounds out a rhythm of its own.
+        nextTracer = Mathf.Lerp(0.6f, 1.4f, (float)random.NextDouble()) / Mathf.Min(count * TRACERS_PER_RIFLEMAN, MAX_TRACERS_PER_SECOND);
+
+        int index = random.Next(count);
+        if (visualSurvivors[index] == lastShooter) index = (index + 1) % count;
+        float distance = ClearDistance();
+        if (distance > 0f) CombatFx.Tracer(visualSurvivors[index], MUZZLE_OFFSET, distance);
+    }
+
+    // To the nearest enemy in this lane, so no shot passes through one.
+    private float ClearDistance()
+    {
+        float nearest = TRACER_RANGE;
+        foreach (EnemyTarget enemy in EnemyTarget.Active)
+        {
+            Vector3 to = enemy.transform.position - transform.position;
+            if (to.z > 0f && to.z < nearest && Mathf.Abs(to.x) < movement.laneDistance * 0.5f) nearest = to.z;
+        }
+        return nearest;
     }
 
     // The shader walks everyone from the distance really travelled, and braces them once it stops growing.
@@ -89,12 +139,18 @@ public class PlayerVisuals : MonoBehaviour
         riflemenVisuals = new Transform[maxVisualSurvivors];
         visualSurvivors.Capacity = maxVisualSurvivors;
         leaning.Capacity = leaning.Count + maxVisualSurvivors;
+#if !SWARM_SIM
+        int rank = Rank;
+#endif
         for (int i = 0; i < riflemen.Length; i++)
         {
             riflemen[i] = Instantiate(survivorPrefab, factory.transform);
             riflemen[i].SetActive(false);
             riflemen[i].transform.SetParent(transform, false);
             riflemenVisuals[i] = riflemen[i].transform.Find("Visual");
+#if !SWARM_SIM
+            riflemenVisuals[i].GetComponent<MeshFilter>().sharedMesh = FigureLibrary.Instance.Rifleman(rank, i, survivorsPerRow);
+#endif
         }
         Destroy(factory);
     }
@@ -135,6 +191,7 @@ public class PlayerVisuals : MonoBehaviour
 
         // Spawns share this generator, so dropping the call would change which game every swarm seed plays.
         Transform shooter = visualSurvivors[Random.Range(0, visualSurvivors.Count)];
+        lastShooter = shooter;
         CombatFx.MuzzleFlash(shooter, MUZZLE_OFFSET);
     }
 }

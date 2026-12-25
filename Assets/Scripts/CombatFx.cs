@@ -139,6 +139,12 @@ public class CombatFx : MonoBehaviour
         if (instance != null) instance.ShowFlash(shooter, offset);
     }
 
+    /// <summary>A faint shot from a rifleman in the background, which hurts nobody.</summary>
+    public static void Tracer(Transform shooter, Vector3 offset, float distance)
+    {
+        if (instance != null) instance.spray.Tracer(shooter.TransformPoint(offset), distance);
+    }
+
     /// <summary>Damage to a Heavy. Hits close together add up into one number.</summary>
     public static void HeavyHit(Component target, float damage, bool isBigHit)
     {

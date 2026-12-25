@@ -93,6 +93,16 @@ public static class SpecialistRules
         return changed;
     }
 
+    /// <summary>Which body a Specialist has, from the name alone. A name from neither list still always gets the same one.</summary>
+    public static bool IsFemale(Survivor specialist)
+    {
+        if (Array.IndexOf(FEMALE_NAMES, specialist.survivorName) >= 0) return true;
+        if (Array.IndexOf(MALE_NAMES, specialist.survivorName) >= 0) return false;
+        int sum = 0; // Not GetHashCode, which can differ between devices.
+        foreach (char letter in specialist.survivorId ?? string.Empty) sum += letter;
+        return sum % 2 == 1;
+    }
+
     // Each list is over three times as long as a full roster, so there is always a free name outside the debug menu.
     private static string PickName(GameData data, float roll, params string[][] lists)
     {

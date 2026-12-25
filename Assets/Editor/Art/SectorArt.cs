@@ -79,10 +79,13 @@ public static class SectorArt
         return material;
     }
 
-    public static Mesh Save(StringBuilder log, string name, MeshKit kit)
+    public static Mesh Save(StringBuilder log, string name, MeshKit kit) => Save(log, MESHES, name, kit, Matrix4x4.identity, false, true);
+
+    /// <summary>Keeps an asset that exists, so nothing that uses it loses it.</summary>
+    public static Mesh Save(StringBuilder log, string folder, string name, MeshKit kit, Matrix4x4 toLocal, bool hasGround, bool isScenery)
     {
         var clock = Stopwatch.StartNew();
-        string path = MESHES + name + ".asset";
+        string path = folder + name + ".asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (mesh == null)
         {
@@ -90,7 +93,7 @@ public static class SectorArt
             AssetDatabase.CreateAsset(mesh, path);
         }
         SetReadable(mesh, true);
-        kit.Bake(mesh, Matrix4x4.identity, false, true);
+        kit.Bake(mesh, toLocal, hasGround, isScenery);
         mesh.UploadMeshData(false);
         SetReadable(mesh, false); // The player only needs the copy on the graphics card.
         EditorUtility.SetDirty(mesh);

@@ -23,16 +23,50 @@ public static class ArtReview
     /// <summary>The warm filter on the sun in SampleScene. It tints every look.</summary>
     public const float SUN_KELVIN = 5000f;
 
-    /// <summary>A model on the road: which prefab, how high its root stands, its scale in the game, and which way it faces.</summary>
+    /// <summary>
+    /// A model on the road: which prefab, how high its root stands, and which way it faces. A mesh replaces the one in the
+    /// prefab. The leader has no prefab.
+    /// </summary>
     public struct Subject
     {
         public string name, prefab;
+        public Mesh mesh;
         public float rootY;
         public bool isSquad;
     }
 
     public static readonly Subject SHAMBLER = new Subject { name = "Shambler", prefab = "Assets/Prefabs/Zombie.prefab", rootY = 1f };
-    public static readonly Subject RIFLEMAN = new Subject { name = "Rifleman", prefab = "Assets/Prefabs/Survivor_Prefab_New.prefab", rootY = 0.5f, isSquad = true };
+
+    private static FigureLibrary Library => AssetDatabase.LoadAssetAtPath<FigureLibrary>("Assets/Resources/FigureLibrary.asset");
+
+    public static Subject Leader(int rank) => new Subject { name = "Leader" + rank, mesh = Library.Leader(rank), rootY = 0.5f, isSquad = true };
+
+    public static Subject Rifleman(int rank, int look) => new Subject { name = $"Rifleman{rank}_{look}", prefab = "Assets/Prefabs/Survivor_Prefab_New.prefab", mesh = Library.riflemen[rank - 1].people[look], rootY = 0.5f, isSquad = true };
+
+    public static Subject Specialist(SpecialistClass kind, int tier, bool isFemale) => new Subject { name = $"{kind}{tier}{(isFemale ? "F" : "M")}", prefab = $"Assets/Prefabs/Specialist_{kind}.prefab", mesh = Library.Specialist(kind, tier, isFemale), isSquad = true };
+
+    public static Subject Stranded(bool isFemale) => new Subject { name = "Stranded" + (isFemale ? "F" : "M"), prefab = "Assets/Prefabs/HelplessSurvivor_Prefab.prefab", mesh = Library.Stranded(isFemale), rootY = 1f };
+
+    public static List<Subject> People()
+    {
+        var people = new List<Subject>();
+        for (int rank = 1; rank <= Library.leaders.Length; rank++)
+        {
+            people.Add(Leader(rank));
+            for (int look = 0; look < Library.riflemen[rank - 1].people.Length; look++) people.Add(Rifleman(rank, look));
+        }
+        foreach (SpecialistClass kind in Enum.GetValues(typeof(SpecialistClass)))
+        {
+            for (int tier = 1; tier <= SpecialistRules.TOP_TIER; tier++)
+            {
+                people.Add(Specialist(kind, tier, false));
+                people.Add(Specialist(kind, tier, true));
+            }
+        }
+        people.Add(Stranded(false));
+        people.Add(Stranded(true));
+        return people;
+    }
 
     private static readonly string[] BIOMES = { "Outskirts", "Industrial", "IndustrialDusk", "CheckpointRow", "Wards", "GroundZero" };
 
@@ -48,11 +82,10 @@ public static class ArtReview
         QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>($"Assets/Settings/{pipeline}_RPAsset.asset");
         try
         {
-            foreach (Subject subject in new[] { RIFLEMAN, SHAMBLER })
-            {
-                Sheet(subject, label, report);
-                Table(subject, report);
-            }
+            var subjects = new List<Subject>(People()) { SHAMBLER };
+            foreach (Subject subject in new[] { Leader(1), Rifleman(1, 0), SHAMBLER }) Sheet(subject, label, report);
+            Lineups(label);
+            Table(subjects, report);
             Sectors(label);
         }
         finally
@@ -74,7 +107,7 @@ public static class ArtReview
             GameObject model = set.Add(subject, Vector3.zero);
             foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>())
             {
-                report.AppendLine($"{subject.name}: {filter.sharedMesh.name}, {filter.sharedMesh.triangles.Length / 3} triangles, {filter.GetComponent<Renderer>().sharedMaterials.Length} material(s)");
+                report.AppendLine($"{subject.name}: {filter.sharedMesh.name}, {filter.sharedMesh.GetIndexCount(0) / 3} triangles, {filter.GetComponent<Renderer>().sharedMaterials.Length} material(s)");
             }
             float front = subject.isSquad ? 1f : -1f;
             set.Look(new Vector3(1.9f, 1.9f, 2.6f * front), new Vector3(0f, 1f, 0f), 46f);
@@ -90,12 +123,59 @@ public static class ArtReview
         Save(tiles, 4, $"{subject.name}_{label}");
     }
 
-    // The squad with a few riflemen, and zombies from 10 to 45 meters ahead in both lanes.
+    /// <summary>Everyone from behind, from the front and as a silhouette, one sheet for each group.</summary>
+    public static void Lineups(string label)
+    {
+        for (int rank = 1; rank <= Library.leaders.Length; rank++)
+        {
+            var group = new List<Subject> { Leader(rank) };
+            for (int look = 0; look < Library.riflemen[rank - 1].people.Length; look++) group.Add(Rifleman(rank, look));
+            Lineup(group, $"Rank{rank}_{label}");
+        }
+        foreach (SpecialistClass kind in Enum.GetValues(typeof(SpecialistClass)))
+        {
+            var group = new List<Subject>();
+            foreach (bool isFemale in new[] { false, true })
+            for (int tier = 1; tier <= SpecialistRules.TOP_TIER; tier++) group.Add(Specialist(kind, tier, isFemale));
+            Lineup(group, $"{kind}_{label}");
+        }
+        Lineup(new List<Subject> { Stranded(false), Stranded(true), SHAMBLER, Rifleman(1, 5) }, "Stranded_" + label);
+    }
+
+    public static void Lineup(List<Subject> group, string name)
+    {
+        const int WIDTH = 1500, HEIGHT = 560;
+        const float APART = 1.35f;
+        var rows = new List<Texture2D>();
+        using (var set = new Stage(Biome("Outskirts").Look(2), 2))
+        {
+            var models = new List<GameObject>();
+            for (int i = 0; i < group.Count; i++) models.Add(set.Add(group[i], new Vector3((i - (group.Count - 1) * 0.5f) * APART, 0f, 0f)));
+            float back = Mathf.Max(4f, group.Count * APART * 0.62f);
+            // The game's own angle, then the front.
+            set.Look(new Vector3(0f, 1f + back * 0.62f, -back), new Vector3(0f, 0.95f, 0f), 34f);
+            rows.Add(set.Shoot(WIDTH, HEIGHT));
+            rows.Add(set.Silhouette(models, WIDTH, HEIGHT));
+            set.Look(new Vector3(0f, 1.8f, back * 1.15f), new Vector3(0f, 0.95f, 0f), 34f);
+            rows.Add(set.Shoot(WIDTH, HEIGHT));
+        }
+        var sheet = new Texture2D(WIDTH, HEIGHT * rows.Count, TextureFormat.RGB24, false);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            sheet.SetPixels(0, (rows.Count - 1 - i) * HEIGHT, WIDTH, HEIGHT, rows[i].GetPixels());
+            UnityEngine.Object.DestroyImmediate(rows[i]);
+        }
+        Directory.CreateDirectory(FOLDER);
+        File.WriteAllBytes(FOLDER + "Lineup_" + name + ".png", sheet.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(sheet);
+    }
+
+    // The squad with ten riflemen and every class, and zombies from 10 to 45 meters ahead in both lanes.
     private static Texture2D GameView(BiomeLook look, int stage)
     {
         using (var set = new Stage(look, stage))
         {
-            set.Crowd();
+            set.Crowd(stage <= 5 ? 1 : stage <= 15 ? 2 : stage < 30 ? 3 : 4);
             set.GameCamera();
             return set.Shoot(WIDE, TALL);
         }
@@ -138,24 +218,35 @@ public static class ArtReview
 
     // Contrast
     #region
-    private static void Table(Subject subject, StringBuilder report)
+    /// <summary>Every figure on every look, with the closest call of each figure at the end.</summary>
+    public static void Table(List<Subject> subjects, StringBuilder report)
     {
+        var closest = new Dictionary<string, (float difference, string place)>();
         foreach (string name in BIOMES)
         foreach (BiomeLook look in Biome(name).looks)
         {
             using (var set = new Stage(look, look.firstStage))
             {
-                GameObject model = set.Add(subject, new Vector3(-2.5f, 0f, subject.isSquad ? 0f : 14f));
                 set.GameCamera();
-                Texture2D with = set.Shoot(WIDE, TALL);
-                Texture2D mask = set.Mask(model);
-                model.SetActive(false);
                 Texture2D without = set.Shoot(WIDE, TALL);
-                (float figure, float road) = Measure(with, without, mask);
-                report.AppendLine($"{subject.name} on {name} {look.firstStage}: L* {figure:0.0}, road {road:0.0}, difference {figure - road:0.0}");
-                foreach (Texture2D texture in new[] { with, mask, without }) UnityEngine.Object.DestroyImmediate(texture);
+                foreach (Subject subject in subjects)
+                {
+                    GameObject model = set.Add(subject, new Vector3(-2.5f, 0f, subject.isSquad ? 0f : 14f));
+                    Texture2D with = set.Shoot(WIDE, TALL);
+                    Texture2D mask = set.Mask(model);
+                    UnityEngine.Object.DestroyImmediate(model);
+                    (float figure, float road) = Measure(with, without, mask);
+                    string place = $"{name} {look.firstStage}";
+                    report.AppendLine($"{subject.name} on {place}: L* {figure:0.0}, road {road:0.0}, difference {figure - road:0.0}");
+                    if (!closest.TryGetValue(subject.name, out var worst) || Mathf.Abs(figure - road) < Mathf.Abs(worst.difference)) closest[subject.name] = (figure - road, place);
+                    UnityEngine.Object.DestroyImmediate(with);
+                    UnityEngine.Object.DestroyImmediate(mask);
+                }
+                UnityEngine.Object.DestroyImmediate(without);
             }
         }
+        report.AppendLine("\nClosest to the road:");
+        foreach (KeyValuePair<string, (float difference, string place)> worst in closest) report.AppendLine($"{worst.Key}: {worst.Value.difference:0.0} on {worst.Value.place}");
     }
 
     private static (float, float) Measure(Texture2D with, Texture2D without, Texture2D mask)
@@ -311,15 +402,32 @@ public static class ArtReview
             return placed;
         }
 
-        public GameObject Add(Subject subject, Vector3 road) => Place(subject.prefab, road + Vector3.up * subject.rootY);
-
-        public void Crowd()
+        public GameObject Add(Subject subject, Vector3 road)
         {
-            var leader = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            SceneManager.MoveGameObjectToScene(leader, scene);
-            leader.transform.position = new Vector3(-2.5f, 0.5f, 0f);
-            leader.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Navy_Leader_Mat.mat");
-            for (int i = 0; i < 10; i++) Add(RIFLEMAN, new Vector3(-2.5f + (i % 5 - 2) * 1.5f, 0f, -(i / 5 + 1) * 2f));
+            GameObject added;
+            if (subject.prefab != null) added = Place(subject.prefab, road + Vector3.up * subject.rootY);
+            else
+            {
+                added = Create(subject.name);
+                added.transform.position = road + Vector3.up * subject.rootY;
+                added.AddComponent<MeshFilter>();
+                added.AddComponent<MeshRenderer>().sharedMaterial = CombatArt.Load("Squad");
+            }
+            if (subject.mesh != null) added.GetComponentInChildren<MeshFilter>().sharedMesh = subject.mesh;
+            return added;
+        }
+
+        // In the formation of PlayerVisuals and SpecialistSquad.
+        public void Crowd(int rank)
+        {
+            Add(Leader(rank), new Vector3(-2.5f, 0f, 0f));
+            for (int i = 0; i < 3; i++) Add(Specialist((SpecialistClass)i, Mathf.Min(rank, 3), i % 2 == 0), new Vector3(-2.5f + (i - 1) * 1.35f, 0f, -1.4f));
+            for (int i = 0; i < 10; i++)
+            {
+                Subject rifleman = Rifleman(rank, 0);
+                rifleman.mesh = Library.Rifleman(rank, i, 5);
+                Add(rifleman, new Vector3(-2.5f + (i % 5 - 2) * 0.9f, 0f, -(i / 5 + 1) * 0.9f - 1.5f));
+            }
             Vector2[] zombies = { new Vector2(-2.9f, 10f), new Vector2(-1.8f, 13f), new Vector2(2.4f, 12f), new Vector2(2f, 17f), new Vector2(3.1f, 20f), new Vector2(-2.4f, 24f), new Vector2(2.6f, 28f), new Vector2(-2.7f, 35f), new Vector2(2.3f, 45f) };
             foreach (Vector2 at in zombies) Add(SHAMBLER, new Vector3(at.x, 0f, at.y));
         }
@@ -357,18 +465,20 @@ public static class ArtReview
         }
 
         // Plain black on a pale ground.
-        public Texture2D Silhouette(GameObject model) => Flat(model, Color.black, new Color(0.7f, 0.7f, 0.7f));
+        public Texture2D Silhouette(GameObject model) => Silhouette(new List<GameObject> { model }, WIDE, TALL);
 
-        public Texture2D Mask(GameObject model) => Flat(model, Color.white, Color.black);
+        public Texture2D Silhouette(List<GameObject> models, int width, int height) => Flat(models, Color.black, new Color(0.7f, 0.7f, 0.7f), width, height);
 
-        private Texture2D Flat(GameObject model, Color figure, Color ground)
+        public Texture2D Mask(GameObject model) => Flat(new List<GameObject> { model }, Color.white, Color.black, WIDE, TALL);
+
+        private Texture2D Flat(List<GameObject> models, Color figure, Color ground, int width, int height)
         {
             var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
             material.SetColor("_BaseColor", figure);
             var hidden = new List<Renderer>();
             foreach (GameObject root in scene.GetRootGameObjects())
             {
-                if (root == model) continue;
+                if (models.Contains(root)) continue;
                 foreach (Renderer other in root.GetComponentsInChildren<Renderer>())
                 {
                     if (!other.enabled) continue;
@@ -377,6 +487,7 @@ public static class ArtReview
                 }
             }
             var own = new Dictionary<Renderer, Material[]>();
+            foreach (GameObject model in models)
             foreach (Renderer part in model.GetComponentsInChildren<Renderer>())
             {
                 own[part] = part.sharedMaterials;
@@ -388,7 +499,7 @@ public static class ArtReview
             data.renderPostProcessing = false;
             camera.backgroundColor = ground;
 
-            Texture2D picture = Shoot(WIDE, TALL);
+            Texture2D picture = Shoot(width, height);
 
             camera.backgroundColor = biome.fogColor;
             data.renderPostProcessing = true;

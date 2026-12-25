@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// The blood and sparks that fly off whatever a bullet hits. CombatFx owns the only one. Three particle systems with a
+/// The blood and sparks that fly off whatever a bullet hits, and the shots of the riflemen in the background. CombatFx owns the only one. Four particle systems with a
 /// fixed size, each drawn in one call, so any number of hits costs the same and allocates nothing.
 /// </summary>
 public class HitSpray : MonoBehaviour
@@ -9,6 +9,7 @@ public class HitSpray : MonoBehaviour
     private const int MAX_DROPS = 260;
     private const int MAX_SPARKS = 80;
     private const int MAX_STAINS = 24;
+    private const int MAX_TRACERS = 6;
     private const float GRAVITY = 1.5f; // Times the normal one.
     private const float STAIN_HEIGHT = 0.03f; // On the road, under the lane warnings.
 
@@ -16,15 +17,21 @@ public class HitSpray : MonoBehaviour
     private const int BIG_HIT_DROPS = 14;
     private const int KILL_DROPS = 22;
     private const int SPARKS = 6;
+    private const float TRACER_SPEED = 75f;
+    private const float TRACER_SIZE = 0.05f;
 
     // Dark and matte, and never as bright as a warning.
     private static readonly Color FRESH = new Color(0.5f, 0.012f, 0.016f);
     private static readonly Color DARK = new Color(0.2f, 0.004f, 0.01f);
     private static readonly Color STAIN = new Color(0.12f, 0.004f, 0.008f, 0.8f);
 
+    // Dim, because the leader's and the Specialists' shots are the ones that count.
+    private static readonly Color TRACER = new Color(1f, 0.85f, 0.6f, 0.3f);
+
     private ParticleSystem drops;
     private ParticleSystem stains;
     private ParticleSystem sparks;
+    private ParticleSystem tracers;
     // Never UnityEngine.Random: spawns share that.
     private readonly System.Random random = new System.Random();
 
@@ -36,6 +43,7 @@ public class HitSpray : MonoBehaviour
         spray.drops = spray.AddSystem("Blood", palette.bloodMaterial, MAX_DROPS, GRAVITY, ParticleSystemRenderMode.Stretch);
         spray.sparks = spray.AddSystem("Sparks", palette.sparkMaterial, MAX_SPARKS, GRAVITY, ParticleSystemRenderMode.Stretch);
         spray.stains = spray.AddSystem("Stains", palette.bloodMaterial, MAX_STAINS, 0f, ParticleSystemRenderMode.HorizontalBillboard);
+        spray.tracers = spray.AddSystem("Tracers", palette.sparkMaterial, MAX_TRACERS, 0f, ParticleSystemRenderMode.Stretch);
         return spray;
     }
 
@@ -123,6 +131,20 @@ public class HitSpray : MonoBehaviour
             };
             sparks.Emit(spark, 1);
         }
+    }
+
+    /// <summary>One faint shot straight up the road. It only looks like one, and is gone after this many meters.</summary>
+    public void Tracer(Vector3 from, float distance)
+    {
+        var tracer = new ParticleSystem.EmitParams
+        {
+            position = from,
+            velocity = Vector3.forward * TRACER_SPEED,
+            startSize = TRACER_SIZE,
+            startLifetime = distance / TRACER_SPEED,
+            startColor = TRACER
+        };
+        tracers.Emit(tracer, 1);
     }
 
     private void Burst(Vector3 at, float size, int count, float force)

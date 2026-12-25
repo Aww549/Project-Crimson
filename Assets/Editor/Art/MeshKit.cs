@@ -37,6 +37,12 @@ public class MeshKit
     /// <summary>How far away something can be and still darken a corner. More for buildings than for figures.</summary>
     public float ShadeReach = 0.55f;
 
+    /// <summary>Length of one step, as a multiple of what the material says. Long legs and runners take longer steps.</summary>
+    public float Pace = 1f;
+
+    /// <summary>Moves every group placed with At after this, to reuse a part at another height.</summary>
+    public Vector3 Origin;
+
     public int TriangleCount => faces.Count;
 
     public MeshKit(int seed)
@@ -68,7 +74,7 @@ public class MeshKit
     /// <summary>Moves and turns the next shapes as a group.</summary>
     public MeshKit At(Vector3 position, Vector3 angles = default)
     {
-        place = Matrix4x4.TRS(position, Quaternion.Euler(angles), Vector3.one);
+        place = Matrix4x4.TRS(Origin + position, Quaternion.Euler(angles), Vector3.one);
         return this;
     }
 
@@ -402,17 +408,9 @@ public class MeshKit
         return this;
     }
 
-    /// <summary>One mesh with one material slot. The matrix takes it from meters to the space of its renderer.</summary>
-    public Mesh Bake(Matrix4x4 toLocal, bool hasGround = true)
-    {
-        var mesh = new Mesh();
-        Bake(mesh, toLocal, hasGround, false);
-        return mesh;
-    }
-
     /// <summary>
-    /// Into a mesh that may exist already. Scenery never walks, so it leaves out the limbs and packs the rest into 28 bytes
-    /// per corner instead of 64.
+    /// One mesh with one material slot. The matrix takes it from meters to the space of its renderer. The mesh is
+    /// packed into 36 bytes per corner. Scenery never walks, so it leaves out the limbs and takes 28.
     /// </summary>
     public void Bake(Mesh mesh, Matrix4x4 toLocal, bool hasGround, bool isScenery)
     {
@@ -430,6 +428,7 @@ public class MeshKit
         var limbs = new List<Vector4>();
         var triangles = new List<int>();
         var shared = new Dictionary<(Vector3, Vector3, Color, float, Vector4), int>();
+        Matrix4x4 turnNormals = toLocal.inverse.transpose; // Or a stretched figure would be lit from the wrong side.
         Dictionary<(Vector3, Vector3), float> occlusion = Occlusion(hasGround ? low : float.NegativeInfinity);
 
         // Lamplight takes the shade of the ground it lies on, or its edge would show.
@@ -451,7 +450,7 @@ public class MeshKit
                 index = points.Count;
                 shared[key] = index;
                 points.Add(toLocal.MultiplyPoint3x4(point));
-                normals.Add(toLocal.MultiplyVector(normal).normalized);
+                normals.Add(turnNormals.MultiplyVector(normal).normalized);
                 Color color = face.color.linear;
                 color.a = Mathf.Lerp(open, 1f, shine);
                 colors.Add(color);
@@ -459,7 +458,7 @@ public class MeshKit
                 Vector3 pivot = toLocal.MultiplyPoint3x4(new Vector3(0f, face.limb.y, face.limb.z));
                 // Turned to face the other way, the same swing runs backward.
                 float swing = face.limb.x * Mathf.Sign(toLocal.MultiplyVector(Vector3.right).x);
-                limbs.Add(new Vector4(swing, pivot.y, pivot.z, 0f));
+                limbs.Add(new Vector4(swing, pivot.y, pivot.z, Pace));
             }
             triangles.Add(index);
         }
@@ -480,16 +479,16 @@ public class MeshKit
             for (int i = 0; i < corners.Length; i++) corners[i] = new SceneryCorner(points[i], normals[i], colors[i], details[i]);
             mesh.SetVertexBufferParams(corners.Length, SCENERY_LAYOUT);
             mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateBounds();
-            return;
         }
-        mesh.SetVertices(points);
-        mesh.SetNormals(normals);
-        mesh.SetColors(colors);
-        mesh.SetUVs(1, details);
-        mesh.SetUVs(2, limbs);
+        else
+        {
+            var corners = new FigureCorner[points.Count];
+            for (int i = 0; i < corners.Length; i++) corners[i] = new FigureCorner(new SceneryCorner(points[i], normals[i], colors[i], details[i]), limbs[i]);
+            mesh.SetVertexBufferParams(corners.Length, FIGURE_LAYOUT);
+            mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
+        }
         mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateBounds();
     }
 
     private static readonly VertexAttributeDescriptor[] SCENERY_LAYOUT =
@@ -499,6 +498,28 @@ public class MeshKit
         new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float16, 4),
         new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 2)
     };
+
+    private static readonly VertexAttributeDescriptor[] FIGURE_LAYOUT =
+    {
+        SCENERY_LAYOUT[0], SCENERY_LAYOUT[1], SCENERY_LAYOUT[2], SCENERY_LAYOUT[3],
+        new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float16, 4)
+    };
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FigureCorner
+    {
+        public SceneryCorner corner;
+        public ushort swing, pivotY, pivotZ, pace;
+
+        public FigureCorner(SceneryCorner corner, Vector4 limb)
+        {
+            this.corner = corner;
+            swing = Mathf.FloatToHalf(limb.x);
+            pivotY = Mathf.FloatToHalf(limb.y);
+            pivotZ = Mathf.FloatToHalf(limb.z);
+            pace = Mathf.FloatToHalf(limb.w);
+        }
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct SceneryCorner

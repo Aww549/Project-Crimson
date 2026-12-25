@@ -11,6 +11,7 @@ public class HelplessSurvivorPickup : MonoBehaviour
     private enum State { Locked, Open, Lost }
 
     [SerializeField] private HitFlash hitFlash;
+    [SerializeField] private MeshFilter figure;
     [SerializeField] private TextMeshPro label;
     [Tooltip("The label ignores fog, so it stays hidden until the squad is this close.")]
     [SerializeField] private float labelDistance = 80f;
@@ -36,6 +37,9 @@ public class HelplessSurvivorPickup : MonoBehaviour
     {
         specialist = stranded;
         guardsLeft = guards;
+#if !SWARM_SIM
+        figure.sharedMesh = FigureLibrary.Instance.Stranded(SpecialistRules.IsFemale(stranded));
+#endif
         title = $"T{stranded.tier} {stranded.archetypeName.ToUpperInvariant()}\n";
         SetState(guards > 0 ? State.Locked : State.Open);
     }

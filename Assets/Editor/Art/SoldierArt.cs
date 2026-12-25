@@ -1,96 +1,130 @@
 using UnityEngine;
+using static SurvivorArt;
 
 /// <summary>
-/// The squad's models. Players see them from behind and above, so the backpack, helmet and shoulders carry the shape,
-/// in pale worn gear that stands out from a dusk road. Blue cloth says Rifleman.
+/// The Riflemen, who grow with Sanctuary: civilians in their own torn clothes, the same people patched up, a militia in
+/// matching vests and shoulder pads but still bareheaded, and at Rank 4 the Sanctuary Guard, the only ones with helmets
+/// and plates.
 /// </summary>
 public static class SoldierArt
 {
-    private static readonly Color SHIRT = new Color(0.5f, 0.72f, 0.95f);
-    private static readonly Color VEST = new Color(0.82f, 0.81f, 0.72f);
-    private static readonly Color POUCH = new Color(0.68f, 0.62f, 0.48f);
-    private static readonly Color HELMET = new Color(0.92f, 0.91f, 0.84f);
-    private static readonly Color PACK = new Color(0.86f, 0.79f, 0.62f);
-    private static readonly Color STRAP = new Color(0.33f, 0.27f, 0.2f);
-    private static readonly Color TROUSERS = new Color(0.3f, 0.35f, 0.42f);
-    private static readonly Color BOOTS = new Color(0.17f, 0.15f, 0.14f);
-    private static readonly Color SKIN = new Color(0.86f, 0.64f, 0.5f);
-    private static readonly Color GUN = new Color(0.2f, 0.21f, 0.24f);
+    // Blue and ochre, stronger than any zombie's rags.
+    private static readonly Color BLUE = new Color(0.4f, 0.66f, 0.98f), DEEP_BLUE = new Color(0.27f, 0.47f, 0.78f), TEAL = new Color(0.34f, 0.62f, 0.64f), OCHRE = new Color(0.9f, 0.62f, 0.28f), YELLOW = new Color(0.94f, 0.77f, 0.34f), CAMEL = new Color(0.82f, 0.58f, 0.36f);
+    private static readonly Color CREAM = new Color(0.94f, 0.9f, 0.78f), SCAVENGED = new Color(0.66f, 0.56f, 0.4f), MILITIA = new Color(0.8f, 0.76f, 0.62f), PLATE = new Color(0.92f, 0.92f, 0.88f);
 
-    public static MeshKit Rifleman()
+    /// <summary>How many different people each Rank has.</summary>
+    public static readonly int[] LOOKS = { 6, 5, 4, 4 };
+
+    public static MeshKit Rifleman(int rank, int look)
     {
-        var kit = new MeshKit(21);
-        for (int side = -1; side <= 1; side += 2) Leg(kit, side);
-
-        // Leaning into the run. The chest widens toward the shoulders.
-        kit.Limb(0f).At(Vector3.zero);
-        kit.Paint(TROUSERS).Brick(new Vector3(0f, 0.95f, 0f), new Vector3(0.34f, 0.2f, 0.25f), 0.05f);
-        kit.Paint(STRAP).Brick(new Vector3(0f, 1.05f, 0.01f), new Vector3(0.37f, 0.07f, 0.28f), 0.02f);
-        kit.Paint(VEST).Box(new Vector3(0f, 1.27f, 0.05f), new Vector3(0.4f, 0.42f, 0.31f), 0.055f, new Vector3(8f, 0f, 0f), 1.12f);
-        for (int i = -1; i <= 1; i += 2) kit.Paint(POUCH).Brick(new Vector3(i * 0.095f, 1.15f, 0.22f), new Vector3(0.15f, 0.14f, 0.07f), 0.02f, new Vector3(8f, 0f, 0f));
-
-        // The pack, with a rolled mat on top: what the player sees most.
-        kit.Paint(PACK).Box(new Vector3(0f, 1.27f, -0.24f), new Vector3(0.36f, 0.44f, 0.22f), 0.05f, new Vector3(6f, 0f, 0f), 0.88f, 0.85f);
-        kit.Paint(PACK * 0.85f).Brick(new Vector3(0f, 1.17f, -0.37f), new Vector3(0.25f, 0.2f, 0.09f), 0.03f, new Vector3(6f, 0f, 0f));
-        for (int side = -1; side <= 1; side += 2)
+        var kit = new MeshKit(100 * rank + look);
+        switch (rank)
         {
-            kit.Paint(STRAP).Brick(new Vector3(side * 0.1f, 1.29f, -0.355f), new Vector3(0.035f, 0.4f, 0.03f), 0.01f, new Vector3(4f, 0f, 0f));
-            kit.Paint(STRAP).Brick(new Vector3(side * 0.13f, 1.46f, 0.05f), new Vector3(0.06f, 0.05f, 0.36f), 0.015f);
+            case 1: Civilian(kit, look); break;
+            case 2: Patched(kit, look); break;
+            case 3: Militia(kit, look); break;
+            default: Guard(kit, look); break;
         }
-        kit.Paint(SHIRT * 0.9f).Tube(new Vector3(-0.23f, 1.53f, -0.24f), new Vector3(0.23f, 1.53f, -0.24f), 0.09f, 0.09f, 6);
-        kit.Paint(POUCH * 0.8f).Brick(new Vector3(0.23f, 1.15f, -0.2f), new Vector3(0.1f, 0.2f, 0.11f), 0.03f);
-
-        Head(kit);
-        Arm(kit, 1, new Vector3(0.31f, 1.19f, 0.09f), new Vector3(0.12f, 1.2f, 0.33f));
-        Arm(kit, -1, new Vector3(-0.27f, 1.17f, 0.23f), new Vector3(0.05f, 1.23f, 0.6f));
-        Rifle(kit);
         return kit;
     }
 
-    private static void Leg(MeshKit kit, int side)
+    // The first five live on through Rank 2, so the player sees the same faces get better gear.
+    private static Person Someone(int look)
     {
-        kit.At(Vector3.zero).Limb(side, 0.92f, 0f);
-        Vector3 hip = new Vector3(side * 0.1f, 0.9f, 0f), knee = new Vector3(side * 0.125f, 0.5f, 0.04f), ankle = new Vector3(side * 0.13f, 0.14f, -0.02f);
-        kit.Paint(TROUSERS).Bone(hip, knee, 0.108f, 0.084f);
-        kit.Paint(TROUSERS * 0.92f).Bone(knee, ankle, 0.084f, 0.062f);
-        kit.Paint(POUCH).Brick(knee + new Vector3(0f, 0f, 0.06f), new Vector3(0.12f, 0.14f, 0.06f), 0.025f);
-        kit.Paint(BOOTS).Brick(new Vector3(side * 0.13f, 0.075f, 0.045f), new Vector3(0.125f, 0.15f, 0.29f), 0.035f, default, 0.85f, 0.7f, new Vector2(0f, -0.035f));
+        switch (look)
+        {
+            case 0: return new Person { skin = FAIR, hair = BROWN_HAIR, cut = Hair.Short, headgear = Hat.Beanie, hat = OCHRE, top = BLUE, legs = KHAKI };
+            case 1: return new Person { isFemale = true, skin = TAN, hair = BLACK_HAIR, cut = Hair.Tail, top = OCHRE, legs = DENIM };
+            case 2: return new Person { skin = BROWN, hair = BLACK_HAIR, headgear = Hat.Hood, hat = YELLOW, top = YELLOW, legs = DENIM * 0.85f };
+            case 3: return new Person { isFemale = true, skin = BROWN, hair = BLACK_HAIR, cut = Hair.Bun, headgear = Hat.Bandana, hat = CREAM, top = TEAL, legs = DENIM };
+            case 4: return new Person { skin = TAN, hair = GRAY_HAIR, cut = Hair.Short, headgear = Hat.Cap, hat = DEEP_BLUE, top = CREAM, legs = DEEP_BLUE * 0.9f };
+            default: return new Person { isFemale = true, skin = FAIR, hair = RED_HAIR, cut = Hair.Long, top = CAMEL, legs = KHAKI * 0.9f };
+        }
     }
 
-    private static void Head(MeshKit kit)
+    private static void Civilian(MeshKit kit, int look)
     {
-        kit.At(new Vector3(0f, 0f, 0.07f));
-        kit.Paint(SKIN).Brick(new Vector3(0f, 1.6f, 0.02f), new Vector3(0.19f, 0.24f, 0.21f), 0.05f, default, 1.08f);
-        kit.Paint(SHIRT * 0.75f).Bone(new Vector3(0f, 1.42f, -0.01f), new Vector3(0f, 1.54f, 0f), 0.12f, 0.1f, 6);
-        // A deep helmet with a brim, a band and goggles pushed up.
-        kit.Paint(HELMET).Lathe(new Vector3(0f, 1.63f, -0.005f), new Vector3(4f, 0f, 0f), new Vector3(1f, 1f, 1.14f), 8, true,
-            new Vector2(0.172f, 0f), new Vector2(0.17f, 0.07f), new Vector2(0.142f, 0.145f), new Vector2(0.08f, 0.19f), new Vector2(0.02f, 0.2f));
-        kit.Paint(HELMET * 0.8f).Brick(new Vector3(0f, 1.645f, 0.17f), new Vector3(0.24f, 0.025f, 0.1f), 0.01f, new Vector3(14f, 0f, 0f));
-        kit.Paint(STRAP).Lathe(new Vector3(0f, 1.63f, -0.005f), new Vector3(4f, 0f, 0f), new Vector3(1f, 1f, 1.14f), 8, false, new Vector2(0.18f, 0.025f), new Vector2(0.18f, 0.065f));
-        kit.Paint(GUN).Brick(new Vector3(0f, 1.71f, 0.175f), new Vector3(0.2f, 0.07f, 0.05f), 0.02f, new Vector3(-18f, 0f, 0f));
+        Person who = Someone(look);
+        Legs(kit, who, false, default);
+        Torso(kit, who, look != 4, look == 4 ? 0f : look == 5 ? 0.36f : 0.2f);
+        // Patched and frayed, but never the zombies' bare skin.
+        int worn = look % 2 == 0 ? 1 : -1;
+        kit.Limb(worn, 0.92f, 0f).Paint(who.legs * 1.35f).Brick(new Vector3(worn * 0.12f, 0.68f, -0.07f), new Vector3(0.11f, 0.13f, 0.05f), 0.005f, new Vector3(6f, 0f, 12f));
+        kit.Limb(-worn, 0.92f, 0f).Paint(who.legs * 0.8f).Tatters(new Vector3(-worn * 0.128f, 0.36f, 0.01f), 0.088f, 0.088f, 0.15f, 6, 1.2f);
+        kit.Limb(0f);
+        if (look == 3) Skirt(kit, TEAL);
+        if (look == 4) Vest(kit, who, OCHRE, STRAP); // A road worker's.
+        // The hoodie's hood hangs down his back.
+        if (look == 0) kit.Paint(BLUE * 0.85f).Brick(new Vector3(0f, 1.47f, -0.1f), new Vector3(0.27f, 0.1f, 0.16f), 0.04f);
+        // A checked shirt: two dark lines down the back and one across.
+        if (look == 1) kit.Paint(OCHRE * 0.62f).Brick(new Vector3(-0.09f, 1.27f, -0.115f), new Vector3(0.045f, 0.4f, 0.02f), 0f, new Vector3(8f, 0f, 0f)).Brick(new Vector3(0.09f, 1.27f, -0.115f), new Vector3(0.045f, 0.4f, 0.02f), 0f, new Vector3(8f, 0f, 0f)).Brick(new Vector3(0f, 1.3f, -0.12f), new Vector3(0.38f, 0.045f, 0.02f), 0f, new Vector3(8f, 0f, 0f));
+        Head(kit, who);
+        Pack[] packs = { Pack.School, Pack.Satchel, Pack.Duffel, Pack.School, Pack.Roll, Pack.Roll };
+        Color[] colors = { new Color(0.78f, 0.36f, 0.25f), WOOD * 1.2f, DEEP_BLUE, CAMEL, STRAP * 1.4f, STRAP * 1.5f };
+        Carry(kit, packs[look], colors[look], look == 4 ? BLUE * 0.85f : TEAL * 0.9f);
+        Arms(kit, who, look == 1 || look == 4 ? 0.6f : look == 3 ? 0f : 1f, who.skin);
+        Hold(kit, look % 2 == 0 ? Gun.Shotgun : Gun.Hunting);
     }
 
-    private static void Arm(MeshKit kit, int side, Vector3 elbow, Vector3 hand)
+    private static void Patched(MeshKit kit, int look)
     {
-        kit.At(Vector3.zero);
-        Vector3 shoulder = new Vector3(side * 0.255f, 1.4f, 0.03f);
-        kit.Paint(SHIRT).Bone(shoulder, elbow, 0.09f, 0.07f);
-        kit.Paint(SHIRT * 0.93f).Bone(elbow, Vector3.Lerp(elbow, hand, 0.9f), 0.072f, 0.05f);
-        kit.Paint(BOOTS * 1.3f).Brick(hand, new Vector3(0.085f, 0.09f, 0.11f), 0.025f);
-        // A shoulder plate, tilted outward so it catches the light from above.
-        kit.Paint(VEST).Brick(shoulder + new Vector3(side * 0.035f, 0.045f, 0f), new Vector3(0.15f, 0.08f, 0.2f), 0.03f, new Vector3(0f, 0f, side * -24f), 0.8f, 0.85f);
+        Person who = Someone(look);
+        Legs(kit, who, true, SCAVENGED * 0.75f);
+        Torso(kit, who, look != 4);
+        Vest(kit, who, look % 2 == 0 ? SCAVENGED : SCAVENGED * 0.8f, STRAP * 1.3f);
+        Head(kit, who);
+        Pack[] packs = { Pack.Frame, Pack.Roll, Pack.Duffel, Pack.Frame, Pack.School };
+        Color[] colors = { CANVAS, WOOD * 1.2f, DEEP_BLUE, CAMEL, CANVAS * 0.8f };
+        Color[] rolls = { BLUE * 0.8f, OCHRE * 0.85f, BLUE, TEAL, BLUE };
+        Carry(kit, packs[look], colors[look], rolls[look]);
+        Arms(kit, who, look == 1 || look == 4 || look == 3 ? 0.6f : 1f, STRAP * 1.3f);
+        // One shoulder each: whatever could be found.
+        int side = look % 2 == 0 ? 1 : -1;
+        kit.At(Vector3.zero).Paint(SCAVENGED * 1.1f).Brick(new Vector3(side * (who.Shoulder + 0.03f), 1.445f, 0.03f), new Vector3(0.16f, 0.09f, 0.21f), 0.03f, new Vector3(0f, 0f, side * -24f), 0.8f, 0.85f);
+        Hold(kit, look == 2 ? Gun.Shotgun : look == 0 || look == 4 ? Gun.Carbine : Gun.Hunting);
     }
 
-    // A little larger than life, or it would vanish at this distance. The muzzle is at (0.08, 1.27, 1.12).
-    private static void Rifle(MeshKit kit)
+    private static void Militia(MeshKit kit, int look)
     {
-        kit.At(new Vector3(0.08f, 1.27f, 0f));
-        kit.Paint(GUN).Brick(new Vector3(0f, 0f, 0.42f), new Vector3(0.07f, 0.12f, 0.42f), 0.02f);
-        kit.Paint(POUCH * 0.75f).Brick(new Vector3(0f, -0.01f, 0.1f), new Vector3(0.06f, 0.13f, 0.24f), 0.02f, new Vector3(-6f, 0f, 0f), 1f, 0.9f);
-        kit.Paint(POUCH * 0.75f).Brick(new Vector3(0f, 0f, 0.71f), new Vector3(0.075f, 0.09f, 0.22f), 0.02f);
-        kit.Paint(GUN).Bone(new Vector3(0f, 0.01f, 0.8f), new Vector3(0f, 0.01f, 1.08f), 0.026f, 0.026f, 4);
-        kit.Paint(GUN * 0.8f).Bone(new Vector3(0f, 0.01f, 1.03f), new Vector3(0f, 0.01f, 1.12f), 0.042f, 0.042f, 5);
-        kit.Paint(GUN * 1.2f).Brick(new Vector3(0f, -0.13f, 0.44f), new Vector3(0.05f, 0.2f, 0.09f), 0.015f, new Vector3(-16f, 0f, 0f));
-        kit.Paint(GUN * 1.2f).Brick(new Vector3(0f, 0.09f, 0.43f), new Vector3(0.055f, 0.06f, 0.18f), 0.015f);
+        Person[] people =
+        {
+            new Person { skin = FAIR, hair = BROWN_HAIR, cut = Hair.Short, headgear = Hat.Cap, hat = DEEP_BLUE },
+            new Person { isFemale = true, skin = BROWN, hair = BLACK_HAIR, cut = Hair.Bun },
+            new Person { skin = TAN, hair = BLACK_HAIR, cut = Hair.Short, headgear = Hat.Bandana, hat = OCHRE },
+            new Person { isFemale = true, skin = FAIR, hair = BLOND_HAIR, cut = Hair.Braid, headgear = Hat.Cap, hat = DEEP_BLUE }
+        };
+        Person who = people[look];
+        who.top = look % 2 == 0 ? BLUE : BLUE * 0.92f;
+        who.legs = new Color(0.34f, 0.4f, 0.5f);
+        Legs(kit, who, true, MILITIA * 0.8f);
+        Torso(kit, who);
+        Vest(kit, who, MILITIA, MILITIA * 0.78f);
+        Head(kit, who, look == 2 ? OCHRE * 0.9f : default);
+        Carry(kit, look == 1 || look == 2 ? Pack.Frame : Pack.School, CANVAS, DEEP_BLUE);
+        Arms(kit, who, look == 2 ? 0.6f : 1f, STRAP * 1.2f);
+        Shoulders(kit, who, MILITIA, 1f);
+        Hold(kit, Gun.Rifle);
+    }
+
+    // The only ones with helmets and plates, in one uniform. Two kinds of helmet and pack tell them apart.
+    private static void Guard(MeshKit kit, int look)
+    {
+        var who = new Person
+        {
+            isFemale = look % 2 == 1, skin = look == 0 || look == 3 ? TAN : look == 1 ? FAIR : BROWN, hair = look == 1 ? BLOND_HAIR : BLACK_HAIR,
+            cut = look == 1 ? Hair.Tail : look == 3 ? Hair.Braid : Hair.None, headgear = look == 0 || look == 3 ? Hat.Visor : Hat.Helmet, hat = PLATE, top = DEEP_BLUE, legs = DEEP_BLUE * 0.62f, bulk = look % 2 == 0 ? 0.93f : 1f
+        };
+        Legs(kit, who, true, PLATE * 0.9f);
+        for (int side = -1; side <= 1; side += 2) kit.Limb(side, 0.92f, 0f).Paint(PLATE * 0.85f).Brick(new Vector3(side * 0.13f, 0.32f, 0.045f), new Vector3(0.13f, 0.24f, 0.09f), 0.025f).Brick(new Vector3(side * 0.15f, 0.76f, 0.03f), new Vector3(0.11f, 0.22f, 0.19f), 0.025f);
+        kit.Limb(0f);
+        Torso(kit, who);
+        Vest(kit, who, PLATE, DEEP_BLUE * 0.8f);
+        kit.At(Vector3.zero).Paint(PLATE * 0.95f).Brick(new Vector3(0f, 1.36f, 0.23f), new Vector3(0.3f, 0.19f, 0.06f), 0.02f, new Vector3(8f, 0f, 0f), 1.1f);
+        kit.Paint(DEEP_BLUE).Lathe(new Vector3(0f, 1.46f, 0.03f), default, new Vector3(1f, 1f, 0.9f), 8, false, new Vector2(0.18f, 0f), new Vector2(0.15f, 0.075f));
+        Head(kit, who, DEEP_BLUE * 0.8f);
+        Carry(kit, look < 2 ? Pack.Hard : Pack.Frame, look < 2 ? PLATE * 0.85f : CANVAS * 0.95f, DEEP_BLUE);
+        Arms(kit, who, 1f, GUN * 1.3f);
+        Shoulders(kit, who, PLATE, 1.15f, BLUE);
+        Hold(kit, Gun.Rifle);
     }
 }
