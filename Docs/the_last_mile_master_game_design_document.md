@@ -201,6 +201,8 @@ Sanctuary's visual aesthetic evolves across **4 cohesive visual ranks** tied dir
 
 **The main menu shows the way home.** The player's own squad walks toward Sanctuary in the evening: the hero, exactly the Specialists who are equipped, and the vehicle of the next stage. The gate ahead is the one of the player's own Rank.
 
+**The campaign is a paper road map** with all 30 stages, from HOME at the lower end to Ground Zero at the upper one. Cleared stops are crossed off, bosses are circled in red, what lies ahead is faint, and the vehicle stands at the next stage. Below it: what the stage pays, who goes, who is at risk, and START RUN. Endless is a loop somebody drew beside the road after Stage 5.
+
 ### Recovery & Roguelite Permadeath: One-Time Medevac (`Scarred`)
 * **No Real-Time Recovery Clocks:** Newly rescued Specialists stabilize at the Hospital and automatically become `Ready` after **1 completed run**.
 * **Downed Specialists:** Failing a raid downs all equipped Specialists, placing them in Hospital Trauma Care.

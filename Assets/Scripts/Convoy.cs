@@ -47,11 +47,17 @@ public class Convoy : MonoBehaviour
     private float? leavingAt;
     private bool isSkipPressed;
 
-    // Null if the squad is on its own there.
-    private static Convoy PrefabOf(int stageNumber)
+    /// <summary>The vehicle of a stage. Null if the squad is on its own there.</summary>
+    public static string NameOf(int stageNumber)
     {
         int arc = stageNumber == LAST_STAGE ? VEHICLES.Length - 1 : Mathf.Max(0, stageNumber - 1) / STAGES_PER_ARC;
-        return arc < VEHICLES.Length ? Resources.Load<Convoy>(FOLDER + VEHICLES[arc]) : null;
+        return arc < VEHICLES.Length ? VEHICLES[arc] : null;
+    }
+
+    private static Convoy PrefabOf(int stageNumber)
+    {
+        string name = NameOf(stageNumber);
+        return name != null ? Resources.Load<Convoy>(FOLDER + name) : null;
     }
 
     /// <summary>

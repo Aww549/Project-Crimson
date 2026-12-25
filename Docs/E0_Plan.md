@@ -305,8 +305,8 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 4b. The people, part A | A face for each of the 44 names, off duty in the camp. Square portraits with a broken, bloody frame for Scarred. Effects under each deployed Specialist. Patients in beds (done, passed on 2026-12-26) | No |
 | 4b. The life, part B | The hero's own corner, breathing, vendors at work, short talks at the fire, a gardener, a zombie outside, a guard, HOME over the gate at Rank 4 (done, passed on 2026-12-26) | No |
 | 5a. Camp fixes and main menu | The Campfire sign goes, the fire and the hero's corner get more room. A new menu background with the player's own squad, vehicle and gate, and a new title on one line (done, passed on 2026-12-26 with changes: no road under the title, a larger camp, people inside the gate, no bubble over the hero) | No |
-| 5b. Road map | The campaign as a worn paper map with all 30 stages, and one shared launch part for Campaign and Endless (in progress) | No |
-| 5c. During and after the run | HUD on one line, the vehicle drives off into the mist, new results with a 2x LOOT button without a number. Only after 5b passes | No |
+| 5b. Road map | The campaign as a worn paper map with all 30 stages, and one shared launch part for Campaign and Endless (done, passed on 2026-12-26) | No |
+| 5c. A map that talks back, a broken road, and the end of a run | Notes and more drawings on the map, a road beyond Stage 30 that is out for now, HOME built from scrap, real cracks and potholes. Then the HUD on one line, the vehicle drives off into the mist, results with a strip of the map, and remarks of the squad that stay on the map and are said in the main menu (in progress) | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
 | 7. Phone build | The next APK, only once the pacing is tested | |
 | 8. Tablet and PC | See "Phone, tablet and PC" below. The last wide layouts, scenery out to the edges, input, settings, and both builds | No |
@@ -369,6 +369,14 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Framing:** the same width on every phone. On a wide screen the menu takes 940 units on the left (`MenuBackdrop.WIDE_MENU`), and the road leads to the middle of the rest.
 - **Title:** `TitleLockup.prefab`, also from `MenuArt`. THE at the left, above LAST MILE in one line with worn paint (`Title_Worn.mat`), and the motto as wide as the name.
 - **Cost:** 81 draw calls with the phone's settings, 4.3 MB of meshes, no memory per frame.
+
+**Step 5b, as built**
+- **The sheet:** `MapArt.cs` (menu *Generate Road Map*) draws it with `InkPage.cs`: paper, height lines, folds, the printed road, and drawings and names by hand. Three pictures in `Resources/UI/Map`, loaded when the map opens for the first time.
+- **`MapRoute`** knows where every stop is. The drawing and the game both ask it, so run Generate Road Map after any change there.
+- **`RoadMap`** puts on it what changes: stops, crosses, the red way so far (`MapLine`), a veil over what lies ahead, a light behind the next stage, and the vehicle. If a stage was cleared since the last look, the vehicle drives on. The loop beside stage 5 opens Endless.
+- **`LaunchFooter`** is the shared lower part: stage, place, pay, squad with portraits, warnings, SANCTUARY and START RUN. At the bottom of an upright screen, at the left of a wide one. The squad row leads to Sanctuary too.
+- **Endless** shows the bests on a torn corner of the same map, and the own record as the next goal.
+- **Cost:** 4.6 MB of pictures, no memory per frame.
 
 **Decided after step 4b (2026-12-26)**
 - **Draw calls:** the limit is 200 now, measured with the phone's settings (`Mobile_RPAsset`). The Editor counts about twice as many with the PC settings.
