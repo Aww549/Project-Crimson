@@ -35,7 +35,25 @@ public static class ArtReview
         public bool isSquad;
     }
 
-    public static readonly Subject SHAMBLER = new Subject { name = "Shambler", prefab = "Assets/Prefabs/Zombie.prefab", rootY = 1f };
+    public static readonly Subject SHAMBLER = Shambler(0);
+    public static readonly Subject HEAVY = new Subject { name = "Heavy", prefab = "Assets/Prefabs/HeavyZombie_Prefab.prefab", rootY = 1.3f };
+    public static readonly Subject SPITTER = new Subject { name = "Spitter", prefab = "Assets/Prefabs/SpitterZombie_Prefab.prefab", rootY = 1f };
+
+    public static Subject Shambler(int look) => Zombie("Shambler", "Assets/Prefabs/Zombie.prefab", 1f, look);
+
+    public static Subject Runner(int look) => Zombie("Runner", "Assets/Prefabs/RunnerZombie_Prefab.prefab", 0.96f, look);
+
+    private static Subject Zombie(string name, string prefab, float rootY, int look) => new Subject { name = name + look, prefab = prefab, mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"Assets/Prefabs/Figures/{name}_{look}.asset"), rootY = rootY };
+
+    public static List<Subject> Zombies()
+    {
+        var zombies = new List<Subject>();
+        for (int look = 0; look < ZombieArt.SHAMBLERS; look++) zombies.Add(Shambler(look));
+        for (int look = 0; look < ZombieArt.RUNNERS; look++) zombies.Add(Runner(look));
+        zombies.Add(HEAVY);
+        zombies.Add(SPITTER);
+        return zombies;
+    }
 
     private static FigureLibrary Library => AssetDatabase.LoadAssetAtPath<FigureLibrary>("Assets/Resources/FigureLibrary.asset");
 
@@ -83,8 +101,9 @@ public static class ArtReview
         QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>($"Assets/Settings/{pipeline}_RPAsset.asset");
         try
         {
-            var subjects = new List<Subject>(People()) { SHAMBLER };
-            foreach (Subject subject in new[] { Leader(1), Rifleman(1, 0), SHAMBLER }) Sheet(subject, label, report);
+            List<Subject> subjects = People();
+            subjects.AddRange(Zombies());
+            foreach (Subject subject in new[] { Leader(1), Rifleman(1, 0), SHAMBLER, Runner(0), HEAVY, SPITTER }) Sheet(subject, label, report);
             Lineups(label);
             Table(subjects, report);
             Sectors(label);
@@ -145,18 +164,29 @@ public static class ArtReview
             Lineup(group, $"{kind}_{label}");
         }
         Lineup(new List<Subject> { Stranded(false), Stranded(true), SHAMBLER, Rifleman(1, 5) }, "Stranded_" + label);
+        ZombieLineups(label);
     }
 
-    public static void Lineup(List<Subject> group, string name)
+    /// <summary>The dead: all Shamblers, the four kinds, and Shamblers between the civilians of Rank 1.</summary>
+    public static void ZombieLineups(string label)
+    {
+        List<Subject> all = Zombies();
+        Lineup(all.GetRange(0, ZombieArt.SHAMBLERS), "Shamblers_" + label);
+        Lineup(new List<Subject> { Shambler(1), Runner(0), Runner(1), SPITTER, HEAVY }, "Zombies_" + label, 1.9f);
+        var mixed = new List<Subject>();
+        for (int i = 0; i < 4; i++) mixed.AddRange(new[] { Shambler(i * 2 + i / 2 % 2), Rifleman(1, i) });
+        Lineup(mixed, "ZombiesAndRank1_" + label);
+    }
+
+    public static void Lineup(List<Subject> group, string name, float apart = 1.35f)
     {
         const int WIDTH = 1500, HEIGHT = 560;
-        const float APART = 1.35f;
         var rows = new List<Texture2D>();
         using (var set = new Stage(Biome("Outskirts").Look(2), 2))
         {
             var models = new List<GameObject>();
-            for (int i = 0; i < group.Count; i++) models.Add(set.Add(group[i], new Vector3((i - (group.Count - 1) * 0.5f) * APART, 0f, 0f)));
-            float back = Mathf.Max(4f, group.Count * APART * 0.62f);
+            for (int i = 0; i < group.Count; i++) models.Add(set.Add(group[i], new Vector3((i - (group.Count - 1) * 0.5f) * apart, 0f, 0f)));
+            float back = Mathf.Max(4f, group.Count * apart * 0.62f);
             // The game's own angle, then the front.
             set.Look(new Vector3(0f, 1f + back * 0.62f, -back), new Vector3(0f, 0.95f, 0f), 34f);
             rows.Add(set.Shoot(WIDTH, HEIGHT));
@@ -427,7 +457,11 @@ public static class ArtReview
         {
             Squad(rank, 3, 10, new Vector3(-2.5f, 0f, 0f));
             Vector2[] zombies = { new Vector2(-2.9f, 10f), new Vector2(-1.8f, 13f), new Vector2(2.4f, 12f), new Vector2(2f, 17f), new Vector2(3.1f, 20f), new Vector2(-2.4f, 24f), new Vector2(2.6f, 28f), new Vector2(-2.7f, 35f), new Vector2(2.3f, 45f) };
-            foreach (Vector2 at in zombies) Add(SHAMBLER, new Vector3(at.x, 0f, at.y));
+            for (int i = 0; i < zombies.Length; i++)
+            {
+                Subject zombie = i == 2 ? Runner(0) : i == 5 ? HEAVY : i == 6 ? SPITTER : i == 7 ? Runner(1) : Shambler(i * 3 % ZombieArt.SHAMBLERS);
+                Add(zombie, new Vector3(zombies[i].x, 0f, zombies[i].y));
+            }
         }
 
         public void Squad(int rank, int specialists, int riflemen, Vector3 center)

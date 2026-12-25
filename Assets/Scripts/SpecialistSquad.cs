@@ -124,7 +124,7 @@ public class SpecialistSquad : MonoBehaviour
         Transform visual = Instantiate(archetype.visualPrefab, transform).transform;
         MeshFilter figure = visual.GetComponentInChildren<MeshFilter>();
 #if !SWARM_SIM
-        figure.sharedMesh = FigureLibrary.Instance.Specialist(archetype.specialistClass, specialist.tier, SpecialistRules.IsFemale(specialist));
+        figure.sharedMesh = FigureLibrary.Instance.Specialist(archetype.specialistClass, TestLooks.Tier(specialist.tier),SpecialistRules.IsFemale(specialist));
 #endif
         var unit = new Unit
         {

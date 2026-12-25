@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 8435245419965457777}
   - component: {fileID: 2464590053999463882}
   - component: {fileID: 548598101023454052}
+  - component: {fileID: 5349855835879155143}
+  - component: {fileID: 7098496047717017796}
   m_Layer: 9
   m_Name: RunnerZombie_Prefab
   m_TagString: Untagged
@@ -33,7 +35,7 @@ Transform:
   m_LocalScale: {x: 0.83, y: 0.96, z: 0.83}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7628420100710120190}
+  - {fileID: 1873331973413034930}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &7324986527825555532
@@ -106,7 +108,7 @@ MonoBehaviour:
   lungeDistance: 9
   lungeSpeed: 14.5
   hitFlash: {fileID: 548598101023454052}
-  hitPunch: {fileID: 0}
+  hitPunch: {fileID: 5349855835879155143}
   healthBar: {fileID: 0}
 --- !u!114 &548598101023454052
 MonoBehaviour:
@@ -122,6 +124,36 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitFlash
   targetRenderer: {fileID: 6324092945355731018}
   extraRenderers: []
+--- !u!114 &5349855835879155143
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2982229027328376070}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfaeb4a6c43d5fb41a6f66a4e4657ab4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitPunch
+  visual: {fileID: 7628420100710120190}
+  recoil: 10
+--- !u!114 &7098496047717017796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2982229027328376070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c161ba3bf3bbe3b42aed6ace8c8b1fe8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieLook
+  figure: {fileID: 3106821995038641215}
+  looks:
+  - {fileID: 4300000, guid: 0b534cf072acdf84f93a90b0eaf1f98f, type: 2}
+  - {fileID: 4300000, guid: 64d8b708212b32b4081d526f0d18371a, type: 2}
 --- !u!1 &4049294209619481861
 GameObject:
   m_ObjectHideFlags: 0
@@ -153,7 +185,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5291303719480636163}
+  m_Father: {fileID: 1873331973413034930}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3106821995038641215
 MeshFilter:
@@ -162,7 +194,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4049294209619481861}
-  m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 0b534cf072acdf84f93a90b0eaf1f98f, type: 2}
 --- !u!23 &6324092945355731018
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -188,7 +220,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2288d971fe3269743a63965cd9bb46a4, type: 2}
+  - {fileID: 2100000, guid: 0504ceb8746f55440942773608fb32fd, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -212,3 +244,35 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &4795332817467487779
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1873331973413034930}
+  m_Layer: 9
+  m_Name: Unstretch
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1873331973413034930
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4795332817467487779}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1.2048193, y: 1.0416667, z: 1.2048193}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7628420100710120190}
+  m_Father: {fileID: 5291303719480636163}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

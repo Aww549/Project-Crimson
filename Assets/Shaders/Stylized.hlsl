@@ -27,6 +27,9 @@ half4 _RimColor;
 #define WALK_SQUAD 1
 #define WALK_ZOMBIE 2
 #define BRACED_ANGLE 0.32
+// As far as every zombie's lunge reaches; ModelArt checks that. From there on its feet also cover part of the gap it closes.
+#define LUNGE_DISTANCE 9.0
+#define LUNGE_STRIDE 0.35
 
 struct StylizedAttributes
 {
@@ -45,7 +48,9 @@ void ApplyWalk(inout StylizedAttributes input)
     float objectZ = UNITY_MATRIX_M._m23;
     bool isSquad = _Walk < WALK_SQUAD + 0.5;
     // Whoever walks farther back is out of step with those in front, or the squad would march.
-    float travelled = isSquad ? _RoadScrollDist + (objectZ - _RoadScrollDist) * 1.3 : -objectZ;
+    // A lunging zombie keeps up with the squad, so it hardly moves over the road itself, and would glide without the gap.
+    float ahead = objectZ - _RoadScrollDist;
+    float travelled = isSquad ? _RoadScrollDist + ahead * 1.3 : max(0.0, LUNGE_DISTANCE - ahead) * LUNGE_STRIDE - objectZ;
     float stride = isSquad ? _SquadPose.x : 1.0;
 
     float swing, lift;

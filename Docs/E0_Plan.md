@@ -35,7 +35,7 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
 7. **Muzzle flashes** look like real ones: a white-hot core, a tongue of flame along the barrel and side spikes.
 8. **Graphics presets** in Settings on phones: Low (0.7 scale, 2x MSAA), Medium (0.8, 4x, the default), High (1.0, 2x) and Ultra (1.0, 4x, sharper soft shadows). They replace the choice between two settings in adjustment 4.
 
-**E0 passed its playtest on 2026-12-24.** Medium stays the default graphics preset. The Frame Debugger check of zombie batching is still open and blocks nothing.
+**E0 passed its playtest on 2026-12-24.** Medium stays the default graphics preset. The Frame Debugger check of zombie batching was closed in E2b (see E2 details).
 
 **Narrative-driven art direction, decided on 2026-12-24 for E1 onward. These win over the old rules for dusk, type colors, 25 L* and triangles anywhere below:**
 
@@ -71,7 +71,7 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
     - A chosen character needs a save field.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
 - **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's **X** (`CampUI`) becomes a Back icon, because it returns to the previous view and not always to the Main Menu. The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run. GDD section 7 still describes the X and changes with it.
-- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (leader and formation revised, awaiting playtest), then **E2b Zombies**. Each later gate rechecks how well the figures read.
+- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (built, awaiting playtest). Each later gate rechecks how well the figures read.
 - **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes at the end of E2b, not E2a.
 
 **Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
@@ -127,7 +127,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | Road L* 35 to 55, saturation up to 30% | Outskirts 61, white lane dashes 91 | Dusk roads, worn dashes at about 60 |
 | No pure flat color blocks | Red, orange, pink, magenta, lime and white bodies | Pale flesh plus cloth. Squad in muted gear with class accents |
 | All power gates blue, green means healing | Green Riflemen, blue damage | Riflemen `#009E73`, damage `#0072B2`, Shield `#56B4E9`, Overdrive `#F0E442`, Reset `#CC79A7` toward purple, Vault `#E69F00`, danger `#D55E00` |
-| Danger is vermillion with chevrons and a closing border | Pure red fill | Restyled. Infection stays magenta, with a vermillion edge on anything that hurts |
+| Danger is vermillion with chevrons and a closing border | Pure red fill | Restyled. Infected bosses and screams stay magenta, acid is yellow-green since E2b, with a vermillion edge on anything that hurts |
 | Telegraphs never shorten | Warnings start at 1.5 to 1.8 s, then shrink 12% per boss cycle, never under 0.7 s | **Unchanged**: it is gameplay, and still above the 680 ms floor. The final flash fits inside the existing time |
 | Hit-stop by freezing time | `HitPunch` freezes only the visual | Stay visual-only, on real time, longest request wins. A global freeze would delay the player's input |
 | Camera shake as trauma squared | Directional kick that already fades quadratically | Same strength curve, but keep the direction: a slam should push toward its lane |
@@ -239,7 +239,15 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Shield wall:** a small see-through honeycomb of 17 cells, 1.9 m ahead of the squad, instead of the bubble that hid the leader. It breaks into its cells. `ShieldWall` holds its place, shape and rule. **This changes gameplay on purpose:** a lunging zombie is absorbed when it runs into the wall, about 1.4 m earlier than before. One that comes in from the side, a slam or a pool still has to reach the squad itself. New golden batch: `E2a_shield`.
 - **Squad shapes:** Sniper tall and hooded with a long barrel, Engineer boxy with backpack and mast, Grenadier broad with a drum launcher. Tier 1 bare, Tier 2 vest and pack, Tier 3 full armor with a gold accent.
 - **Variants** come from the name (`survivorName`), as you decided earlier. No save change.
-- **Zombie shapes:** Shambler upright and lopsided, Runner low and leaning forward, Heavy wide with a bone shoulder plate, Spitter thin with a swollen throat.
+- **Zombie shapes (E2b):** 8 Shamblers, four men and four women in torn rust, moss, slate and plum, lopsided and reaching. 2 Runners on all fours with a humped back. A bloated Heavy with bone plates over one shoulder. A gaunt Spitter in a hospital gown with a glowing throat. No wounds: cloth, bare feet and posture tell it. All share `Zombie.mat`.
+- **Zombie looks:** `ZombieLook` swaps the shared mesh on every spawn, never the same one twice in a row, with its own randomness. Off under `SWARM_SIM`.
+- **Acid is yellow-green** (`Acid.mat`), like the throat it comes from, for Spitters and Patient Zero. Magenta is left to screams, the Siren and Patient Zero himself.
+- **`Unstretch`:** an empty parent between root and `Visual` on Heavy and Runner undoes the stretch of the root. Without it, a tilting model is skewed.
+- **Lunge walk:** within 9 m the feet also follow the closing gap, so nothing glides. The 9 is in `Stylized.hlsl` too, and `ModelArt` stops if a prefab says otherwise.
+- **Hit reactions:** `HitPunch` tips Shamblers, Runners and Spitters back 10 degrees and settles within 0.16 s. Heavies and bosses keep their hit-stop. The 0.3 s gap of Reduced Flashes works now; before, every flash cleared it.
+- **Measured on 2026-12-25:** the 12 zombie meshes take **1.3 MB**. Scenery, figures and older meshes together are **42.9 MB** of the 60 MB budget.
+- **Batching, checked in the Frame Debugger** on the Mobile pipeline with 38 zombies, lunges and flinches included: every zombie is in an SRP batch. Batches only split where another shader is drawn in between.
+- **Phone test buttons** in About, development builds only: UNLOCK STAGES opens every stage and LOOKS cycles through Ranks and Tiers. Neither is saved, but runs count as normal.
 
 **E4 details**
 - **Arches (Shield, Overdrive, Reset):** concrete plinths, braced steel uprights, cable runs and glowing emitter pods, with a different top shape for each. Shutter, padlock and chevrons stay.

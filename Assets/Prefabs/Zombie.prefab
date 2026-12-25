@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 620080883171291324}
-  m_Mesh: {fileID: 4300000, guid: 8b1c4ef6b1af6514698ee24f976ed8c6, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 4bd6546a1fcadd14d9edd2d8616327f3, type: 2}
 --- !u!23 &7647079383128425458
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -103,6 +103,8 @@ GameObject:
   - component: {fileID: 6106681379256179944}
   - component: {fileID: 8435245419965457777}
   - component: {fileID: 7122414938978110959}
+  - component: {fileID: 565038348872828034}
+  - component: {fileID: 8387479987248751409}
   m_Layer: 9
   m_Name: Zombie
   m_TagString: Untagged
@@ -169,7 +171,7 @@ MonoBehaviour:
   lungeDistance: 9
   lungeSpeed: 10.5
   hitFlash: {fileID: 7122414938978110959}
-  hitPunch: {fileID: 0}
+  hitPunch: {fileID: 565038348872828034}
   healthBar: {fileID: 0}
 --- !u!54 &8435245419965457777
 Rigidbody:
@@ -212,3 +214,39 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitFlash
   targetRenderer: {fileID: 7647079383128425458}
   extraRenderers: []
+--- !u!114 &565038348872828034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2982229027328376070}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfaeb4a6c43d5fb41a6f66a4e4657ab4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitPunch
+  visual: {fileID: 6313213530495311003}
+  recoil: 10
+--- !u!114 &8387479987248751409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2982229027328376070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c161ba3bf3bbe3b42aed6ace8c8b1fe8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieLook
+  figure: {fileID: 818351763520173520}
+  looks:
+  - {fileID: 4300000, guid: 4bd6546a1fcadd14d9edd2d8616327f3, type: 2}
+  - {fileID: 4300000, guid: fdfde555f42def14190bd1123693e9dd, type: 2}
+  - {fileID: 4300000, guid: e8d523fecf4d50d44b5c80da542c99e2, type: 2}
+  - {fileID: 4300000, guid: c8b19d260b0abc849a83f66ee4661636, type: 2}
+  - {fileID: 4300000, guid: 256e1e6ecc4177a4cab9f9f331244a17, type: 2}
+  - {fileID: 4300000, guid: 14700e9dadc38be4884a935b9c901bd4, type: 2}
+  - {fileID: 4300000, guid: 09990a4fab9d82844b2527b4b3312479, type: 2}
+  - {fileID: 4300000, guid: 5dd0184fd53ca77459ac25a595be4ac0, type: 2}

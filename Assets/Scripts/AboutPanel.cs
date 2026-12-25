@@ -68,9 +68,24 @@ public class AboutPanel : MonoBehaviour
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-    // For testing the first minutes on a phone. Release builds do not have them.
+    // For testing on a phone. Release builds do not have them.
     private void AddTestButtons(MenuFactory factory)
     {
+#if !SWARM_SIM
+        // Below BACK. Neither is saved.
+        Button unlock = null, looks = null;
+        string UnlockLabel() => CampaignRules.IsAllUnlockedForTest ? "ALL STAGES OPEN" : "UNLOCK STAGES";
+        unlock = factory.Button(transform, UnlockLabel(), new Vector2(-215f, -690f), new Vector2(410f, 96f), () =>
+        {
+            CampaignRules.IsAllUnlockedForTest = !CampaignRules.IsAllUnlockedForTest;
+            MenuFactory.SetButton(unlock, UnlockLabel(), true);
+        });
+        looks = factory.Button(transform, TestLooks.Label, new Vector2(215f, -690f), new Vector2(410f, 96f), () =>
+        {
+            TestLooks.Next();
+            MenuFactory.SetButton(looks, TestLooks.Label, true);
+        });
+#endif
         Button reset = null, newGame = null;
         reset = factory.Button(transform, "RESET TUTORIAL", new Vector2(-215f, -407f), new Vector2(410f, 96f), () =>
         {

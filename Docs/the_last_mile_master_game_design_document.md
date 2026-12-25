@@ -61,7 +61,7 @@ Waves escalate dynamically across each stage and include brief **Breather Waves*
 * **Normal (Shambler):** Baseline horde threat that creates stack depth in a lane.
 * **Fast Runner:** High-speed sprinter that punishes autopilot and forces urgent lane snaps.
 * **Heavy Tank:** High-HP anchor that absorbs sustained gunfire and body-blocks shots meant for threats behind it.
-* **Spitter** *(Quarantine, from Stage 17)*: Keeps walking slowly and spits infected pools into the squad's lane, at least two seconds ahead. It never closes both lanes at once. Kill it early or keep weaving. Never appears in Endless.
+* **Spitter** *(Quarantine, from Stage 17)*: Keeps walking slowly and spits yellow-green acid pools into the squad's lane, at least two seconds ahead. It never closes both lanes at once. Kill it early or keep weaving. Never appears in Endless.
 
 ### Shoot-to-Break Gates (Run Ceiling & Risk/Reward)
 Permanent Sanctuary upgrades set your **starting floor**; mid-run gates control your **temporary power ceiling** and reset after every stage. Gates must be shot to break and show live visual feedback (hit flash, damage to the barricade, a growing Vault payout) on every bullet impact:

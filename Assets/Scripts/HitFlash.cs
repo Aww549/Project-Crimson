@@ -66,10 +66,10 @@ public class HitFlash : MonoBehaviour
         if (Time.time >= endTime) enabled = false;
     }
 
-    // Also runs when a pooled object is released mid-flash, so it never respawns white.
+    // After every flash, and also when a pooled object is released mid-flash, so it never respawns white. The gap between
+    // reduced flashes must outlast this.
     void OnDisable()
     {
-        nextHitTime = 0f;
         Show(restState);
     }
 

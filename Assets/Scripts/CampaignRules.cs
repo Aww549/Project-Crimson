@@ -23,8 +23,16 @@ public static class CampaignRules
         // Headless runs share these preferences, so they ignore it.
         if (!Application.isBatchMode && UnityEditor.EditorPrefs.GetBool(UNLOCK_ALL_KEY, false)) return number > 0;
 #endif
+#if (UNITY_EDITOR || DEVELOPMENT_BUILD) && !SWARM_SIM
+        if (IsAllUnlockedForTest) return number > 0;
+#endif
         return number > 0 && number <= data.currentStage;
     }
+
+#if (UNITY_EDITOR || DEVELOPMENT_BUILD) && !SWARM_SIM
+    /// <summary>The same for a phone, from a button in About. Forgotten when the game closes.</summary>
+    public static bool IsAllUnlockedForTest;
+#endif
 
     /// <summary>Full on the first clear. Replays pay half for a boss stage and nothing for the rest.</summary>
     public static int StageReward(StageData stage, int number, bool isReplay)

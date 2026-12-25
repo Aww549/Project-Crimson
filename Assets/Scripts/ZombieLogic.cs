@@ -37,7 +37,6 @@ public class ZombieLogic : EnemyTarget
     public float lungeSpeed = 9f;
 
     [SerializeField] private HitFlash hitFlash;
-    [Tooltip("Heavies only.")]
     [SerializeField] private HitPunch hitPunch;
     [Tooltip("Heavies only.")]
     [SerializeField] private EnemyHealthBar healthBar;
@@ -158,7 +157,9 @@ public class ZombieLogic : EnemyTarget
         else
         {
             if (healthBar != null) healthBar.Show(currentHealth / fullHealth);
-            if (isHeavy) hitPunch.Punch();
+#if !SWARM_SIM
+            if (hitPunch != null) hitPunch.Punch();
+#endif
             AudioManager.Play(isHeavy ? SoundId.HeavyThud : SoundId.ZombieHit);
         }
     }

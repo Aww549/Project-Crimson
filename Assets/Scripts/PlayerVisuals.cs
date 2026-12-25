@@ -77,7 +77,7 @@ public class PlayerVisuals : MonoBehaviour
         get
         {
             GameDataManager manager = GameDataManager.Instance;
-            return manager != null ? SanctuaryRules.Tier(manager.gameData, manager.SanctuaryConfig) : 1;
+            return TestLooks.Rank(manager != null ? SanctuaryRules.Tier(manager.gameData, manager.SanctuaryConfig) : 1);
         }
     }
 
