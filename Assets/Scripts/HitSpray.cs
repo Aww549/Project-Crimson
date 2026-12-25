@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// The blood and sparks that fly off whatever a bullet hits, and the shots of the riflemen in the background. CombatFx owns the only one. Five particle systems with a
+/// The blood and sparks that fly off whatever a bullet hits, and the shots of the riflemen in the background. CombatFx owns the only one. Six particle systems with a
 /// fixed size, each drawn in one call, so any number of hits costs the same and allocates nothing.
 /// </summary>
 public class HitSpray : MonoBehaviour
@@ -22,6 +22,7 @@ public class HitSpray : MonoBehaviour
     private const float TRACER_SPEED = 75f;
     private const float TRACER_SIZE = 0.05f;
     private const float SHARD_GRAVITY = 0.7f;
+    private const int MAX_DUST = 110;
 
     // Dark and matte, and never as bright as a warning.
     private static readonly Color FRESH = new Color(0.5f, 0.012f, 0.016f);
@@ -36,6 +37,7 @@ public class HitSpray : MonoBehaviour
     private ParticleSystem sparks;
     private ParticleSystem tracers;
     private ParticleSystem shards;
+    private ParticleSystem dust;
     // Never UnityEngine.Random: spawns share that.
     private readonly System.Random random = new System.Random();
 
@@ -49,6 +51,13 @@ public class HitSpray : MonoBehaviour
         spray.stains = spray.AddSystem("Stains", palette.bloodMaterial, MAX_STAINS, 0f, ParticleSystemRenderMode.HorizontalBillboard);
         spray.tracers = spray.AddSystem("Tracers", palette.sparkMaterial, MAX_TRACERS, 0f, ParticleSystemRenderMode.Stretch);
         spray.shards = spray.AddSystem("ShieldShards", palette.shieldMaterial, ShieldWall.CELLS, SHARD_GRAVITY, ParticleSystemRenderMode.Mesh);
+        spray.dust = spray.AddSystem("Dust", palette.bloodMaterial, MAX_DUST, 0f, ParticleSystemRenderMode.Mesh);
+        var cloud = spray.dust.GetComponent<ParticleSystemRenderer>();
+        cloud.mesh = Puff();
+        cloud.enableGPUInstancing = false;
+        ParticleSystem.SizeOverLifetimeModule growing = spray.dust.sizeOverLifetime;
+        growing.enabled = true;
+        growing.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.35f, 1f, 1f));
         var view = spray.shards.GetComponent<ParticleSystemRenderer>();
         view.mesh = palette.shieldCell;
         view.alignment = ParticleSystemRenderSpace.World;
@@ -173,6 +182,53 @@ public class HitSpray : MonoBehaviour
                 angularVelocity3D = new Vector3(Range(-420f, 420f), Range(-420f, 420f), Range(-200f, 200f))
             };
             shards.Emit(shard, 1);
+        }
+    }
+
+    // A small lump with flat faces, lighter on top. The same for every puff, only turned and scaled.
+    private static Mesh Puff()
+    {
+        float g = (1f + Mathf.Sqrt(5f)) * 0.5f;
+        Vector3[] points = { new Vector3(-1, g, 0), new Vector3(1, g, 0), new Vector3(-1, -g, 0), new Vector3(1, -g, 0), new Vector3(0, -1, g), new Vector3(0, 1, g), new Vector3(0, -1, -g), new Vector3(0, 1, -g), new Vector3(g, 0, -1), new Vector3(g, 0, 1), new Vector3(-g, 0, -1), new Vector3(-g, 0, 1) };
+        int[] faces = { 0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1 };
+        var corners = new Vector3[faces.Length];
+        var colors = new Color32[faces.Length]; // Particles read nothing else from a mesh.
+        var middle = new Vector2[faces.Length]; // The shader cuts its drops round from here.
+        var order = new int[faces.Length];
+        for (int i = 0; i < faces.Length; i++)
+        {
+            corners[i] = points[faces[i]].normalized * 0.5f;
+            order[i] = i;
+            middle[i] = Vector2.one * 0.5f;
+        }
+        for (int i = 0; i < faces.Length; i += 3)
+        {
+            Vector3 side = (corners[i] + corners[i + 1] + corners[i + 2]).normalized;
+            float light = Mathf.Lerp(0.62f, 1f, side.y * 0.5f + 0.5f);
+            for (int corner = 0; corner < 3; corner++) colors[i + corner] = new Color(light, light, light, 1f);
+        }
+        var puff = new Mesh { name = "Puff", vertices = corners, colors32 = colors, uv = middle, triangles = order };
+        puff.UploadMeshData(true);
+        return puff;
+    }
+
+    /// <summary>A few puffs behind the wheels of a vehicle. They take the color of the haze, so they belong to every sector.</summary>
+    public void Dust(Vector3 at, float speed)
+    {
+        Color color = Color.Lerp(RenderSettings.fogColor, new Color(0.55f, 0.48f, 0.4f), 0.45f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            color.a = Range(0.22f, 0.36f);
+            var puff = new ParticleSystem.EmitParams
+            {
+                position = at + new Vector3(side * 0.85f + Range(-0.2f, 0.2f), Range(0f, 0.15f), Range(-0.4f, 0.2f)),
+                velocity = new Vector3(side * Range(0.2f, 1.3f), Range(0.5f, 1.5f), speed * Range(0.02f, 0.12f)),
+                startSize = Range(1f, 2.2f),
+                startLifetime = Range(0.5f, 1.1f),
+                rotation3D = new Vector3(Range(-25f, 25f), Range(0f, 360f), 0f),
+                startColor = color
+            };
+            dust.Emit(puff, 1);
         }
     }
 

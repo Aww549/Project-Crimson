@@ -33,6 +33,8 @@ public class CameraFollow : MonoBehaviour
     private float kickTime = float.NegativeInfinity;
     private Vector3 wide;
     private float wideStart, wideSeconds; // The start of its way back.
+    private float staySeconds, stayTime;
+    private Vector3 stayAt, lastTarget;
 
     void Awake()
     {
@@ -54,6 +56,24 @@ public class CameraFollow : MonoBehaviour
         wide = offset;
         wideStart = Time.time + hold;
         wideSeconds = seconds;
+    }
+
+    /// <summary>Slows down to a stand, and lets the squad go on without it.</summary>
+    public void Stay(float seconds)
+    {
+        staySeconds = seconds;
+        stayTime = 0f;
+        stayAt = lastTarget = cameraTarget.position;
+    }
+
+    // Where the camera follows to: the squad, or less and less of its way.
+    private Vector3 Target()
+    {
+        if (staySeconds <= 0f) return cameraTarget.position;
+        stayTime += Time.deltaTime;
+        stayAt += (cameraTarget.position - lastTarget) * (1f - Mathf.SmoothStep(0f, 1f, stayTime / staySeconds));
+        lastTarget = cameraTarget.position;
+        return stayAt;
     }
 
     private Vector3 WideOffset()
@@ -80,7 +100,7 @@ public class CameraFollow : MonoBehaviour
         currentZoomT = Mathf.Lerp(currentZoomT, targetZoomT, Time.deltaTime * zoomSmoothSpeed);
 
         Vector3 desiredOffset = Vector3.Lerp(minOffset, maxOffset, currentZoomT);
-        Vector3 desiredPosition = cameraTarget.position + desiredOffset;
+        Vector3 desiredPosition = Target() + desiredOffset;
 
         followPosition = Vector3.Lerp(followPosition, desiredPosition, followSmoothSpeed);
         transform.position = followPosition + KickOffset() + WideOffset();

@@ -1,11 +1,9 @@
-using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// The vehicle the squad clears the road for. It drives behind them at the start, then holds back, stays out of sight
-/// during the fight and comes up the road after a win. After a boss, or an extraction, it takes the squad with it. Only for
-/// show: the run is settled and saved before it arrives. A swarm build never makes one.
+/// during the fight and comes up the road after a win. After a boss, or an extraction, it takes the squad with it. Departure
+/// decides when, and what else happens. A swarm build never makes one.
 /// </summary>
 public class Convoy : MonoBehaviour
 {
@@ -31,21 +29,22 @@ public class Convoy : MonoBehaviour
     private static readonly Vector3 WIDE = new Vector3(0f, 2.5f, -5.5f);
     // The arrival
     private const float HIDDEN_BEHIND = 13f; // The camera sees about 5 meters behind the squad.
-    private const float ESCORT_AHEAD = 7f, CATCH_UP_SECONDS = 1.4f, ESCORT_SECONDS = 2.1f;
+    private const float PASSING_SPEED = 20f, PASSES_AFTER = 0.55f;
     // The pick-up
-    private const float HALT_SECONDS = 0.7f, STOP_SECONDS = 1.3f, DOOR_AHEAD = 2.6f, BOARD_AT = 0.8f, DOOR_SHUTS = 0.2f, PULL_AWAY = 9f, LEAVE_SECONDS = 0.9f;
+    private const float HALT_SECONDS = 0.7f, STOP_SECONDS = 1.3f, DOOR_AHEAD = 2.6f, BOARD_AT = 0.8f, DOOR_SHUTS = 0.2f;
     private const float LONGEST_BOARDING = 2.5f; // Never keeps the results waiting, whatever happens.
-    private const float SKIP_AFTER = 0.4f; // So the last swipe of the run does not skip it.
+    // Off into the mist
+    private const float REACH = 62f, REACH_SECONDS = 2.5f, PULL = 2.3f; // Slowly at first, then faster and faster.
+    private const float DUST_EVERY = 0.032f, DUST_FROM = 0.7f; // Meters behind the front of the rear bumper.
     // On its springs
     private const float RUMBLE = 0.015f, MAX_PITCH = 3f, PITCH_PER_ACCELERATION = 0.16f, PITCH_SPEED = 14f;
 
     private PlayerManager squad;
     private PlayerMovement movement;
     private State state;
-    private Action onDone;
     private float elapsed, from, to, pitch, speed, lastZ, squadSpeed;
     private float? leavingAt;
-    private bool isSkipPressed;
+    private float nextDust;
 
     /// <summary>The vehicle of a stage. Null if the squad is on its own there.</summary>
     public static string NameOf(int stageNumber)
@@ -112,10 +111,12 @@ public class Convoy : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    /// <summary>Comes up the road behind the squad, and says when it is done. A tap ends it early.</summary>
-    public void Arrive(bool isPickingUp, Action whenDone)
+    /// <summary>True once it is on its way into the mist.</summary>
+    public bool IsLeaving => state == State.Escorting ? elapsed >= PASSES_AFTER : leavingAt.HasValue && elapsed >= leavingAt.Value;
+
+    /// <summary>Comes up the road from behind the squad. Drives on past them, or stops, takes them along and then drives on.</summary>
+    public void Arrive(bool isPickingUp)
     {
-        onDone = whenDone;
         elapsed = 0f;
         leavingAt = null;
         state = isPickingUp ? State.PickingUp : State.Escorting;
@@ -127,7 +128,8 @@ public class Convoy : MonoBehaviour
         gameObject.SetActive(true);
         MoveTo(-movement.LaneX, from); // The lane the squad is not in.
         lastZ = from;
-        speed = squadSpeed;
+        speed = isPickingUp ? squadSpeed : PASSING_SPEED;
+        nextDust = 0f;
     }
 
     void Update()
@@ -145,7 +147,7 @@ public class Convoy : MonoBehaviour
                 PickUp();
                 break;
         }
-        if (state == State.Escorting || state == State.PickingUp) ReadSkip();
+        if ((state == State.Escorting || state == State.PickingUp) && IsLeaving) RaiseDust();
     }
 
     void LateUpdate() => Sway();
@@ -159,13 +161,10 @@ public class Convoy : MonoBehaviour
         if (squad.transform.position.z - transform.position.z > OUT_OF_SIGHT + nose) Hide();
     }
 
-    // Overtakes the squad, then keeps pace with them.
+    // Overtakes the squad and leaves them behind.
     private void Escort()
     {
-        float left = 1f - Mathf.Clamp01(elapsed / CATCH_UP_SECONDS);
-        float ahead = Mathf.Lerp(ESCORT_AHEAD, -HIDDEN_BEHIND - nose, left * left);
-        MoveTo(transform.position.x, squad.transform.position.z + ahead);
-        if (elapsed >= ESCORT_SECONDS) Finish();
+        MoveTo(transform.position.x, from + PASSING_SPEED * elapsed + REACH * 0.6f * Mathf.Pow(elapsed / REACH_SECONDS, PULL));
     }
 
     private void PickUp()
@@ -190,30 +189,16 @@ public class Convoy : MonoBehaviour
         float gone = elapsed - leavingAt.Value;
         if (gone < 0f) return;
         if (brakeLights.activeSelf) brakeLights.SetActive(false);
-        MoveTo(transform.position.x, to + PULL_AWAY * 0.5f * gone * gone);
-        if (gone >= LEAVE_SECONDS) Finish();
+        MoveTo(transform.position.x, to + REACH * Mathf.Pow(gone / REACH_SECONDS, PULL));
     }
 
-    // Counts a press only from its start to its release, so it can never carry on into a button of the results.
-    private void ReadSkip()
+    // Off the road, from under both rear wheels.
+    private void RaiseDust()
     {
-        Keyboard keyboard = Keyboard.current;
-        if (elapsed >= SKIP_AFTER && keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
-        {
-            Finish();
-            return;
-        }
-        Pointer pointer = Pointer.current;
-        if (pointer == null) return;
-        if (pointer.press.wasPressedThisFrame) isSkipPressed = elapsed >= SKIP_AFTER;
-        if (pointer.press.wasReleasedThisFrame && isSkipPressed) Finish();
-    }
-
-    private void Finish()
-    {
-        Action done = onDone;
-        onDone = null;
-        done?.Invoke();
+        nextDust -= Time.deltaTime;
+        if (nextDust > 0f) return;
+        nextDust = DUST_EVERY;
+        CombatFx.Dust(transform.position + new Vector3(0f, 0.15f, DUST_FROM - nose), speed);
     }
 
     private void MoveTo(float x, float z) => transform.position = new Vector3(x, 0f, z);

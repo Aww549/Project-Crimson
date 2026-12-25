@@ -65,6 +65,7 @@ public static class RunRules
         result.roster = RosterRules.ResolveRun(data, result.victory, report.rescue);
         RescueRules.RecordRun(data, result.roster.rescued != null, config);
         data.totalScrap += result.Total;
+        result.bestBefore = data.bestEndlessDistanceMeters;
         if (result.isEndless) result.records = EndlessRules.RecordBests(data, result.distanceMeters, result.seconds, result.kills);
         // After the payout, which may cover a Medevac.
         LoseUnsavable(data, result, isMedevacAdReady, isDoubleScrapAdReady);

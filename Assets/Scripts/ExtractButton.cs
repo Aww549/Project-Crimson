@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Offers to end an Endless run on the player's terms. Takes the timer's place at the top of the screen while the
+/// Offers to end an Endless run on the player's terms. Takes the place of the meters at the top of the screen while the
 /// extraction window is open, so it never covers the road. The whole object is inactive outside the window, so it can
 /// neither catch a swipe nor react to its hotkey.
 /// </summary>
@@ -20,6 +20,9 @@ public class ExtractButton : MonoBehaviour, IPointerClickHandler
 
     [Tooltip("The question itself.")]
     [SerializeField] private TextMeshProUGUI label;
+
+    /// <summary>The condensed font of the HUD.</summary>
+    public TMP_FontAsset Font => label.font;
 
     private RectTransform timeFill;
     private float openTime;

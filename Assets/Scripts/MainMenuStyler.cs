@@ -89,6 +89,7 @@ public class MainMenuStyler : MonoBehaviour
 
         foreach (RectTransform view in new[] { home, campaignView, endlessView }) PanelTransition.Add(view.gameObject, VIEW_SLIDE);
         settings.transform.SetAsLastSibling(); // Over every view.
+        MenuRemark.Create(home.gameObject, parentCanvas, title);
         mainMenuLogic.SetViews(home.gameObject, campaignView.gameObject, endlessView.gameObject);
     }
 

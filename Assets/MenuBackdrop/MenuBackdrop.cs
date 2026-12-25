@@ -177,6 +177,17 @@ public class MenuBackdrop : MonoBehaviour
         cargo.localPosition = shown.Door;
     }
 
+    /// <summary>How many Specialists walk with the hero.</summary>
+    public int Companions => walkers.Count - 1;
+
+    /// <summary>Where somebody is on the screen, from 0 to 1. 0 is the hero.</summary>
+    public Rect Seen(int index)
+    {
+        Bounds bounds = walkers[index].body.bounds;
+        if (walkers[index].head != null) bounds.Encapsulate(walkers[index].head.bounds);
+        return CampView.ViewRect(view, bounds);
+    }
+
     private MeshRenderer Add(string name, Mesh mesh, Vector3 at, Material material)
     {
         var made = new GameObject(name);

@@ -73,6 +73,8 @@ public class CasualtyRow : MonoBehaviour
         medevacButton.gameObject.SetActive(canTreat);
         adButton.gameObject.SetActive(hasAd);
         PlaceRight(medevacButton, hasAd ? 1 : 0);
+        // The longest words stand where no button is needed anymore.
+        statusText.rectTransform.offsetMax = new Vector2(canTreat ? -2f * (BUTTON_WIDTH + BUTTON_GAP) - MARGIN : -MARGIN, statusText.rectTransform.offsetMax.y);
         if (!canTreat) return;
 
         // Bright only for whoever cannot wait.

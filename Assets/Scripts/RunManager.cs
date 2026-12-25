@@ -30,6 +30,8 @@ public struct RunResult
     public int seconds;
     public int kills;
     public BrokenRecords records;
+    /// <summary>The longest Endless run before this one, in meters.</summary>
+    public int bestBefore;
     public int collectedScrap;
     public int killScrap;
     public int stageReward;
@@ -210,13 +212,14 @@ public class RunManager : MonoBehaviour
         });
 
 #if !SWARM_SIM
-        if (victory && convoy != null)
+        CampaignRemarks.Note(Result);
+        if (victory)
         {
             // Everything is paid and saved by now. Only the results wait.
             Time.timeScale = 1f;
             isRoadToClear = true;
             if (uiManager != null) uiManager.HideHud();
-            convoy.Arrive(IsEndless || boss != null, ShowResults);
+            Departure.Begin(PlayerManager.Instance, convoy, IsEndless || boss != null, ShowResults);
             return;
         }
 #endif
@@ -225,6 +228,9 @@ public class RunManager : MonoBehaviour
 
     private void ShowResults()
     {
+#if !SWARM_SIM
+        if (State == RunState.Defeat) // After a win the last of them are still on their way.
+#endif
         Time.timeScale = 0f;
         if (uiManager != null) uiManager.ShowRunEnd(Result);
     }

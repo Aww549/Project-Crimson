@@ -5,33 +5,36 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The results, all on one screen: what the run paid and the ad that doubles it, who was hurt, and the ways on. Nothing
-/// is ever locked. If going on would cost a Specialist, the button says who, and takes a second tap. Built when the run
+/// The results, all on one screen: this part of the road map, what the run paid and the ad that doubles it, the squad with
+/// whoever was hurt, and the ways on. In one column, or in two on a wide screen. Nothing is ever locked. If going on would cost a Specialist, the button says who, and takes a second tap. Built when the run
 /// ends, so the run itself pays nothing.
 /// </summary>
 public class RunEndPanel : MonoBehaviour
 {
-    private static readonly Color VICTORY_BACKDROP = new Color(0.03f, 0.05f, 0.09f, 0.96f);
+    private static readonly Color VICTORY_BACKDROP = new Color(0.03f, 0.05f, 0.09f, 0.94f);
     private static readonly Color DEFEAT_BACKDROP = new Color(0.07f, 0.035f, 0.04f, 0.95f);
     private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 235);
-    private static readonly Color LINE_COLOR = new Color(1f, 1f, 1f, 0.16f);
     private static readonly VertexGradient VICTORY_TITLE = Gradient(new Color32(255, 246, 214, 255), new Color32(250, 180, 20, 255));
     private static readonly VertexGradient DEFEAT_TITLE = Gradient(new Color32(240, 60, 50, 255), new Color32(150, 16, 20, 255));
 
     private const float ZOOM = 1.06f;
     private const float COUNT_SECONDS = 0.7f;
-    private const float WIDTH = 900f;
+    private const float FADE_IN = 0.55f; // After a win. Slow enough to see the last of them go.
+    private const float WIDEST = 900f, SIDE = 40f, BETWEEN = 56f;
+    private const float MAP_SHARE = 0.232f, MAP_LOWEST = 340f, MAP_HIGHEST = 560f, WIDE_MAP = 0.5f; // Of the height of the screen.
+    private const float TITLE = 140f, METERS = 96f;
+    private const float PORTRAIT = 104f, NAME = 36f, STATE = 32f;
     private const float SPACING = 14f;
     private const float OUTER_SPACE = 3f;
-    private const float INNER_SPACE = 2f;
+    private const float INNER_SPACE = 1.4f;
     private const float NEWS_LINE = 48f;
     private const float MOST_NEWS = 4f;
-    private const float PAYOUT_LINE = 50f;
-    private const float PAYOUT_TOTAL = 74f;
-    private const float PAYOUT_PADDING = 18f;
+    private const float PAYOUT_LINE = 66f;
+    private const float PAYOUT_STATS = 48f;
+    private const float PAYOUT_PADDING = 16f;
     private const float PAYOUT_MARGIN = 32f;
     private const float GLOW_DELAY = 1.2f;
-    private const float WARNING_HEIGHT = 58f;
+    private const float WARNING_HEIGHT = 92f; // Two lines.
     private const float DOUBLE_WIDTH = 236f;
     private const float DOUBLE_TAP_SECONDS = 0.35f; // A second tap this soon was not a decision.
 
@@ -42,7 +45,7 @@ public class RunEndPanel : MonoBehaviour
     private RosterOutcome outcome;
     private MenuFactory factory;
     private RectTransform column;
-    private CountUpText totalCounter;
+    private float width;
     private CountUpText amountCounter;
     private TextMeshProUGUI namesText;
     private RectTransform payoutCard;
@@ -87,25 +90,64 @@ public class RunEndPanel : MonoBehaviour
 
         RectTransform safeArea = MenuFactory.FullScreen(root, "SafeArea");
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
-        column = MenuFactory.FullScreen(safeArea, "Column");
-        column.anchorMin = new Vector2(0.5f, 0f);
-        column.anchorMax = new Vector2(0.5f, 1f);
-        column.sizeDelta = new Vector2(WIDTH, 0f);
-        Stack(column, SPACING, TextAnchor.MiddleCenter);
+        Rect screen = ((RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform).rect;
+        bool isWide = ScreenShape.IsWide;
+        width = Mathf.Min(WIDEST, isWide ? (screen.width - 2f * SIDE - BETWEEN) * 0.5f : screen.width - 2f * SIDE);
 
-        // Title, content and buttons share whatever height is left.
+        // Whatever height is left goes between the parts.
+        AddColumn(safeArea, isWide ? -(width + BETWEEN) * 0.5f : 0f);
         AddSpace(OUTER_SPACE);
+        BuildMap(isWide ? screen.height * WIDE_MAP : Mathf.Clamp(screen.height * MAP_SHARE, MAP_LOWEST, MAP_HIGHEST));
         TextMeshProUGUI title = BuildTitle();
-        AddSpace(INNER_SPACE);
+        if (result.isEndless) BuildMeters();
+        if (isWide)
+        {
+            AddSpace(OUTER_SPACE);
+            AddColumn(safeArea, (width + BETWEEN) * 0.5f);
+            AddSpace(OUTER_SPACE);
+        }
+        else AddSpace(INNER_SPACE);
         BuildPayout();
-        BuildNews();
+        BuildSquad();
         BuildCasualties();
+        BuildNews();
         AddSpace(INNER_SPACE);
         BuildButtons();
         AddSpace(OUTER_SPACE);
-        if (result.victory) mood.Celebrate(root, title.rectTransform, (RectTransform)totalCounter.transform, COUNT_SECONDS, IsCampaignFinished);
+        if (result.victory) mood.Celebrate(root, title.rectTransform, (RectTransform)amountCounter.transform, COUNT_SECONDS, IsCampaignFinished);
         BuildGlow();
-        PanelTransition.Add(root.gameObject, Vector2.zero, ZOOM);
+        if (result.victory) PanelTransition.Add(root.gameObject, Vector2.zero, 1f, FADE_IN);
+        else PanelTransition.Add(root.gameObject, Vector2.zero, ZOOM);
+    }
+
+    private void AddColumn(Transform parent, float x)
+    {
+        column = MenuFactory.FullScreen(parent, "Column");
+        column.anchorMin = new Vector2(0.5f, 0f);
+        column.anchorMax = new Vector2(0.5f, 1f);
+        column.sizeDelta = new Vector2(width, 0f);
+        column.anchoredPosition = new Vector2(x, 0f);
+        Stack(column, SPACING, TextAnchor.MiddleCenter);
+    }
+
+    // Not without a save, or for a stage that is not on it.
+    private void BuildMap(float height)
+    {
+        if (Data == null || (!result.isEndless && result.stageNumber == 0)) return;
+        MapStrip.Create(factory, AddPart("Map Strip", height), result, Data);
+    }
+
+    // How far, and how that compares.
+    private void BuildMeters()
+    {
+        RectTransform part = AddPart("Meters", METERS);
+        TextMeshProUGUI meters = factory.Label(part, "Meters", Vector2.zero, new Vector2(width, METERS), 78f);
+        meters.font = titleFont;
+        int off = result.distanceMeters - result.bestBefore;
+        string compared = result.bestBefore <= 0 ? "<color=#FACC15>YOUR FIRST MARK ON THE MAP</color>"
+            : off > 0 ? $"<color=#FACC15>{off} M FURTHER THAN EVER</color>"
+            : off == 0 ? "<color=#CBD5E1>EXACTLY YOUR BEST</color>" : $"<color=#CBD5E1>{-off} M SHORT OF YOUR BEST</color>";
+        meters.text = $"{result.distanceMeters} M  <size=56%>{compared}</size>";
     }
 
     // Behind the button that starts the next run. A player who can afford an upgrade and never bought one is shown
@@ -153,34 +195,21 @@ public class RunEndPanel : MonoBehaviour
 
     private TextMeshProUGUI BuildTitle()
     {
-        float height = result.victory ? 200f : 150f;
-        RectTransform part = AddPart("Title", height);
-        if (result.victory)
-        {
-            for (int side = -1; side <= 1; side += 2) AddLine(part, side * (height * 0.5f - 14f), 640f, 6f).color = MenuFactory.GOLD_COLOR;
-        }
+        RectTransform part = AddPart("Title", TITLE);
         TextMeshProUGUI title = factory.Title(part, TitleText(), 0f);
-        title.rectTransform.sizeDelta = new Vector2(WIDTH, 150f);
+        title.rectTransform.sizeDelta = new Vector2(width, TITLE);
         title.color = Color.white;
         title.enableVertexGradient = true;
         title.colorGradient = result.victory ? VICTORY_TITLE : DEFEAT_TITLE;
         return title;
     }
 
-    private static Image AddLine(Transform parent, float y, float width, float height)
-    {
-        Image line = MenuFactory.Card(parent, new Vector2(0f, y), new Vector2(width, height));
-        line.name = "Line";
-        line.sprite = null;
-        return line;
-    }
-
-    // One line for each source of Scrap, and the total under a rule. The ad that doubles it stands right beside it.
+    // What the squad earned on the road, which the ad beside it doubles, and what the stage paid on top.
     private void BuildPayout()
     {
-        int lines = result.isEndless ? 6 : 3;
-        float height = lines * PAYOUT_LINE + PAYOUT_TOTAL + 2f * PAYOUT_PADDING;
-        RectTransform part = AddPart("Payout", height);
+        const int LINES = 2;
+        float linesHeight = LINES * PAYOUT_LINE;
+        RectTransform part = AddPart("Payout", linesHeight + (result.isEndless ? PAYOUT_STATS : 0f) + 2f * PAYOUT_PADDING);
 
         Image card = MenuFactory.Card(part, Vector2.zero, Vector2.zero);
         card.name = "Scrap";
@@ -189,25 +218,21 @@ public class RunEndPanel : MonoBehaviour
         payoutCard.anchorMin = Vector2.zero;
         payoutCard.anchorMax = Vector2.one;
 
-        float top = PAYOUT_PADDING, linesHeight = lines * PAYOUT_LINE;
-        namesText = PayoutLabel("Sources", top, linesHeight, 38f, TextAlignmentOptions.TopLeft);
-        amountCounter = CountUpText.On(PayoutLabel("Amounts", top, linesHeight, 38f, TextAlignmentOptions.TopRight));
-        AddLine(MenuFactory.TopStrip(payoutCard, "Rule", top + linesHeight, 4f), 0f, 0f, 2f).color = LINE_COLOR;
-        var rule = (RectTransform)payoutCard.Find("Rule").GetChild(0);
-        rule.anchorMin = new Vector2(0f, 0.5f);
-        rule.anchorMax = new Vector2(1f, 0.5f);
-        rule.sizeDelta = new Vector2(-2f * PAYOUT_MARGIN, 2f);
-
-        TextMeshProUGUI totalName = PayoutLabel("Total", top + linesHeight, PAYOUT_TOTAL, 46f, TextAlignmentOptions.Left);
-        totalName.text = "<b>TOTAL SCRAP</b>";
-        TextMeshProUGUI total = PayoutLabel("Total Amount", top + linesHeight, PAYOUT_TOTAL, 60f, TextAlignmentOptions.Right);
-        total.fontStyle = FontStyles.Bold;
-        total.color = MenuFactory.GOLD_COLOR;
+        namesText = PayoutLabel("Sources", PAYOUT_PADDING, linesHeight, 46f, TextAlignmentOptions.TopLeft);
+        TextMeshProUGUI amounts = PayoutLabel("Amounts", PAYOUT_PADDING, linesHeight, 54f, TextAlignmentOptions.TopRight);
+        amounts.fontStyle = FontStyles.Bold;
+        amounts.color = MenuFactory.GOLD_COLOR;
         // Kicks toward the middle, not off the card. Moving the pivot moves the box, so it is set again.
-        total.rectTransform.pivot = new Vector2(1f, 0.5f);
-        total.rectTransform.offsetMin = new Vector2(PAYOUT_MARGIN, 0f);
-        total.rectTransform.offsetMax = new Vector2(-PAYOUT_MARGIN, 0f);
-        totalCounter = CountUpText.On(total);
+        amounts.rectTransform.pivot = new Vector2(1f, 0.5f);
+        amounts.rectTransform.offsetMin = new Vector2(PAYOUT_MARGIN, 0f);
+        amounts.rectTransform.offsetMax = new Vector2(-PAYOUT_MARGIN, 0f);
+        amountCounter = CountUpText.On(amounts);
+        if (result.isEndless)
+        {
+            TextMeshProUGUI stats = PayoutLabel("Stats", PAYOUT_PADDING + linesHeight, PAYOUT_STATS, 32f, TextAlignmentOptions.Left);
+            stats.color = MenuFactory.MUTED_COLOR;
+            stats.text = Record("time", $"{result.seconds / 60}:{result.seconds % 60:00}", result.records.time) + "   " + Record("kills", result.kills.ToString(), result.records.kills);
+        }
 
         doubleButton = AddButton(part, "Double Scrap", 0f, DOUBLE_WIDTH, WatchForDoubleScrap);
         var rect = (RectTransform)doubleButton.transform;
@@ -216,6 +241,31 @@ public class RunEndPanel : MonoBehaviour
         rect.pivot = new Vector2(1f, 0.5f);
         rect.sizeDelta = new Vector2(DOUBLE_WIDTH, 0f);
         rect.anchoredPosition = Vector2.zero;
+    }
+
+    // Everyone who came back in one piece, and whoever joined on the way. The others have a row of their own below.
+    private void BuildSquad()
+    {
+        if (Data == null) return;
+        List<Survivor> people = RosterRules.GetDeployed(Data).FindAll(one => !outcome.finalChance.Contains(one) && !outcome.downed.Contains(one));
+        if (outcome.rescued != null) people.Add(outcome.rescued);
+        if (people.Count == 0) return;
+        RectTransform part = AddPart("Squad", PORTRAIT + NAME + STATE + 24f);
+        MenuFactory.Plate(part, "UI/Rounded", CARD_COLOR).pixelsPerUnitMultiplier = 1.6f;
+        float each = width / Mathf.Max(3, people.Count);
+        for (int i = 0; i < people.Count; i++)
+        {
+            Survivor one = people[i];
+            float x = (i - (people.Count - 1) * 0.5f) * each;
+            Portrait.Create(part, new Vector2(0.5f, 1f), new Vector2(x, -12f - PORTRAIT * 0.5f), PORTRAIT).Show(one);
+            TextMeshProUGUI name = factory.Label(part, one.survivorName, new Vector2(x, -(PORTRAIT + 24f) * 0.5f + STATE * 0.5f + 12f), new Vector2(each - 12f, NAME), 34f);
+            name.text = $"<b>{one.survivorName}</b>";
+            bool isNew = one == outcome.rescued;
+            TextMeshProUGUI state = factory.Label(part, one.survivorName + " State", new Vector2(x, name.rectTransform.anchoredPosition.y - (NAME + STATE) * 0.5f), new Vector2(each - 12f, STATE), 28f);
+            state.fontSizeMin = 28f;
+            state.color = isNew ? new Color32(74, 222, 128, 255) : MenuFactory.MUTED_COLOR;
+            state.text = isNew ? "RESCUED" : one.isScarred ? "SCARRED" : "UNHURT";
+        }
     }
 
     private TextMeshProUGUI PayoutLabel(string name, float top, float height, float fontSize, TextAlignmentOptions alignment)
@@ -237,7 +287,7 @@ public class RunEndPanel : MonoBehaviour
     {
         RectTransform news = AddPart("News", NEWS_LINE);
         newsLayout = news.GetComponent<LayoutElement>();
-        newsText = factory.Label(news, "News", Vector2.zero, new Vector2(WIDTH, MOST_NEWS * NEWS_LINE), 36f);
+        newsText = factory.Label(news, "News", Vector2.zero, new Vector2(width, MOST_NEWS * NEWS_LINE), 36f);
     }
 
     private bool IsCampaignFinished => result.victory && !result.isEndless && !result.isReplay && result.stageNumber > 0 && result.nextStage == 0;
@@ -272,7 +322,7 @@ public class RunEndPanel : MonoBehaviour
         RectTransform heading = MenuFactory.FullScreen(list, "Heading");
         heading.gameObject.AddComponent<LayoutElement>().preferredHeight = HEADING;
         const float BUTTONS = 2f * CasualtyRow.BUTTON_WIDTH + CasualtyRow.BUTTON_GAP;
-        TextMeshProUGUI medevac = factory.Label(heading, "Medevac", new Vector2((WIDTH - BUTTONS) * 0.5f - CasualtyRow.MARGIN, -4f), new Vector2(BUTTONS, HEADING), 28f);
+        TextMeshProUGUI medevac = factory.Label(heading, "Medevac", new Vector2((width - BUTTONS) * 0.5f - CasualtyRow.MARGIN, -4f), new Vector2(BUTTONS, HEADING), 28f);
         medevac.color = MenuFactory.MUTED_COLOR;
         medevac.fontStyle = FontStyles.Bold;
         medevac.text = canTreat ? "MEDEVAC" : "";
@@ -288,9 +338,10 @@ public class RunEndPanel : MonoBehaviour
     {
         RectTransform strip = MenuFactory.FullScreen(list, "Warning");
         strip.gameObject.AddComponent<LayoutElement>().preferredHeight = WARNING_HEIGHT;
-        TextMeshProUGUI warning = factory.Label(strip, "Warning", new Vector2(0f, -4f), new Vector2(WIDTH - 2f * PAYOUT_MARGIN, WARNING_HEIGHT), 34f);
+        TextMeshProUGUI warning = factory.Label(strip, "Warning", new Vector2(0f, -4f), new Vector2(width - 2f * PAYOUT_MARGIN, WARNING_HEIGHT), 34f);
         warning.color = MenuFactory.GOLD_COLOR;
         warning.fontStyle = FontStyles.Bold;
+        warning.fontSizeMin = 30f;
         warning.text = TutorialConfig.Loaded.Step(TutorialBeat.FirstDowned).line;
         NoteShown(TutorialBeat.FirstDowned);
     }
@@ -302,11 +353,11 @@ public class RunEndPanel : MonoBehaviour
 
     private void BuildButtons()
     {
-        continueButton = AddButton(AddPart("Next", 140f), "Continue", 0f, WIDTH, Continue);
+        continueButton = AddButton(AddPart("Next", ScreenShape.IsWide ? 116f : 140f), "Continue", 0f, width, Continue);
         RectTransform exits = AddPart("Exits", 110f);
-        const float HALF = (WIDTH - SPACING) * 0.5f;
-        sanctuaryButton = AddButton(exits, "SANCTUARY", -(HALF + SPACING) * 0.5f, HALF, GoToSanctuary);
-        menuButton = AddButton(exits, "MAIN MENU", (HALF + SPACING) * 0.5f, HALF, GoToMainMenu);
+        float half = (width - SPACING) * 0.5f;
+        sanctuaryButton = AddButton(exits, "SANCTUARY", -(half + SPACING) * 0.5f, half, GoToSanctuary);
+        menuButton = AddButton(exits, "MAIN MENU", (half + SPACING) * 0.5f, half, GoToMainMenu);
     }
 
     private Button AddButton(RectTransform part, string name, float x, float width, UnityEngine.Events.UnityAction onClick)
@@ -344,8 +395,8 @@ public class RunEndPanel : MonoBehaviour
         doubleButton.gameObject.SetActive(wasDoubleOffered);
         payoutCard.offsetMin = Vector2.zero;
         payoutCard.offsetMax = new Vector2(wasDoubleOffered ? -DOUBLE_WIDTH - SPACING : 0f, 0f);
-        string offer = $"<color=#FACC15><size=130%>2x LOOT</size>\n+{result.Lootable}</color>\n<size=70%>WATCH AD</size>";
-        MenuFactory.SetButton(doubleButton, canDouble ? offer : result.isDoubled ? "2x\nCLAIMED" : "NO AD", canDouble && isIdle);
+        string offer = "<color=#FACC15><size=130%>2X LOOT</size></color>\n<size=70%>WATCH AD</size>";
+        MenuFactory.SetButton(doubleButton, canDouble ? offer : result.isDoubled ? "2X\nCLAIMED" : "NO AD", canDouble && isIdle);
 
         MenuFactory.SetMainButton(continueButton, ContinueLabel(), isIdle);
         glow.IsOn = isIdle;
@@ -368,7 +419,7 @@ public class RunEndPanel : MonoBehaviour
         if (result.isEndless) return (result.victory ? "PLAY AGAIN" : "RETRY") + Note($"BEAT YOUR BEST: {Data.bestEndlessDistanceMeters} M");
         if (!result.victory) return $"RETRY STAGE {result.stageNumber}";
         int toBoss = CampaignRules.StagesToBoss(result.nextStage);
-        return "NEXT STAGE" + Note(toBoss == 0 ? "BOSS STAGE" : toBoss == 1 ? "BOSS IN 1 STAGE" : $"BOSS IN {toBoss} STAGES");
+        return $"NEXT: STAGE {result.nextStage}" + Note(toBoss == 0 ? "BOSS STAGE" : toBoss == 1 ? "BOSS IN 1 STAGE" : $"BOSS IN {toBoss} STAGES");
     }
 
     // What is left to spend there, or on a Medevac here, and whether it buys something.
@@ -384,27 +435,15 @@ public class RunEndPanel : MonoBehaviour
     // The names stand still. The amounts are numbered formats, so they count up without building a new text each frame.
     private void ShowReport()
     {
-        // An ad doubles these two and nothing else, so the 2x stands beside them.
-        int loot = result.isDoubled ? 2 : 1;
-        int collected = result.collectedScrap * loot, forKills = result.killScrap * loot;
-        string mark = result.isDoubled ? "  <color=#FACC15><b>2x</b></color>" : "";
-        var names = new StringBuilder($"<line-height={PAYOUT_LINE}>");
-        if (result.isEndless)
-        {
-            names.AppendLine(Record("Distance", result.records.distance)).AppendLine(Record("Time", result.records.time)).AppendLine(Record("Kills", result.records.kills));
-        }
-        names.AppendLine("Scrap collected" + mark).AppendLine("Kill bonus" + mark);
-        names.Append(result.isEndless ? "Extraction bonus" : result.isReplay ? "Replay reward" : "Stage reward");
-        namesText.text = names.ToString();
-
-        string bonus = result.victory ? "+{2}" : "<color=#94A3B8>MISSED</color>";
-        string run = result.isEndless ? "{3} m\n{4:00}:{5:00}\n{6}\n" : "";
-        amountCounter.RollAll($"<line-height={PAYOUT_LINE}>" + run + "+{0}\n+{1}\n" + bonus, COUNT_SECONDS,
-            new float[] { collected, forKills, result.isEndless ? result.extractionBonus : result.stageReward, result.distanceMeters, result.seconds / 60, result.seconds % 60, result.kills });
-        totalCounter.RollAll("+{0}", COUNT_SECONDS, new float[] { result.Total });
+        // An ad doubles the first line and nothing else, so the 2x stands beside it.
+        string mark = result.isDoubled ? "  <color=#FACC15><b>2X</b></color>" : "";
+        string second = result.isEndless ? "Extraction" : result.isReplay ? "Replay reward" : "Stage reward";
+        namesText.text = $"<line-height={PAYOUT_LINE}>Loot{mark}\n{second}";
+        amountCounter.RollAll($"<line-height={PAYOUT_LINE}>+{{0}}\n" + (result.victory ? "+{1}" : "<size=80%><color=#94A3B8>MISSED</color></size>"), COUNT_SECONDS,
+            new float[] { result.Lootable * (result.isDoubled ? 2 : 1), result.isEndless ? result.extractionBonus : result.stageReward });
     }
 
-    private static string Record(string name, bool isRecord) => isRecord ? $"<color=#FACC15><b>{name}  <size=70%>NEW BEST</size></b></color>" : name;
+    private static string Record(string name, string value, bool isRecord) => isRecord ? $"<color=#FACC15><b>Best {name} {value}</b></color>" : $"{char.ToUpperInvariant(name[0])}{name.Substring(1)} {value}";
 
     // One short line each, and no space at all without any.
     private void ShowNews()
@@ -416,7 +455,6 @@ public class RunEndPanel : MonoBehaviour
             news.AppendLine(line);
             lines++;
         }
-        if (result.unlockedNextStage && result.nextStage > 0) Add($"<color=#FACC15><b>STAGE {result.nextStage} UNLOCKED</b></color>");
         if (result.unlockedNextStage && result.stageNumber == CampaignRules.ENDLESS_STAGE) Add("<color=#C4B5FD><b>ENDLESS UNLOCKED</b></color>");
         if (IsCampaignFinished) Add("<color=#FACC15>The road is clear. More sectors to come.</color>");
         if (result.unlockedTier > 0) Add($"<color=#67E8F9><b>SANCTUARY RANK {result.unlockedTier} UNLOCKED</b></color>");

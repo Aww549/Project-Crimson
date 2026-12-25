@@ -304,6 +304,12 @@ public class CombatFx : MonoBehaviour
         instance.Kick(BLOCKED_KICK);
     }
 
+    /// <summary>What a vehicle that drives away throws up behind it.</summary>
+    public static void Dust(Vector3 at, float speed)
+    {
+        if (instance != null) instance.spray.Dust(at, speed);
+    }
+
     public static void GrenadeKick()
     {
         if (instance != null) instance.Kick(GRENADE_KICK);

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 public class RadioBanner : MonoBehaviour
 {
     private const float MOVE_SECONDS = 0.2f;
-    private const float SLIDE = 6f; // Any more would cover the timer on the way in.
+    private const float SLIDE = 6f; // Any more would cover the line above on the way in.
     private const float LETTERS_PER_SECOND = 55f;
     // Everyone gets a moment to look down, and longer lines stay longer.
     private const float MIN_SECONDS = 3.2f;
@@ -20,8 +20,7 @@ public class RadioBanner : MonoBehaviour
     private const float TEXT_TOP = 52f;
     private const float TEXT_HEIGHT = 80f; // Two lines. Longer ones shrink, so the box never reaches the boss bar.
     private const float BOTTOM_PADDING = 14f;
-    private const float ENDLESS_Y = -212f;
-    private const float RAISE = 6f; // As close to the timer as it gets.
+    private const float LEFT = 30f, WIDE_SCALE = 0.84f; // On a wide screen: beside the road, and a little smaller.
     private static readonly Color BACKGROUND_COLOR = new Color(0.03f, 0.05f, 0.1f, 0.82f);
     private static readonly Color ACCENT_COLOR = new Color32(251, 191, 36, 255);
 
@@ -33,7 +32,6 @@ public class RadioBanner : MonoBehaviour
     private Image light;
     private float duration;
     private float elapsed;
-    private float restY;
 
     public void Show(string line)
     {
@@ -61,8 +59,14 @@ public class RadioBanner : MonoBehaviour
         return true;
     }
 
-    /// <summary>Endless has more under its timer: the distance, and the offer to extract.</summary>
-    public void MoveBelowExtraction() => ((RectTransform)transform).anchoredPosition = new Vector2(0f, ENDLESS_Y);
+    /// <summary>This far below the top edge. In the middle, or on the left.</summary>
+    public void PlaceAt(bool isLeft, float top)
+    {
+        var rect = (RectTransform)transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(isLeft ? 0f : 0.5f, 1f);
+        rect.anchoredPosition = new Vector2(isLeft ? LEFT : 0f, -top);
+        rect.localScale = Vector3.one * (isLeft ? WIDE_SCALE : 1f);
+    }
 
     public void Hide()
     {
@@ -82,7 +86,7 @@ public class RadioBanner : MonoBehaviour
         float shown = Mathf.Clamp01(Mathf.Min(elapsed, duration - elapsed) / MOVE_SECONDS);
         float left = 1f - shown;
         group.alpha = shown;
-        panel.anchoredPosition = new Vector2(0f, restY + SLIDE * left * left);
+        panel.anchoredPosition = new Vector2(0f, SLIDE * left * left);
 
         int letters = Mathf.Max(0, (int)((elapsed - MOVE_SECONDS) * LETTERS_PER_SECOND));
         if (letters <= lineText.text.Length) lineText.maxVisibleCharacters = letters;
@@ -95,7 +99,6 @@ public class RadioBanner : MonoBehaviour
         panel = new GameObject("Panel", typeof(RectTransform)).GetComponent<RectTransform>();
         panel.SetParent(transform, false);
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 1f);
-        restY = RAISE;
         group = panel.gameObject.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         group.interactable = false;

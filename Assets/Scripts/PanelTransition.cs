@@ -7,6 +7,7 @@ using UnityEngine;
 public class PanelTransition : MonoBehaviour
 {
     private const float SECONDS = 0.2f;
+    private float seconds;
     // Opaque well before it stops moving, so text is readable early.
     private const float FADE_SPEED = 2.2f;
     // A slow frame, such as the one that loads a scene, must not skip the whole move.
@@ -22,11 +23,12 @@ public class PanelTransition : MonoBehaviour
     public Vector2 Offset { get; set; }
 
     /// <summary>A panel with its own full-screen backdrop should zoom from above 1 instead of sliding, or its edges would show.</summary>
-    public static PanelTransition Add(GameObject panel, Vector2 offset, float startScale = 1f)
+    public static PanelTransition Add(GameObject panel, Vector2 offset, float startScale = 1f, float seconds = SECONDS)
     {
         var transition = panel.AddComponent<PanelTransition>();
         transition.Offset = offset;
         transition.startScale = startScale;
+        transition.seconds = seconds;
         transition.rect = (RectTransform)panel.transform;
         transition.restPosition = transition.rect.anchoredPosition;
         if (!panel.TryGetComponent(out transition.group)) transition.group = panel.AddComponent<CanvasGroup>();
@@ -46,7 +48,7 @@ public class PanelTransition : MonoBehaviour
 
     void Update()
     {
-        if (progress < 1f) Place(progress + Mathf.Min(Time.unscaledDeltaTime, MAX_STEP) / SECONDS);
+        if (progress < 1f) Place(progress + Mathf.Min(Time.unscaledDeltaTime, MAX_STEP) / seconds);
     }
 
     private void Play() => Place(0f);
