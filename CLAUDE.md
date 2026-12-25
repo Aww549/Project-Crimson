@@ -16,7 +16,7 @@ Always read both files before planning or refactoring systems.
 
 \- Genre: 2-Lane Tactical Gate-Runner with roguelite squad permadeath (`Scarred` rule) \& single-screen evolving Sanctuary hub.
 
-\- Target Framing: Portrait 9:16 mobile-first (swipe/tap lane snapping + single Grenadier active skill button), with clean keyboard bindings (`A`/`D` or Arrows + ability hotkey) for desktop playtesting.
+\- Target Framing: Portrait 9:16 mobile-first (swipe/tap lane snapping + single Grenadier active skill button), with clean keyboard bindings (`A`/`D` or Arrows + ability hotkey) for desktop playtesting. Tablets (same app) and PC (own build) run in landscape: every new or rebuilt screen gets a tall and a wide layout, chosen by `ScreenShape`, never by device.
 
 \- Single Currency: \*\*Scrap\*\* only. No real-time recovery clocks or idle timers.
 

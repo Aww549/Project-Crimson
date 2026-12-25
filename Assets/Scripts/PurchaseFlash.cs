@@ -27,11 +27,19 @@ public class PurchaseFlash : MonoBehaviour
         return flash;
     }
 
+    /// <summary>For a card that changes its size.</summary>
+    public void FillParent()
+    {
+        glow.rectTransform.anchorMin = Vector2.zero;
+        glow.rectTransform.anchorMax = Vector2.one;
+        glow.rectTransform.offsetMin = glow.rectTransform.offsetMax = Vector2.zero;
+    }
+
     /// <summary>The text that jumps. Scaled from its left edge, so it grows into free space.</summary>
     public void SetText(TextMeshProUGUI label)
     {
         RectTransform rect = label.rectTransform;
-        rect.anchoredPosition -= new Vector2(rect.sizeDelta.x * rect.pivot.x, 0f);
+        if (rect.anchorMin.x == rect.anchorMax.x) rect.anchoredPosition -= new Vector2(rect.sizeDelta.x * rect.pivot.x, 0f); // One that fills its place stays put anyway.
         rect.pivot = new Vector2(0f, rect.pivot.y);
         text = rect;
     }

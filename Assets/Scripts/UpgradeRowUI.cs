@@ -104,7 +104,7 @@ public class UpgradeRowUI : MonoBehaviour
         MenuFactory.SetMainButton(buyButton, text, status == PurchaseStatus.Available);
     }
 
-    private static string Title(SanctuaryUpgrade? upgrade)
+    public static string Title(SanctuaryUpgrade? upgrade)
     {
         switch (upgrade)
         {

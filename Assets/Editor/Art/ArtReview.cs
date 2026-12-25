@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -502,11 +503,45 @@ public static class ArtReview
         UnityEngine.Object.DestroyImmediate(sheet);
     }
 
-    private static Texture2D CampShot(int rank, GameData data, int tall, bool isOutlined)
+    /// <summary>The open Armory at Rank 1 and 4, on a short and a tall phone, a square tablet and a PC. Without the panel beside it.</summary>
+    public static void Shop(string label)
+    {
+        const int HIGH = 960;
+        (int wide, int tall)[] sizes = { (540, 960), (443, 960), (1280, 960), (1706, 960) };
+        RenderPipelineAsset own = QualitySettings.renderPipeline;
+        QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+        var sheet = new Texture2D(sizes.Sum(size => size.wide), HIGH * 2, TextureFormat.RGB24, false);
+        bool hadFog = RenderSettings.fog;
+        FogMode fogMode = RenderSettings.fogMode;
+        try
+        {
+            for (int row = 0; row < 2; row++)
+            {
+                int x = 0;
+                foreach ((int wide, int tall) in sizes)
+                {
+                    Texture2D shot = CampShot(row == 0 ? 4 : 1, new GameData { specialistRoster = new List<Survivor>() }, tall, false, wide, true);
+                    sheet.SetPixels(x, row * HIGH, wide, tall, shot.GetPixels());
+                    UnityEngine.Object.DestroyImmediate(shot);
+                    x += wide;
+                }
+            }
+        }
+        finally
+        {
+            QualitySettings.renderPipeline = own;
+            RenderSettings.fog = hadFog;
+            RenderSettings.fogMode = fogMode;
+        }
+        File.WriteAllBytes($"{FOLDER}Shop_{label}.png", sheet.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(sheet);
+    }
+
+    private static Texture2D CampShot(int rank, GameData data, int tall, bool isOutlined, int wide = WIDE, bool isInside = false)
     {
         var look = new SavedLook();
         Scene scene = EditorSceneManager.NewPreviewScene();
-        var target = new RenderTexture(WIDE, tall, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+        var target = new RenderTexture(wide, tall, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
         try
         {
             var camp = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/Camp/Camp_Rank{rank}.prefab"), scene);
@@ -522,12 +557,13 @@ public static class ArtReview
             camera.nearClipPlane = 0.3f;
             camera.targetTexture = target;
             view.Apply(camera);
+            if (isInside) view.Show(SanctuaryBuilding.Armory, camera);
             camera.Render();
 
             RenderTexture before = RenderTexture.active;
             RenderTexture.active = target;
-            var picture = new Texture2D(WIDE, tall, TextureFormat.RGB24, false);
-            picture.ReadPixels(new Rect(0, 0, WIDE, tall), 0, 0);
+            var picture = new Texture2D(wide, tall, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, wide, tall), 0, 0);
             RenderTexture.active = before;
             if (isOutlined)
             {

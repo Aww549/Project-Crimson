@@ -35,6 +35,9 @@ public class MenuFactory
         this.titleFont = titleFont;
     }
 
+    /// <summary>The condensed font of titles and large numbers.</summary>
+    public TMP_FontAsset TitleFont => titleFont;
+
     public static RectTransform FullScreen(Transform parent, string name)
     {
         var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -71,6 +74,29 @@ public class MenuFactory
         backdrop.offsetMin = new Vector2(-BACKDROP_OVERHANG, -BACKDROP_OVERHANG);
         backdrop.offsetMax = new Vector2(BACKDROP_OVERHANG, BACKDROP_OVERHANG);
         backdrop.gameObject.AddComponent<Image>().color = BACKDROP_COLOR;
+    }
+
+    /// <summary>Fills a rect with a picture from Resources, or with a plain color. Sliced if the picture has a border.</summary>
+    public static Image Plate(RectTransform rect, string path, Color color)
+    {
+        var image = rect.gameObject.AddComponent<Image>();
+        if (path != null) image.sprite = Resources.Load<Sprite>(path);
+        if (image.sprite != null && image.sprite.border != Vector4.zero) image.type = Image.Type.Sliced;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    /// <summary>A picture that keeps its shape, centered in its parent.</summary>
+    public static Image Icon(Transform parent, string path, Color color, float margin)
+    {
+        RectTransform rect = FullScreen(parent, "Icon");
+        rect.offsetMin = margin * Vector2.one;
+        rect.offsetMax = -margin * Vector2.one;
+        Image icon = Plate(rect, path, color);
+        icon.type = Image.Type.Simple;
+        icon.preserveAspect = true;
+        return icon;
     }
 
     public static Image Card(Transform parent, Vector2 position, Vector2 size)
@@ -110,6 +136,16 @@ public class MenuFactory
         var rect = (RectTransform)button.transform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
         rect.anchoredPosition = new Vector2(-MARGIN, -MARGIN);
+        return button;
+    }
+
+    /// <summary>The same arrow for every way back.</summary>
+    public Button BackButton(Transform parent, UnityAction onClick)
+    {
+        const float MARGIN = 26f;
+        Button button = CornerButton(parent, "BACK", onClick);
+        button.GetComponentInChildren<TextMeshProUGUI>(true).text = "";
+        Icon(button.transform, "UI/Back", TEXT_COLOR, MARGIN);
         return button;
     }
 

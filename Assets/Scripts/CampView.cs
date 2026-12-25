@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.SceneManagement;
 
 /// <summary>
-/// The camp of Sanctuary at one Rank: buildings, light and the people in it. CampArt makes the prefabs. Knows nothing about
-/// taps: CampUI asks where the buildings are on the screen, and says which halo to change.
+/// The camp of Sanctuary at one Rank: buildings, light and the people in it. CampArt makes the prefabs. Holds the
+/// camera, also on its way into a building and back. Knows nothing about taps: CampUI asks where the buildings are on the
+/// screen, and says which halo to change.
 /// </summary>
 public class CampView : MonoBehaviour
 {
@@ -23,6 +23,38 @@ public class CampView : MonoBehaviour
         public MeshRenderer halo;
     }
 
+    /// <summary>What it takes to step into a building.</summary>
+    [Serializable]
+    public struct Shop
+    {
+        public SanctuaryBuilding building;
+        [Tooltip("What the camera looks at. It lands in the middle of the free part of the screen.")]
+        public Vector3 focus;
+        [Tooltip("Where the camera stands on an upright screen, and on a wide one.")]
+        public Vector3 tallEye, wideEye;
+        [Tooltip("Degrees down.")]
+        public float tilt;
+        [Tooltip("Degrees from left to right on an upright screen.")]
+        public float tallView;
+        [Tooltip("Degrees from top to bottom on a wide screen.")]
+        public float wideView;
+        [Tooltip("The roof or hatch that lifts. Turns around its own X axis.")]
+        public Transform lid;
+        public float shut, open;
+        [Tooltip("Only there while somebody looks inside.")]
+        public GameObject inside;
+        public Transform vendor;
+        [Tooltip("Casts no shadow while somebody looks inside. Up close its edges would be jagged, and the evening sun reaches in.")]
+        public MeshRenderer[] shades;
+    }
+
+    /// <summary>The share of the screen that stays free for the open building, on the left.</summary>
+    public const float FREE_SHARE = 0.4f;
+
+    private const float ENTER_SECONDS = 0.6f, LEAVE_SECONDS = 0.45f;
+    private const float MAX_STEP = 1f / 30f; // Loading the screen on top must not skip the way in.
+    private const float LID_FROM = 0.35f; // The lid starts to move this far into the way.
+    private const float BREATH = 0.006f, BREATHS = 1.5f, TURN = 2.5f, TURNS = 0.45f;
     private const string FOLDER = "Camp/Camp_Rank";
     private const int FINISHED_RANK = 4, FIRST_FINISHED = 3; // Until E5b, Rank 2 looks like 1 and Rank 3 like 4.
     private const float FAR_PLANE = 160f;
@@ -45,10 +77,27 @@ public class CampView : MonoBehaviour
     [SerializeField] private Transform[] flames;
     [Tooltip("Over the gate. One is lit for every Rank.")]
     [SerializeField] private GameObject[] rankLamps;
-    [SerializeField] private Material haloIdle, haloCalled, haloPressed;
+    [Tooltip("The buildings that open up. All others still have a screen of their own.")]
+    [SerializeField] private Shop[] shops;
+    [SerializeField] private Material haloIdle, haloCalled, haloHover, haloPressed;
 
     private int rank;
-    private SanctuaryBuilding? called, pressed;
+    private Camera view;
+    private int shop = -1; // Which one is open or closing, or -1.
+    private bool isEntering;
+    private float way = 1f; // From the start of this move to its end.
+    private Pose from;
+    private float fromView, fromLid;
+
+    /// <summary>The camp of the open scene, or null.</summary>
+    public static CampView Current { get; private set; }
+
+    /// <summary>True while the camera shows the whole camp and stands still.</summary>
+    public bool IsHome => shop < 0;
+
+    /// <summary>0 at home, 1 inside a building.</summary>
+    public float Closeness => shop < 0 ? 0f : isEntering ? Eased(way) : 1f - Eased(way);
+    private SanctuaryBuilding? called, hovered, pressed;
 
     /// <summary>The building the player is sent to, in a stronger light. Null for none.</summary>
     public SanctuaryBuilding? Called
@@ -60,7 +109,18 @@ public class CampView : MonoBehaviour
         }
     }
 
-    /// <summary>The building under a finger. Null for none.</summary>
+    /// <summary>The building under the mouse. Null for none.</summary>
+    public SanctuaryBuilding? Hovered
+    {
+        get => hovered;
+        set
+        {
+            hovered = value;
+            ShowHalos();
+        }
+    }
+
+    /// <summary>The building being pressed. Null for none.</summary>
     public SanctuaryBuilding? Pressed
     {
         set
@@ -83,28 +143,145 @@ public class CampView : MonoBehaviour
 
     void Awake()
     {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-        SceneManager.sceneUnloaded += OnSceneUnloaded;
+        Current = this;
+        foreach (Shop place in shops) Set(place, 0f, false);
     }
 
     void OnDestroy()
     {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-        SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        if (Current == this) Current = null;
     }
 
-    // An open building covers the whole screen, so there is nothing to draw underneath.
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    // In and out of a building
+    #region
+    public bool CanEnter(SanctuaryBuilding building) => Find(building) >= 0;
+
+    /// <summary>Takes the camera into a building and opens it. Does nothing if it is already on its way there.</summary>
+    public void Enter(SanctuaryBuilding building)
     {
-        if (scene.name != SceneTransitionManager.OVERLAY_SCENE) return;
-        Pressed = null;
+        gameObject.SetActive(true);
+        int next = Find(building);
+        if (next < 0 || next == shop && isEntering) return;
+        if (shop >= 0 && next != shop) Set(shops[shop], 0f, false);
+        shop = next;
+        isEntering = true;
+        Open(shops[shop], true);
+        Begin();
+    }
+
+    /// <summary>Back to the whole camp.</summary>
+    public void Leave()
+    {
+        gameObject.SetActive(true);
+        Pressed = Hovered = null;
+        if (shop < 0 || !isEntering) return;
+        isEntering = false;
+        Begin();
+    }
+
+    /// <summary>Under a screen that covers everything there is nothing to draw.</summary>
+    public void Hide()
+    {
+        if (shop >= 0) Arrive();
+        Pressed = Hovered = null;
         gameObject.SetActive(false);
     }
 
-    private void OnSceneUnloaded(Scene scene)
+    private int Find(SanctuaryBuilding building) => Array.FindIndex(shops, place => place.building == building);
+
+    private void Begin()
     {
-        if (scene.name == SceneTransitionManager.OVERLAY_SCENE) gameObject.SetActive(true);
+        way = 0f;
+        from = new Pose(view.transform.position, view.transform.rotation);
+        fromView = view.fieldOfView;
+        fromLid = shops[shop].lid.localEulerAngles.x;
+        ShowHalos();
     }
+
+    private void Arrive()
+    {
+        Set(shops[shop], 0f, false);
+        shop = -1;
+        way = 1f;
+        view.transform.SetPositionAndRotation(eye.position, eye.rotation);
+        Fit(view);
+        ShowHalos();
+    }
+
+    private static void Set(Shop place, float opened, bool isInside)
+    {
+        place.lid.localRotation = Quaternion.Euler(Mathf.Lerp(place.shut, place.open, opened), 0f, 0f);
+        Open(place, isInside);
+    }
+
+    private static void Open(Shop place, bool isInside)
+    {
+        place.inside.SetActive(isInside);
+        foreach (MeshRenderer shade in place.shades) shade.shadowCastingMode = isInside ? ShadowCastingMode.Off : ShadowCastingMode.On;
+    }
+
+    // Sets off softly and slows down for the longest part. It never swings past its goal.
+    private static float Eased(float share)
+    {
+        float left = 1f - share;
+        return Mathf.SmoothStep(0f, 1f, 1f - left * left);
+    }
+
+    private void Move()
+    {
+        if (shop < 0) return;
+        way = Mathf.Min(1f, way + Mathf.Min(Time.unscaledDeltaTime, MAX_STEP) / (isEntering ? ENTER_SECONDS : LEAVE_SECONDS));
+        Shop place = shops[shop];
+        if (!isEntering && way >= 1f)
+        {
+            Arrive();
+            return;
+        }
+
+        float eased = Eased(way), goalView;
+        Vector3 goal;
+        Quaternion goalTurn;
+        if (isEntering) Look(place, view.aspect, out goal, out goalTurn, out goalView);
+        else
+        {
+            eye.GetPositionAndRotation(out goal, out goalTurn);
+            goalView = HomeView(view.aspect);
+        }
+        view.transform.SetPositionAndRotation(Vector3.Lerp(from.position, goal, eased), Quaternion.Slerp(from.rotation, goalTurn, eased));
+        view.fieldOfView = Mathf.Lerp(fromView, goalView, eased);
+
+        float lift = isEntering ? Eased(Mathf.InverseLerp(LID_FROM, 1f, way)) : eased;
+        place.lid.localRotation = Quaternion.Euler(Mathf.LerpAngle(fromLid, isEntering ? place.open : place.shut, lift), 0f, 0f);
+
+        // Whoever works there breathes, and looks around a little.
+        float time = Time.time;
+        place.vendor.localScale = new Vector3(1f, 1f + Mathf.Sin(time * BREATHS) * BREATH, 1f);
+        place.vendor.localRotation = Quaternion.Euler(0f, Mathf.Sin(time * TURNS) * TURN, 0f);
+    }
+
+    /// <summary>Where the camera ends up inside a building, on a screen of this shape.</summary>
+    public static void Look(Shop place, float aspect, out Vector3 position, out Quaternion rotation, out float fieldOfView)
+    {
+        bool isWide = aspect > 1f;
+        position = isWide ? place.wideEye : place.tallEye;
+        fieldOfView = isWide ? place.wideView : Camera.HorizontalToVerticalFieldOfView(place.tallView, aspect);
+        // Turned to the right, until the building is in the middle of the free part.
+        float half = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad) * aspect, aside = Mathf.Atan((1f - FREE_SHARE) * half) * Mathf.Rad2Deg;
+        Vector3 toward = place.focus - position;
+        rotation = Quaternion.Euler(place.tilt, Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg + aside, 0f);
+    }
+
+    /// <summary>For review pictures: straight into a building, without the way there.</summary>
+    public void Show(SanctuaryBuilding building, Camera camera)
+    {
+        Shop place = shops[Find(building)];
+        Set(place, 1f, true);
+        Look(place, camera.aspect, out Vector3 position, out Quaternion rotation, out float fieldOfView);
+        camera.transform.SetPositionAndRotation(position, rotation);
+        camera.fieldOfView = fieldOfView;
+        foreach (Building other in buildings) other.halo.enabled = false;
+    }
+    #endregion
 
     /// <summary>One lamp over the gate for every Rank.</summary>
     public void LightLamps(int rank)
@@ -115,11 +292,16 @@ public class CampView : MonoBehaviour
     // Only ever swaps shared materials.
     private void ShowHalos()
     {
-        foreach (Building place in buildings) place.halo.sharedMaterial = place.building == pressed ? haloPressed : place.building == called ? haloCalled : haloIdle;
+        foreach (Building place in buildings)
+        {
+            place.halo.sharedMaterial = place.building == pressed ? haloPressed : place.building == hovered ? haloHover : place.building == called ? haloCalled : haloIdle;
+            place.halo.enabled = shop < 0 || !isEntering; // Nothing to tap in here.
+        }
     }
 
     void Update()
     {
+        Move();
         float time = Time.time;
         for (int i = 0; i < flames.Length; i++)
         {
@@ -132,6 +314,8 @@ public class CampView : MonoBehaviour
     /// <summary>Sets the light and air of the active scene, and puts the camera in its place.</summary>
     public void Apply(Camera camera)
     {
+        view = camera;
+        camera.backgroundColor = fog; // Where the ground ends, on screens that are wider than the camp.
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear; // As on the highway, so builds have the shader for it.
         RenderSettings.fogColor = fog;
@@ -150,8 +334,10 @@ public class CampView : MonoBehaviour
     /// <summary>Call again whenever the screen changes its shape. Taller screens see more ground at both ends.</summary>
     public void Fit(Camera camera)
     {
-        camera.fieldOfView = Mathf.Max(leastHeight, Camera.HorizontalToVerticalFieldOfView(viewWidth, camera.aspect));
+        camera.fieldOfView = HomeView(camera.aspect);
     }
+
+    private float HomeView(float aspect) => Mathf.Max(leastHeight, Camera.HorizontalToVerticalFieldOfView(viewWidth, aspect));
 
     /// <summary>
     /// Everyone who is Ready stands at the fire, and whoever recovers stands at the Hospital. A Downed Specialist is not

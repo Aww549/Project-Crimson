@@ -295,20 +295,41 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 
 | Step | What | Changes combat? |
 | :--- | :--- | :--- |
-| 1. E5a, second pass | Signs instead of name plates, markers only when needed, no header (built) | No |
-| 2. E5b test | The Armory only, at Ranks 1 and 4: the camera glides in, the open building with its gunsmith fills the left 40%, and the upgrades drop down on the right. New narrow upgrade card | No |
+| 1. E5a, second pass | Signs instead of name plates, markers only when needed, no header (done, passed on 2026-12-25) | No |
+| 2. E5b test | The Armory only, at Ranks 1 and 4: the camera glides in, the open building with its gunsmith fills the left 40%, and the upgrades drop down on the right. New narrow upgrade card. Also the hover light, and the Armory sign on its roof (built, waits for its playtest) | No |
 | 3. E5b | All buildings and four Ranks. A nurse, a gunsmith and a mechanic who change with the Rank, and nobody at the Campfire but your own crew. Specialists sit | No |
 | 4. E5c, part 1 | Portraits with a ring in the color of the Tier, class and Scrap icons, roster order (Tier, traits, class), deployed Specialists only in their slots, phone Back button and input handling | No |
 | 5. E5c, part 2 | Campaign as a road map, run HUD on one line, results with Loot and Stage reward and a 2x LOOT button without a number, the vehicle drives off into the mist, last pass over the Main Menu | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
 | 7. Phone build | The next APK, only once the pacing is tested | |
+| 8. Tablet and PC | See "Phone, tablet and PC" below. The last wide layouts, scenery out to the edges, input, settings, and both builds | No |
+
+**Phone, tablet and PC** (decided on 2026-12-25)
+- **One project, two builds.** Phones and tablets get the same mobile app, and PC gets a build of its own from the same scenes, code and balance. Phones hold the game upright. Tablets and PC show it on its side.
+- **Two layouts, tall and wide.** `ScreenShape.IsWide` decides by the shape of the screen, never by the device. From step 2 on, every screen that is rebuilt gets both right away. What still assumes an upright screen is finished in step 8.
+- **The run camera** already shows the same stretch of road in both shapes, so the balance stays the same.
+- **Step 8 does:** landscape on large screens, chosen when the app starts. The wide layouts of whatever steps 2 to 5 did not rebuild. Wider surroundings for the camp, the roadside out to the edges, the Main Menu backdrop. Swipes measured on the shorter side (`PlayerMovement` uses the width). Key hints, menus on the keyboard, Esc as Back. A resizable window, full screen, resolution and graphics quality on PC. Check then how current Android versions treat an app that locks its orientation on a tablet.
+- **To decide in step 8:** what replaces ads on PC (free Medevac, 2x Loot), whether a save moves between devices, and the store for PC.
+
+**Step 2, as built**
+- **Camera:** `CampView` holds a `Shop` for every building that opens up: where the camera stands on a tall and on a wide screen, its lid, its inside and its vendor. It glides in within 0.6 s and out within 0.45 s, on real time, and never swings past its goal. It aims so the vendor stands in the middle of the free 40%, on any screen shape.
+- **The building opens:** at Rank 1 the tarp slides up its poles, at Rank 4 a hatch lifts. The inside and the vendor only exist while somebody looks in. Their lamplight is painted on (`MeshKit.LampLit`, material `CampInside`). Up close the building casts no shadow, because the edges would be jagged on a phone.
+- **Panel:** `BuildingPanel` is a steel shutter that falls and stops without a bounce. Cards are stacked on a tall screen and side by side on a wide one. `UpgradeCardUI` is the new card.
+- **Until step 3:** Hospital, Workshop and Campfire keep their old screens and `UpgradeRowUI`. It goes away once they open up.
+- **Cost:** about 80 draw calls inside, 104 to 112 in the hub, no memory per frame. A camp has 3.9 to 4.5 MB of meshes.
+
+**Steps 3 to 6 in detail**
+- **Step 3, vendors:** a gunsmith (built), a nurse (worn scrubs and one lamp, then a clean uniform, monitors and beds) and a mechanic (bare hands in a broken garage, then a crane, sparks and a welding mask). They stay nameless until the story pass in 5A. Ranks 2 and 3 get looks of their own.
+- **Step 4, portraits:** rendered in the Editor from the models, 3 classes, 3 Tiers and 2 bodies. The ring shows the Tier: steel, blue, gold. Order: Tier, then traits (good ones raise, flaws lower), then class. Recovering and Downed form their own group below. The whole card deploys, and a tap on a slot sends the Specialist back.
+- **Step 5, campaign:** a road that winds through the sectors with all 30 stages, the vehicle at the current one, bosses as larger stops, squad portraits below. HUD on one line: health, progress bar, Scrap, with meters instead of the bar in Endless. The vehicle speeds off into the mist in about 2.5 s, a tap skips it, and the results fade in without a freeze.
+- **Step 6, pacing, values to start from:** wake at about 110 m instead of 55 to 60. Shambler 2.2 m/s (0.8 today), Heavy 1.5 (0.5), Spitter 1.5 (0.6), Runner 7 (4.5). Spitters get their own spitting range, or they would spit more often. A small pack behind the last gates of all six boss stages. In Endless, loot rows always bring a few enemies and Runners come in pairs. The swarm gets a "longest quiet time" column. Order: golden check, change, small batch, 240 campaigns, playtest, new golden batch.
 
 **E5 details, in three gates**
 - **E5a Blockout:** composition, camera and tap areas for Rank 1 and Rank 4 only, so you can redirect it cheaply. Ends with a playtest in the Editor. The next APK comes after E6 Pacing (decided on 2026-12-25), and also carries the new skill button to the phone. The camp stays in portrait. Specialists stand at the fire until E5b seats them. A Downed one leaves an empty place, and Recovering ones stand outside the Hospital.
   - **Camera:** 45 degrees from above, fixed, and always the same width of camp. The first version looked across the camp at 20 degrees: it was too bunched up, and sky and road wasted a quarter of the screen. The skyline is gone for that reason.
   - **Layout, portrait:** Campfire at the front under the thumb, with the roster Specialists around it and a spot for the leader, for the character screen of 5A. Armory left, Hospital right, Workshop at the back right. A closed wall runs around all of it, with one lit gate under a SANCTUARY sign: patched scrap and timber at Rank 1, concrete, steel and watchtowers at Rank 4. It has to read as a camp from the first Rank on.
   - **Outside:** a blocked country road that bends away, ruined houses, wrecks and woods. Not a straight highway.
-  - **Halos:** a faint light on the ground around everything that can be tapped. It breathes, and a brighter spot walks around it (`CampHalo.shader`, nothing to update per frame). It flares under a finger, and burns amber around the Armory for the first purchase.
+  - **Halos:** a faint light on the ground around everything that can be tapped. It breathes, and a brighter spot walks around it (`CampHalo.shader`, nothing to update per frame). It flares under a finger, burns amber around the Armory for the first purchase, and lights up under the mouse, but never from a finger.
   - **Signs:** the name of each building is a painted board in the scene, tipped toward the camera. Scrap wood at Rank 1, a steel board with lamps at Rank 4. The Campfire has one on two posts. Four lamps over the gate, one lit for every Rank.
   - **Markers:** nothing floats over the camp unless it needs the player: DOWNED and FINAL CHANCE over the Hospital, DISMISS over the Campfire. Only FINAL CHANCE pulses. Whoever recovers stands there, so that needs no marker.
   - **Light:** dusk at every Rank, close to the Main Menu. Rank 1 has little more than a barrel fire, Rank 4 glows. Progress reads as light and safety.

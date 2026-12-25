@@ -53,13 +53,14 @@ public class SceneTransitionManager : MonoBehaviour
 #endif
     }
 
-    /// <summary>Opens a building on top of Sanctuary, which stays loaded underneath.</summary>
-    public void OpenSanctuaryOverlay(SanctuaryBuilding building)
+    /// <summary>Opens a building on top of Sanctuary, which stays loaded underneath. False if one is still open or closing.</summary>
+    public bool OpenSanctuaryOverlay(SanctuaryBuilding building)
     {
         // Valid as soon as loading starts, so a double click cannot open it twice.
-        if (SceneManager.GetSceneByName(OVERLAY_SCENE).IsValid()) return;
+        if (SceneManager.GetSceneByName(OVERLAY_SCENE).IsValid()) return false;
         SelectedBuilding = building;
         SceneManager.LoadSceneAsync(OVERLAY_SCENE, LoadSceneMode.Additive);
+        return true;
     }
 
     public void CloseSanctuaryOverlay()

@@ -24,6 +24,7 @@ public static class ReadabilityArtGenerator
     {
         SaveSprite(UI_FOLDER + "Gear", 128, 128, GearPixel);
         SaveBackIcon();
+        SaveSanctuaryIcons();
         SaveSprite(UI_FOLDER + "RunEndBlood", 512, 1024, BloodPixels());
         SaveSprite(UI_FOLDER + "ButtonGlow", GLOW_PIXELS, GLOW_PIXELS, ButtonGlowPixel, 0, GLOW_PIXELS / 2 - 1);
         SaveSprite(UI_FOLDER + "ButtonGlowRound", 256, 256, RoundGlowPixel);
@@ -42,6 +43,75 @@ public static class ReadabilityArtGenerator
         SaveSprite(GATE_FOLDER + "Glow", 128, 128, GlowPixel, ICON_PIXELS / 2);
         GateArt.Generate();
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>The tabs, the upgrades and the steel of the building screens.</summary>
+    public static void SaveSanctuaryIcons()
+    {
+        void Save(string name, params System.Func<Vector2, float>[] shapes) => SaveSprite(UI_FOLDER + name, ICON_PIXELS, ICON_PIXELS, IconPixel(0.05f, shapes));
+        float Plus(Vector2 point) => Mathf.Min(Box(point, Vector2.zero, new Vector2(0.72f, 0.25f), 0.05f), Box(point, Vector2.zero, new Vector2(0.25f, 0.72f), 0.05f));
+        float Wrench(Vector2 point)
+        {
+            Vector2 local = Local(point, 0f, 0f, -45f);
+            Vector2 head = local - new Vector2(0f, 0.5f);
+            float jaw = Mathf.Max(head.magnitude - 0.36f, -Box(head, new Vector2(0f, 0.22f), new Vector2(0.14f, 0.3f), 0.02f));
+            float end = Mathf.Max((local + new Vector2(0f, 0.62f)).magnitude - 0.24f, 0.1f - (local + new Vector2(0f, 0.62f)).magnitude);
+            return Mathf.Min(jaw, Mathf.Min(Box(local, new Vector2(0f, -0.08f), new Vector2(0.13f, 0.42f), 0.03f), end));
+        }
+        // Round below, drawn to a point that leans aside.
+        float Tongue(Vector2 point, float size)
+        {
+            Vector2 local = point / size;
+            local.x -= 0.16f * Mathf.Max(0f, local.y) * Mathf.Sin(local.y * 3.2f);
+            float half = local.y < 0f ? Mathf.Sqrt(Mathf.Max(0f, 0.3f - local.y * local.y)) : 0.548f * Mathf.Pow(Mathf.Max(0f, 1f - local.y / 1.05f), 0.8f);
+            return Mathf.Max(Mathf.Abs(local.x) - half, Mathf.Max(local.y - 1.05f, -0.548f - local.y)) * size * 0.75f;
+        }
+        Save("Tab_Armory", Bullets);
+        Save("Tab_Hospital", Plus);
+        Save("Tab_Workshop", Wrench);
+        Save("Tab_Campfire", point => Mathf.Max(Tongue(point + new Vector2(0f, 0.3f), 1f), -Tongue(point + new Vector2(0f, 0.5f), 0.5f)));
+        Save("Icon_FortifyAmmo", Bullets);
+        Save("Icon_CombatTraining", Soldier);
+        SaveSprite(UI_FOLDER + "Scrap", ICON_PIXELS, ICON_PIXELS, ScrapPixel);
+
+        // One slat of a roll-up shutter: light on its upper edge, and a dark gap under it.
+        SaveSprite(UI_FOLDER + "Shutter", 64, 64, (x, y) =>
+        {
+            float value = Mathf.Lerp(0.82f, 1f, y);
+            if (y > 0.93f) value = 1.3f;
+            if (y < 0.08f) value = 0.5f;
+            return new Color(value / 1.3f, value / 1.3f, value / 1.3f, 1f);
+        });
+        // A steel plate with cut corners, a worn edge and a bolt in each corner.
+        const int PLATE = 160, BORDER = 56;
+        SaveSprite(UI_FOLDER + "Plate", PLATE, PLATE, (x, y) =>
+        {
+            Vector2 point = new Vector2(x, y) * PLATE, corner = Vector2.Min(point, PLATE * Vector2.one - point);
+            float edge = Mathf.Min(Mathf.Min(corner.x, corner.y), (corner.x + corner.y - 18f) * 0.707f);
+            float value = edge < 4f ? (y > 0.5f ? 1.3f : 0.62f) : edge < 7f ? 0.8f : 1f;
+            float bolt = (corner - new Vector2(20f, 20f)).magnitude;
+            if (bolt < 6f) value = 1f + 0.05f * Mathf.Clamp((point.y - Mathf.Round(point.y / 1f)) + (y > 0.5f ? point.y - (PLATE - 20f) : point.y - 20f), -4f, 5f);
+            else if (bolt < 7.5f) value = 0.6f;
+            return new Color(value / 1.3f, value / 1.3f, value / 1.3f, Mathf.Clamp01(edge));
+        }, 0, BORDER);
+    }
+
+    // Loose parts in worn brass and steel, so it reads as Scrap at any size.
+    private static Color ScrapPixel(float x, float y)
+    {
+        Color[] paints = { new Color(0.72f, 0.76f, 0.82f), new Color(0.93f, 0.7f, 0.3f), new Color(0.6f, 0.65f, 0.72f), new Color(1f, 0.79f, 0.36f), new Color(0.82f, 0.85f, 0.9f) };
+        Color color = OUTLINE_COLOR;
+        color.a = 0f;
+        for (int i = 0; i < SCRAP_PILE.Length; i++)
+        {
+            Color layer = IconPixel(0.06f, SCRAP_PILE[i])(x, y);
+            if (layer.a <= 0f) continue;
+            float alpha = Mathf.Max(color.a, layer.a);
+            Color own = Color.Lerp(OUTLINE_COLOR, paints[i] * Mathf.Lerp(0.8f, 1.05f, y), Mathf.InverseLerp(OUTLINE_COLOR.r, 1f, layer.r));
+            color = Color.Lerp(color, own, layer.a);
+            color.a = alpha;
+        }
+        return color;
     }
 
     /// <summary>An arrow to the left, for every way back. White, so it takes any color.</summary>

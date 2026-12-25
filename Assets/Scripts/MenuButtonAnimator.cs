@@ -85,6 +85,14 @@ public class MenuButtonAnimator : MonoBehaviour, IPointerEnterHandler, IPointerE
         if (buttonImage != null && !isPointerOver) ResetLook();
     }
 
+    /// <summary>No box and no border until something touches it. For tabs that lie on a bar of their own.</summary>
+    public void SetFlat(Color touched)
+    {
+        normalColor = normalBorderColor = startRunHoverBorder = Color.clear;
+        hoverColor = downColor = touched;
+        if (buttonImage != null) ResetLook();
+    }
+
     private Color FillColor => look switch
     {
         ButtonLook.Main => ACCENT_COLOR,

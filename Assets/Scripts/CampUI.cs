@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
 /// The Sanctuary hub. The camp itself is the menu: every building is its own button, with its name painted on a sign in the
@@ -12,10 +11,9 @@ public class CampUI : MonoBehaviour
     [SerializeField] private GameObject buttonPrefab;
     [SerializeField] private TMP_FontAsset titleFont;
 
-    private const string BACK_PATH = "UI/Back";
-    private const float ICON_MARGIN = 26f;
     private const float SMALLEST_TOUCH = 200f;
     private const float MARKER_HEIGHT = 54f, MARGIN = 14f; // Between a marker and the edge of the screen.
+    private const float FADE_SPEED = 4f, TAPS_BELOW = 0.5f;
     private const float PULSES_PER_SECOND = 1.1f, FAINTEST = 0.45f;
 
     // A building on the screen: the invisible area over it, and its marker.
@@ -30,6 +28,7 @@ public class CampUI : MonoBehaviour
     private CampView camp;
     private Camera view;
     private RectTransform places;
+    private CanvasGroup hub; // All of this. Steps aside while the camera is inside a building.
     private Spot[] spots;
     private CanvasGroup pulsing; // The marker of a final chance, or null.
     private Vector2 arrangedFor;
@@ -58,6 +57,10 @@ public class CampUI : MonoBehaviour
     void LateUpdate()
     {
         if (spots == null) return;
+        // Taps already count while the camera is on its way back.
+        hub.alpha = 1f - FADE_SPEED * camp.Closeness;
+        hub.blocksRaycasts = camp.Closeness < TAPS_BELOW;
+        if (!camp.IsHome) return;
         if (pulsing != null) pulsing.alpha = Mathf.Lerp(FAINTEST, 1f, 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * PULSES_PER_SECOND * 2f * Mathf.PI));
         if (places.rect.size == arrangedFor && Screen.safeArea == arrangedSafeArea) return;
         arrangedFor = places.rect.size;
@@ -67,28 +70,23 @@ public class CampUI : MonoBehaviour
 
     private void Build(MenuFactory factory)
     {
-        places = MenuFactory.FullScreen(transform, "Places");
+        RectTransform root = MenuFactory.FullScreen(transform, "Hub");
+        hub = root.gameObject.AddComponent<CanvasGroup>();
+        places = MenuFactory.FullScreen(root, "Places");
         spots = new Spot[camp.Buildings.Count];
         for (int i = 0; i < spots.Length; i++) spots[i] = AddBuilding(camp.Buildings[i]);
         foreach (Spot spot in spots) spot.holder.SetAsLastSibling(); // Markers over every touch area.
 
-        RectTransform safeArea = MenuFactory.FullScreen(transform, "SafeArea");
+        RectTransform safeArea = MenuFactory.FullScreen(root, "SafeArea");
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
         // Back to wherever the player came from: the front of the main menu, or the view that starts the next run.
-        Button back = factory.CornerButton(safeArea, "BACK", SceneTransitionManager.Instance.LoadMainMenu);
-        back.GetComponentInChildren<TextMeshProUGUI>(true).text = "";
-        var icon = MenuFactory.FullScreen(back.transform, "Icon").gameObject.AddComponent<Image>();
-        icon.rectTransform.offsetMin = ICON_MARGIN * Vector2.one;
-        icon.rectTransform.offsetMax = -ICON_MARGIN * Vector2.one;
-        icon.sprite = Resources.Load<Sprite>(BACK_PATH);
-        icon.color = MenuFactory.TEXT_COLOR;
-        icon.raycastTarget = false;
+        factory.BackButton(safeArea, SceneTransitionManager.Instance.LoadMainMenu);
     }
 
     private Spot AddBuilding(CampView.Building place)
     {
         SanctuaryBuilding building = place.building;
-        CampTouch touch = CampTouch.Create(places, building, isDown => camp.Pressed = isDown ? building : (SanctuaryBuilding?)null, () => Open(building));
+        CampTouch touch = CampTouch.Create(places, building, isOver => camp.Hovered = isOver ? building : (SanctuaryBuilding?)null, isDown => camp.Pressed = isDown ? building : (SanctuaryBuilding?)null, () => Open(building));
 
         RectTransform holder = MenuFactory.FullScreen(places, building + " Marker");
         holder.sizeDelta = Vector2.zero;
@@ -100,8 +98,9 @@ public class CampUI : MonoBehaviour
     // Its halo stays lit until the building is there.
     private void Open(SanctuaryBuilding building)
     {
+        if (!SceneTransitionManager.Instance.OpenSanctuaryOverlay(building)) return;
         camp.Pressed = building;
-        SceneTransitionManager.Instance.OpenSanctuaryOverlay(building);
+        if (camp.CanEnter(building)) camp.Enter(building); // The way in starts now, and its screen arrives on the way.
     }
 
     // Puts every touch area and marker where its building is on this screen.

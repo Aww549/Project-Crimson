@@ -363,6 +363,27 @@ public class MeshKit
         return this;
     }
 
+    /// <summary>
+    /// The light of a lamp on everything that is already built, strongest where it faces the lamp. For rooms the sun does not
+    /// reach. The material has to glow in the mesh's own color.
+    /// </summary>
+    public MeshKit LampLit(Vector3 lamp, float reach, float mask)
+    {
+        for (int i = 0; i < faces.Count; i++)
+        {
+            Face face = faces[i];
+            float Shine(Vector3 at)
+            {
+                Vector3 way = lamp - at;
+                float share = 1f - Mathf.Clamp01(way.magnitude / reach), facing = Mathf.Clamp01(0.25f + 0.75f * Vector3.Dot(face.normal, way.normalized));
+                return mask * share * share * facing;
+            }
+            face.glow += new Vector3(Shine(face.a), Shine(face.b), Shine(face.c));
+            faces[i] = face;
+        }
+        return this;
+    }
+
     /// <summary>Splashes a color over everything near a point that is already built, with a ragged edge. Leaves what glows alone.</summary>
     public MeshKit Splash(Vector3 at, float reach, Color color, float cover = 0.92f)
     {
