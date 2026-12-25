@@ -27,20 +27,38 @@ public static class ReadabilityArtGenerator
         SaveSprite(UI_FOLDER + "ButtonGlow", GLOW_PIXELS, GLOW_PIXELS, ButtonGlowPixel, 0, GLOW_PIXELS / 2 - 1);
         SaveSprite(UI_FOLDER + "ButtonGlowRound", 256, 256, RoundGlowPixel);
         SaveSprite(UI_FOLDER + "GhostHand", 256, 256, GhostHandPixel);
+        SaveSkillButton();
+        SaveSprite(UI_FOLDER + "Padlock", ICON_PIXELS, ICON_PIXELS, IconPixel(OUTLINE, Padlock));
 
         Directory.CreateDirectory(GATE_FOLDER);
         SaveStencil("Soldier", Soldier);
         SaveStencil("Bullets", Bullets);
         SaveIcon("Shield", point => Polygon(point, SHIELD));
-        SaveIcon("Bolt", point => Polygon(point, BOLT));
         SaveIcon("Reset", ResetArrow);
         SaveIcon("Padlock", Padlock);
         SaveStencil("Plus", point => Mathf.Min(Box(point, Vector2.zero, new Vector2(0.78f, 0.24f), 0.04f), Box(point, Vector2.zero, new Vector2(0.24f, 0.78f), 0.04f)));
         SaveIcon("Scrap", SCRAP_PILE);
         SaveSprite(GATE_FOLDER + "Glow", 128, 128, GlowPixel, ICON_PIXELS / 2);
-        SaveMesh("Chevrons", ChevronMesh());
-        GateMeshes.Generate();
+        GateArt.Generate();
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>For Overdrive: a fast bullet that does not stop at the first thing it hits.</summary>
+    public static Sprite SavePierceIcon()
+    {
+        SaveIcon("Pierce", Pierce);
+        return AssetDatabase.LoadAssetAtPath<Sprite>(GATE_FOLDER + "Pierce.png");
+    }
+
+    /// <summary>The layers of SkillButton. All cover the same square, so they lie on each other without any placing.</summary>
+    public static void SaveSkillButton()
+    {
+        SaveSprite(UI_FOLDER + "SkillFrame", SKILL_PIXELS, SKILL_PIXELS, SkillFramePixel);
+        SaveSprite(UI_FOLDER + "SkillCharge", SKILL_PIXELS, SKILL_PIXELS, SkillChargePixel);
+        SaveSprite(UI_FOLDER + "SkillFace", SKILL_PIXELS, SKILL_PIXELS, SkillFacePixel);
+        SaveSprite(UI_FOLDER + "SkillFlash", 128, 128, SkillFlashPixel);
+        SaveSprite(UI_FOLDER + "SkillBurst", SKILL_PIXELS, SKILL_PIXELS, SkillBurstPixels());
+        SaveSprite(UI_FOLDER + "SkillGrenade", ICON_PIXELS, ICON_PIXELS, IconPixel(0.07f, GRENADE));
     }
 
     // Textures
@@ -87,6 +105,102 @@ public static class ReadabilityArtGenerator
         float left = Mathf.Clamp01(1f - Box(point, Vector2.zero, (HALF - REACH) * Vector2.one, HALF - REACH) / REACH);
         return new Color(1f, 1f, 1f, left * left);
     }
+
+    // The skill button: a worn steel ring, a gauge set into it, and a painted face.
+    #region
+    private const int SKILL_PIXELS = 384;
+    private const float SKILL_SOFT = 0.012f;
+
+    // How far out a point is on a shape with this many flat sides, and how much light the side below it catches, -1 to 1.
+    private static float Facet(Vector2 point, int sides, out float light)
+    {
+        float step = 2f * Mathf.PI / sides, angle = Mathf.Atan2(point.y, point.x);
+        float middle = Mathf.Round(angle / step) * step;
+        light = Vector2.Dot(new Vector2(Mathf.Cos(middle), Mathf.Sin(middle)), new Vector2(-0.45f, 0.89f));
+        return point.magnitude * Mathf.Cos(angle - middle);
+    }
+
+    private static float Inside(float limit, float value) => Mathf.Clamp01(0.5f + (limit - value) / SKILL_SOFT);
+
+    private static Color SkillFramePixel(float x, float y)
+    {
+        var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+        float radius = Facet(point, 16, out float light);
+        float wear = Noise(x * 9f, y * 9f, 3.3f), rust = Noise(x * 5f, y * 5f, 41.2f);
+
+        Color Steel(float value) => Color.Lerp(new Color(value * 0.94f, value * 0.97f, value * 1.02f), new Color(value * 0.95f, value * 0.62f, value * 0.42f), Edge(0.56f, 0.7f, rust) * 0.7f);
+        Color color = OUTLINE_COLOR;
+        color = Color.Lerp(color, Steel(0.5f + 0.24f * light + (wear > 0.6f ? 0.1f : 0f)), Inside(0.955f, radius));
+        color = Color.Lerp(color, Steel(0.45f + 0.05f * y + (wear > 0.62f ? 0.07f : 0f)), Inside(0.905f, radius));
+        color = Color.Lerp(color, Steel(0.26f - 0.14f * light), Inside(0.8f, radius));
+        color = Color.Lerp(color, new Color(0.04f, 0.045f, 0.06f), Inside(0.765f, radius));
+
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = (i + 0.5f) * Mathf.PI / 4f;
+            Vector2 bolt = point - 0.855f * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            float size = Facet(bolt, 6, out float side);
+            color = Color.Lerp(color, OUTLINE_COLOR, Inside(0.052f, size) * 0.8f);
+            color = Color.Lerp(color, Steel(0.6f + 0.2f * side), Inside(0.04f, size));
+            color = Color.Lerp(color, Steel(0.7f), Inside(0.022f, size));
+        }
+        color.a = Inside(0.99f, radius);
+        return color;
+    }
+
+    // Sixteen bars of light, one on each side of the ring.
+    private static Color SkillChargePixel(float x, float y)
+    {
+        var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+        float radius = Facet(point, 16, out _), step = Mathf.PI / 8f, angle = Mathf.Atan2(point.y, point.x);
+        float along = Mathf.Abs(angle - Mathf.Round(angle / step) * step) * point.magnitude;
+        return new Color(1f, 1f, 1f, Inside(0.745f, radius) * Inside(radius, 0.665f) * Inside(0.128f, along));
+    }
+
+    // Gray, so the button can paint it any color.
+    private static Color SkillFacePixel(float x, float y)
+    {
+        var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+        float radius = Facet(point, 12, out float light);
+        float wear = Noise(x * 7f, y * 7f, 17.9f), chips = Noise(x * 24f, y * 24f, 8.8f);
+        float value = Mathf.Lerp(0.74f + 0.26f * light, 0.8f + 0.2f * y, Inside(0.55f, radius));
+        value *= 1f - 0.12f * Edge(0.5f, 0.75f, wear);
+        if (radius > 0.5f && chips > 0.62f) value *= 0.55f; // Paint has come off at the edge.
+        return new Color(value, value, value, Inside(0.635f, radius));
+    }
+
+    private static Color SkillFlashPixel(float x, float y)
+    {
+        float radius = Facet(new Vector2(x * 2f - 1f, y * 2f - 1f), 12, out _);
+        return new Color(1f, 1f, 1f, 1f - Edge(0.55f, 0.95f, radius));
+    }
+
+    // A thin ring and the sparks that fly off it, uneven on purpose.
+    private static System.Func<float, float, Color> SkillBurstPixels()
+    {
+        const int SPARKS = 15;
+        var random = new System.Random(5);
+        var sparks = new Vector4[SPARKS]; // Direction, where it starts and ends, and how wide.
+        for (int i = 0; i < SPARKS; i++)
+        {
+            float from = 0.68f + 0.06f * (float)random.NextDouble();
+            sparks[i] = new Vector4((i + 0.7f * (float)random.NextDouble()) / SPARKS * 2f * Mathf.PI, from, from + 0.08f + 0.17f * (float)random.NextDouble(), 0.012f + 0.012f * (float)random.NextDouble());
+        }
+        return (x, y) =>
+        {
+            var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
+            float alpha = Mathf.Clamp01(1f - Mathf.Abs(point.magnitude - 0.6f) / 0.035f) * 0.8f;
+            foreach (Vector4 spark in sparks)
+            {
+                var direction = new Vector2(Mathf.Cos(spark.x), Mathf.Sin(spark.x));
+                float along = Mathf.InverseLerp(spark.y, spark.z, Vector2.Dot(point, direction));
+                float width = spark.w * (1f - 0.8f * along);
+                alpha = Mathf.Max(alpha, Inside(width, ToLine(point, direction * spark.y, direction * spark.z)));
+            }
+            return new Color(1f, 1f, 1f, alpha);
+        };
+    }
+    #endregion
 
     // The same light behind a round button, which hides the middle.
     private static Color RoundGlowPixel(float x, float y)
@@ -195,11 +309,6 @@ public static class ReadabilityArtGenerator
         new Vector2(0f, 0.82f), new Vector2(0.62f, 0.62f), new Vector2(0.62f, 0f), new Vector2(0.52f, -0.35f), new Vector2(0.3f, -0.62f),
         new Vector2(0f, -0.84f), new Vector2(-0.3f, -0.62f), new Vector2(-0.52f, -0.35f), new Vector2(-0.62f, 0f), new Vector2(-0.62f, 0.62f)
     };
-    private static readonly Vector2[] BOLT =
-    {
-        new Vector2(0.22f, 0.86f), new Vector2(-0.5f, -0.12f), new Vector2(-0.04f, -0.12f),
-        new Vector2(-0.24f, -0.86f), new Vector2(0.5f, 0.2f), new Vector2(0.04f, 0.2f)
-    };
     private static readonly Vector2[] NUT =
     {
         new Vector2(0.8f, 0f), new Vector2(0.4f, 0.69f), new Vector2(-0.4f, 0.69f),
@@ -215,8 +324,13 @@ public static class ReadabilityArtGenerator
     // Several shapes lie on top of each other, each with its own edge.
     private static void SaveIcon(string name, float outline, params System.Func<Vector2, float>[] shapes)
     {
+        SaveSprite(GATE_FOLDER + name, ICON_PIXELS, ICON_PIXELS, IconPixel(outline, shapes), ICON_PIXELS);
+    }
+
+    private static System.Func<float, float, Color> IconPixel(float outline, params System.Func<Vector2, float>[] shapes)
+    {
         const float SOFT = 0.012f;
-        SaveSprite(GATE_FOLDER + name, ICON_PIXELS, ICON_PIXELS, (x, y) =>
+        return (x, y) =>
         {
             var point = new Vector2(x * 2f - 1f, y * 2f - 1f);
             Color color = OUTLINE_COLOR;
@@ -232,8 +346,22 @@ public static class ReadabilityArtGenerator
                 color.a = alpha;
             }
             return color;
-        }, ICON_PIXELS);
+        };
     }
+
+    // The pin, the lever, the body with its grooves, and the cap.
+    private static readonly System.Func<Vector2, float>[] GRENADE =
+    {
+        point => Mathf.Abs((point - new Vector2(-0.5f, 0.5f)).magnitude - 0.2f) - 0.05f,
+        point => Mathf.Min(ToLine(point, new Vector2(-0.02f, 0.62f), new Vector2(0.4f, 0.56f)), ToLine(point, new Vector2(0.4f, 0.56f), new Vector2(0.62f, 0.02f))) - 0.075f,
+        point =>
+        {
+            float body = Box(point, new Vector2(-0.06f, -0.28f), new Vector2(0.5f, 0.54f), 0.4f);
+            float across = Mathf.Min(Mathf.Abs(point.y + 0.09f), Mathf.Abs(point.y + 0.46f)), down = Mathf.Min(Mathf.Abs(point.x + 0.23f), Mathf.Abs(point.x - 0.11f));
+            return Mathf.Max(body, 0.028f - Mathf.Min(across, down));
+        },
+        point => Box(point, new Vector2(-0.06f, 0.45f), new Vector2(0.23f, 0.15f), 0.04f)
+    };
 
     // Loose parts thrown on a heap, the furthest first.
     private static readonly System.Func<Vector2, float>[] SCRAP_PILE =
@@ -292,6 +420,24 @@ public static class ReadabilityArtGenerator
         return nearest;
     }
 
+    private static readonly Vector2[] UPPER_SHARD = { new Vector2(0.3f, 0.62f), new Vector2(0.56f, 0.72f), new Vector2(0.42f, 0.48f) };
+    private static readonly Vector2[] LOWER_SHARD = { new Vector2(0.28f, -0.34f), new Vector2(0.58f, -0.4f), new Vector2(0.4f, -0.56f) };
+
+    // A bullet on its way through a wall that stands upright, so nobody takes it for wings.
+    private static float Pierce(Vector2 point)
+    {
+        Vector2 local = Local(point, 0f, 0f, -72f);
+        float casing = Box(local, new Vector2(0f, -0.2f), new Vector2(0.21f, 0.26f), 0.03f);
+        // Two arcs that meet in a point.
+        const float ARC = 1.1f, FROM = ARC - 0.21f;
+        float tip = Mathf.Max(Mathf.Max((local - new Vector2(FROM, 0.13f)).magnitude, (local - new Vector2(-FROM, 0.13f)).magnitude) - ARC, 0.13f - local.y);
+        // The hole is wider than the bullet, and jagged.
+        float jag = 0.07f * Mathf.Abs(Mathf.Repeat(point.x * 9f, 2f) - 1f);
+        float wall = Mathf.Max(Box(point, new Vector2(-0.02f, 0f), new Vector2(0.13f, 0.8f), 0f), 0.36f + jag - Mathf.Abs(local.x));
+        float trail = Mathf.Min(Box(local, new Vector2(0f, -0.76f), new Vector2(0.03f, 0.15f), 0.02f), Box(new Vector2(Mathf.Abs(local.x), local.y), new Vector2(0.17f, -0.7f), new Vector2(0.03f, 0.1f), 0.02f));
+        float shards = Mathf.Min(Polygon(point, UPPER_SHARD), Polygon(point, LOWER_SHARD));
+        return Mathf.Min(Mathf.Min(casing, tip), Mathf.Min(wall, Mathf.Min(trail, shards)));
+    }
     private static float ResetArrow(Vector2 point)
     {
         float ring = Mathf.Abs(point.magnitude - 0.54f) - 0.13f;
@@ -351,39 +497,12 @@ public static class ReadabilityArtGenerator
         }
         EditorUtility.CopySerialized(mesh, existing);
         Object.DestroyImmediate(mesh);
+        // Copying does not count as a change, so the old shape would stay on the graphics card.
+        existing.vertices = existing.vertices;
+        existing.triangles = existing.triangles;
+        existing.UploadMeshData(false);
+        EditorUtility.SetDirty(existing);
     }
 
-    // Three arrows flat on the road, pointing the way the squad runs.
-    private static Mesh ChevronMesh()
-    {
-        const float WIDTH = 1.25f, RISE = 0.85f, THICKNESS = 0.6f;
-        var points = new List<Vector3>();
-        var triangles = new List<int>();
-        for (int i = 0; i < 3; i++)
-        {
-            float z = -5.6f + i * 1.7f;
-            AddQuad(points, triangles, new Vector3(-WIDTH, 0f, z), new Vector3(-WIDTH, 0f, z + THICKNESS), new Vector3(0f, 0f, z + RISE + THICKNESS), new Vector3(0f, 0f, z + RISE));
-            AddQuad(points, triangles, new Vector3(0f, 0f, z + RISE), new Vector3(0f, 0f, z + RISE + THICKNESS), new Vector3(WIDTH, 0f, z + THICKNESS), new Vector3(WIDTH, 0f, z));
-        }
-        return Build(points, Vector3.up, triangles);
-    }
-
-    private static void AddQuad(List<Vector3> points, List<int> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
-    {
-        int first = points.Count;
-        points.AddRange(new[] { a, b, c, d });
-        triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
-    }
-
-    private static Mesh Build(List<Vector3> points, Vector3 normal, params List<int>[] parts)
-    {
-        var mesh = new Mesh();
-        mesh.SetVertices(points);
-        mesh.SetNormals(points.ConvertAll(_ => normal));
-        mesh.SetUVs(0, points.ConvertAll(_ => Vector2.zero));
-        mesh.subMeshCount = parts.Length;
-        for (int i = 0; i < parts.Length; i++) mesh.SetTriangles(parts[i], i);
-        return mesh;
-    }
     #endregion
 }

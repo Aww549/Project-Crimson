@@ -61,6 +61,10 @@ public class Gate : MonoBehaviour
     [Tooltip("Only on the Vault: what it has paid. Grows as it fills.")]
     [SerializeField] private TextMeshPro vaultText;
     [SerializeField] private SpriteRenderer vaultGlow;
+    [SerializeField] private VaultDoors vaultDoors;
+    [Tooltip("Goes dark with the rest when the gate locks, but does not flash.")]
+    [SerializeField] private Renderer[] alsoLocked = new Renderer[0];
+
     public bool BlocksBullets => !isRunThrough;
     /// <summary>False once it is claimed or locked, when it has nothing left to give.</summary>
     public bool IsOpen => !isClosed;
@@ -105,6 +109,10 @@ public class Gate : MonoBehaviour
         if (chevrons != null) chevrons.SetActive(true);
         ShowDamage(0);
         ShowVault();
+#if !SWARM_SIM
+        ShowLocked(false);
+        if (vaultDoors != null) vaultDoors.Close();
+#endif
     }
 
     // The pool switches every gate on and off once before the run. That is when the text gets its memory, not on the road.
@@ -158,6 +166,13 @@ public class Gate : MonoBehaviour
         AudioManager.Play(SoundId.GateHit);
 
         float progress = type == GateType.ScrapVault ? FillVault(damage) : (float)hits / hitsToBreak;
+#if !SWARM_SIM
+        if (vaultDoors != null)
+        {
+            vaultDoors.Hit(progress);
+            CombatFx.VaultHit(this);
+        }
+#endif
         if (progress >= 1f) Claim();
         else if (damageStages.Length > 0) WearDown();
     }
@@ -201,7 +216,11 @@ public class Gate : MonoBehaviour
     private void Claim()
     {
         isClosed = true;
-        if (type == GateType.ScrapVault) ShowBanked();
+        if (type == GateType.ScrapVault)
+        {
+            ShowBanked();
+            CombatFx.VaultEmptied(this);
+        }
         else ShowClaimed();
 
         PlayerManager player = PlayerManager.Instance;
@@ -222,7 +241,7 @@ public class Gate : MonoBehaviour
     /// <summary>Out of the way once the run is over, and gives nothing.</summary>
     public void Clear()
     {
-        if (!isClosed && damageStages.Length > 0) CombatFx.GateBroken(this, hitFlash.Material);
+        if (!isClosed && damageStages.Length > 0) CombatFx.GateBroken(this);
         isClosed = true;
         partner = null;
         PoolManager.Release(gameObject);
@@ -231,7 +250,7 @@ public class Gate : MonoBehaviour
 
     private void ShowClaimed()
     {
-        if (damageStages.Length > 0) CombatFx.GateBroken(this, hitFlash.Material);
+        if (damageStages.Length > 0) CombatFx.GateBroken(this);
         AudioManager.Play(SoundId.GateBreak);
         HapticsManager.Play(HapticCue.GateClaimed);
         CombatFx.GateClaimed(this, effectColor, ringMaterial);
@@ -264,7 +283,21 @@ public class Gate : MonoBehaviour
         shutterStartTime = Time.time;
         MoveShutter();
         shutter.gameObject.SetActive(true);
+#if !SWARM_SIM
+        ShowLocked(true);
+#endif
     }
+
+#if !SWARM_SIM
+    /// <summary>For everything that HitFlash leaves alone.</summary>
+    public void ShowLocked(bool isLocked)
+    {
+        FlashPalette palette = FlashPalette.Instance;
+        Material material = isLocked ? palette.MaterialFor(FlashState.GateLocked, false) : palette.gateMaterial;
+        foreach (Renderer part in alsoLocked) part.sharedMaterial = material;
+        if (isLocked && vaultDoors != null) vaultDoors.PutOutLight();
+    }
+#endif
 
     // Slams down, lifts a little, and stays.
     private void MoveShutter()
@@ -282,7 +315,7 @@ public class Gate : MonoBehaviour
         int stage = hits * damageStages.Length / hitsToBreak;
         if (stage == damageStage) return;
         ShowDamage(stage);
-        CombatFx.GateDamaged(this, hitFlash.Material);
+        CombatFx.GateDamaged(this);
     }
 
     private void ShowDamage(int stage)

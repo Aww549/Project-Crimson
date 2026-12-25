@@ -67,8 +67,8 @@ Waves escalate dynamically across each stage and include brief **Breather Waves*
 Permanent Sanctuary upgrades set your **starting floor**; mid-run gates control your **temporary power ceiling** and reset after every stage. Gates must be shot to break and show live visual feedback (hit flash, damage to the barricade, a growing Vault payout) on every bullet impact:
 * **Power Escalation Gates (Blue / Green):** Temporary run-only boosts (`+Squad Riflemen / Fire Rate` and `+Burst Damage`) that ramp the player from a lone defender at stage start into a dense wall of gunfire by the final wave.
 * **Scrap Vault Gates (Gold):** High-HP armored supply gates that spill out increasing amounts of Scrap the more bullets are poured into them before they pass. Creates a core greed-vs-survival dilemma: *invest bullets into the Vault for camp progression, or snap over to stop an incoming Runner/Heavy?*
-* **Tactical Utility Gates (Cyan / Orange):** Run-only situational spikes that cannot be permanently maxed at camp, such as an Emergency Shield Refresh, brief Overdrive/Piercing Ammo, or an Instant Specialist Cooldown Reset. These are claimed by running through them, not by shooting.
-* **Readable by Shape, Not Text:** Gates to shoot are solid barricades that fall apart in three stages and then burst: a checkpoint of green-painted planks and sandbags for Riflemen, a roadblock of blue-painted steel panels for damage. The reward is stencilled onto the paint. Gates to run through are open arches with chevrons on the road. Rewards are icons without numbers: a soldier or three bullets, each with a small plus, a shield, a lightning bolt for Overdrive, a circular arrow for the skill reset and a pile of parts for Scrap. A Vault also shows one glowing number that grows as it pays. A locked gate turns gray and a steel shutter with a padlock slams down over it.
+* **Tactical Utility Gates (Cyan / Orange / Violet):** Run-only situational spikes that cannot be permanently maxed at camp, such as an Emergency Shield Refresh, brief Overdrive/Piercing Ammo, or an Instant Specialist Cooldown Reset. These are claimed by running through them, not by shooting.
+* **Readable by Shape, Not Text:** Gates to shoot are solid barricades that fall apart in three stages and then burst: a green survivor outpost with sandbags and gear for Riflemen, a blue ammo cache with a row of big shells for damage. The Vault has gold doors and Scrap heaped on top, and opens further the more it pays. Whatever is shot shows its reward from the start. Gates to run through are open steel arches with chevrons on the road: a dome for the Shield, a belt of cartridges for Overdrive, a broken ring for the skill reset. Rewards are icons without numbers: a soldier or three bullets, each with a small plus, a shield, a bullet through a wall for Overdrive, a circular arrow for the skill reset and a pile of parts for Scrap. A Vault also shows one glowing number that grows as it pays. A locked gate turns gray and a steel shutter with a padlock slams down over it.
 
 ### Mid-Run Survivor Rescues
 Stranded Specialists spawn in high-risk lanes behind heavy zombie stacks or tough waves. Clearing the threat extracts them to Sanctuary at the end of the raid, turning risky lane plays into high-value roster progression.
@@ -111,6 +111,8 @@ Bosses hold the far end of the road, reposition between lanes, and cycle through
 
 Every boss must be beatable without a Grenadier.
 
+**The Skill Button:** a steel ring with a painted face and a picture instead of a word. The ring fills with light as the skill recharges, with the seconds over it. It sinks when pressed, slams back up when ready, and answers a tap that came too early.
+
 ### Story
 Told only through short radio lines from one dispatcher at Sanctuary, at the start of a stage and when a boss arrives.
 
@@ -123,7 +125,7 @@ Told only through short radio lines from one dispatcher at Sanctuary, at the sta
 | 26-30 | Quarantine: Ground Zero | Find where the outbreak started, and end it |
 
 ### Replayability & Endgame (Zero Extra Art)
-* **Endless Mode ("Scavenge Run"):** Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. The offer takes the timer's place at the top of the screen, so it never covers the road, and does nothing unless it is tapped. The camp pickup then comes to pick the squad up. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
+* **Endless Mode ("Scavenge Run"):** Opens once the first boss (Stage 5) is cleared. Until then the menu shows it with a padlock and what opens it. Secondary optional mode for relaxed Scrap farming, Specialist hunting and personal bests (distance, time, kills) outside the main campaign. Every **90 seconds** an extraction window opens for **12 seconds**: extract to end the run as a success, or push on and risk the deployed squad. The offer takes the timer's place at the top of the screen, so it never covers the road, and does nothing unless it is tapped. The camp pickup then comes to pick the squad up. Extracting pays **20% more Scrap** on everything the run earned; dying pays no bonus. Online leaderboards are not part of the current scope.
 * **Hard / Nightmare Mode:** Unlocks across Locations 1–3 upon clearing Stage 30, doubling campaign length with tougher scaling and higher Tier 3 Specialist drop rates.
 
 ---
@@ -139,7 +141,7 @@ Each class solves a specific 2-lane spatial problem with zero role overlap:
 | :--- | :--- | :--- |
 | **Sniper** | Passive | Prioritizes the highest-HP enemy or fires piercing shots down-lane—eliminating Heavy Tanks and cutting through deep single-file zombie stacks. |
 | **Engineer** | Passive | Provides cross-lane cover by targeting threats in the *opposite* lane (or deploying brief cross-lane fire)—buying critical seconds while the player focuses on a boss, tank, or Scrap Vault. Hits a boss only when the squad is in its lane and the other lane is clear, so he never replaces committing to a lane. |
-| **Grenadier** | Manual Active Button | Triggered on demand via a single corner button (or PC hotkey) on a cooldown timer—wipes dense lane swarms, cracks stubborn gates before impact, or punishes exposed bosses. |
+| **Grenadier** | Manual Active Button *(Phase 5A: automatic, and the button moves to the player's own character)* | Triggered on demand via a single corner button (or PC hotkey) on a cooldown timer—wipes dense lane swarms, cracks stubborn gates before impact, or punishes exposed bosses. |
 
 ### Tiers (Tier 1 – Tier 3)
 Rescued Specialists roll a **Class**, a **Tier (1–3)**, and a set of **Combat Traits**. A class the roster has nobody of is three times as likely. The roster may hold several of one class, but only one of each can deploy, and no two Specialists in it share a name:

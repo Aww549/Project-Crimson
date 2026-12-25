@@ -27,16 +27,6 @@ public class HitFlash : MonoBehaviour
     private float endTime;
     private float nextHitTime;
 
-    /// <summary>The main part's own material, whatever is showing now.</summary>
-    public Material Material
-    {
-        get
-        {
-            Prepare();
-            return ownMaterials[0][0];
-        }
-    }
-
     void Awake() => Prepare();
 
     /// <summary>A bullet landed.</summary>

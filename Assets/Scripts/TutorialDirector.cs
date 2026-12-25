@@ -60,8 +60,11 @@ public class TutorialDirector : MonoBehaviour
         }
         if (needsBlast)
         {
-            var button = (RectTransform)FindAnyObjectByType<SkillButton>(FindObjectsInactive.Include).transform;
-            skillGlow = ButtonGlow.BehindRound(button).InDaylight();
+            var button = FindAnyObjectByType<SkillButton>(FindObjectsInactive.Include);
+            skillGlow = ButtonGlow.BehindRound((RectTransform)button.transform).InDaylight();
+#if !SWARM_SIM
+            button.TutorialLight = skillGlow;
+#endif
         }
         if (needsExtract)
         {

@@ -65,14 +65,23 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
   - **Prologue:** a short, narrative-driven prologue replaces the current abstract first-run tutorial. Likely one seamless run, or a few quick chained beats, that ends by reaching Sanctuary. That naturally unlocks the camp with a small starting Scrap stash, lets players pick their own main character (leaving room for optional customization), and pairs them with the Grenadier for today's Stage 1.
   - **The rescuer (prologue character):** not a throwaway tutorial model. She gets intentional character design and a recurring role in the main story, as the runner who brought the player into camp.
   - **Core cast:** the player is *not* a camp commander, just a capable supply runner. "Leader" is only a code and gameplay label. Three recurring figures anchor the story: the **player (supply runner)**, the **rescuer (veteran runner)** and the **actual Camp Leader**. They guide the player across the campaign with real back-and-forth radio dialogue on missions, with room for them in Sanctuary.
+  - **Decided on 2026-12-25, the leader's power:** the active skill moves from the Grenadier to the player's own character. The player picks one power on the character screen, and new ones can come from bosses. The Grenadier then lobs grenades by himself at the thickest group in the lane, on his own cooldown, so all three Specialists are automatic. `SkillButton.SetSkill` already takes any picture and color. Still open:
+    - Which powers. None may copy a gate (Shield, Overdrive).
+    - The Siren counts a grenade three times and the Wardens' shield breaks on one. The Reset gate only appears with a Grenadier. All three need a new rule.
+    - It needs a save field, a new golden batch and a balance pass.
   - Open points for 5A:
     - It replaces the D5 first-run tutorial and the single dispatcher behind today's radio lines (GDD section 2).
     - Starting Scrap and an earlier Grenadier change the economy and the `SWARM_SIM` saves, so they need a new golden batch.
     - A chosen character needs a save field.
+- **Phase 5A, boss rework with the balance pass:** Tanker, Foreman and Patient Zero share the Heavy's outline (wide hunched torso, long arms, low head), which gets generic over time. Each boss gets an outline of its own. Patient Zero is too weak for a finale and no taller on the road than the rest: he becomes far bigger and harder. Size affects hitboxes, so this changes the golden batch.
+- **Cleanup, once the designs are final:** the user keeps all old files for now, in case a design falls back. Nothing uses these 36 since E4, and earlier phases left more (old `Boss_*`, `Road_*` and `Dash_*` materials, for example). Check references again before deleting.
+  - `Assets/Materials/`, each ending in `_Mat.mat`: `Green_Gate`, `Gold_Vault`, `Cyan_Shield_Gate`, `Orange_Overdrive_Gate`, `Violet_Reset_Gate`, `Cyan_RunThrough`, `Orange_RunThrough`, `Violet_RunThrough`, `Gate_DarkSteel`, `Gate_Steel`, `Gate_Sand`, `Gate_Timber`, `Yellow_Scrap`, `Orange_Blast`, `Sniper_Tracer`, `Engineer_Tracer`, `Overdrive_Tracer`, `Pale_Tracer`, `Olive_Grenadier`, `Road_Dash`. Also `GatePaint.png`.
+  - `Assets/Prefabs/GreyboxMeshes/`: `Gate_Checkpoint0` to `2` and `Gate_Roadblock0` to `2`, each `_Paint` and `_Trim`, `Gate_Shutter`, `Chevrons`.
+  - `Assets/Prefabs/GateIcons/Bolt.png`.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
 - **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's **X** (`CampUI`) becomes a Back icon, because it returns to the previous view and not always to the Main Menu. The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run. GDD section 7 still describes the X and changes with it.
 - **E5c, Android input handling:** switch Player Settings > Active Input Handling from **Both** to **Input System Package (New)**, together with Android Back navigation. Unity warns that Both is unsupported on Android and may hurt input and performance. Check first that no script or UI still needs the old Input Manager. Also add `.utmp/` to `.gitignore`, which is missing there today.
-- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** is built and waits for the playtest. Each later gate rechecks how well the figures read.
+- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** and **E4 Gates and Vault** passed on the phone on 2026-12-25 and run smoothly. **E4b** (skill button, Endless unlock) is built. Next is **E5a**. Each later gate rechecks how well the figures read.
 - **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes at the end of E2b, not E2a.
 
 **Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
@@ -169,7 +178,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | **E1 Biomes and roadside** | Three gates, one sector each: **Outskirts** (Stages 1-5), then **Industrial** (6-15), then **Quarantine** (16-30). Every stage gets its own ground, divider, light and about 8 roadside pieces. Details below | Mood, speed, clutter, and each stage feeling like a new place |
 | **E2 Characters and zombies** | Leader, Rifleman, 3 Specialists by 3 Tiers in male and female variants, the stranded survivor, 4 zombies. Walk and lunge motion | Name every class, Tier and zombie from its silhouette |
 | **E3 Bosses and convoy** | Six bosses with towering, uneven shapes and readable states. New lane warnings. A vehicle for every boss arc that follows the squad and comes for them after a win, without delaying input or the clock | Every attack readable with sound off |
-| **E4 Gates and Vault** | See below | Best-feeling Vault yet, shutter feel unchanged |
+| **E4 Gates and Vault** | See below. **E4b:** skill button and Endless unlock | Best-feeling Vault yet, shutter feel unchanged |
 | **E5 Sanctuary and cohesion** | See below | Does each Rank feel earned? |
 
 **E1 details, Outskirts: a day's journey away from Sanctuary**
@@ -261,17 +270,28 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Batching, checked in the Frame Debugger** on the Mobile pipeline with 38 zombies, lunges and flinches included: every zombie is in an SRP batch. Batches only split where another shader is drawn in between.
 - **Phone test buttons** in About, development builds only: UNLOCK STAGES opens every stage and LOOKS cycles through Ranks and Tiers. Neither is saved, but runs count as normal.
 
-**E4 details**
-- **Arches (Shield, Overdrive, Reset):** concrete plinths, braced steel uprights, cable runs and glowing emitter pods, with a different top shape for each. Shutter, padlock and chevrons stay.
-- **Vault:** an armored supply container that opens with the payout already tracked in `Gate.FillVault`:
-  1. First hits: sparks, rattling lock bars, dents.
-  2. About 25%, 50% and 75%: a bolt pops and a bar falls, the doors pry further open, and light spills from the gap.
-  3. Emptied: the doors swing wide and Scrap parts burst out.
-  - The gate still leaves the pool at the same moment, so a separate prebuilt wreck owned by `CombatFx` plays the ending.
-- **Riflemen and damage barricades:** bevels, occlusion and new shades on the shapes you approved. Debris becomes planks, panels and bolts instead of cubes.
+**E4 details (passed on the phone on 2026-12-25)**
+- **One rule for all six:** a gate you shoot shows its reward from the start and more of it as it breaks. A gate you run through is a calm, open frame with one decoration. Only the shutter may say "closed": no hazard stripes or long bars on anything the player should shoot. The first Vault front was rejected for that, and the first Overdrive arch as too busy.
+- **Colors** live in `GateArt.cs` and also drive the claim rings and reward words: Riflemen leaf green, Damage cobalt, Shield cyan, Overdrive hot orange, Reset violet, Vault worn gold. Checked on all 30 looks.
+- **Arches:** steel columns on concrete feet with an open truss. Shield has a plated dome, Overdrive a belt of cartridges, Reset a broken ring. The Overdrive icon is a bullet through a wall.
+- **Vault:** gold doors, Scrap heaped over the open top, and light in the seam. `VaultDoors` drops a lock and opens further at 25, 50 and 75%, driven by `Gate.FillVault`. The gate leaves the pool as before, and `CombatFx` plays the prebuilt `VaultWreck`. Neither runs under `SWARM_SIM`.
+- **Barricades:** a survivor outpost for Riflemen, an ammo cache for Damage. Three stages each. On the cache the icon plate and the back wall tear together with the armor.
+- **Locked gates** go dark completely: `HitFlash` covers the painted parts, `Gate.alsoLocked` the rest.
+- **Props:** Scrap pickup, grenade, blast (`PooledEffect.burnsOut`) and the tracers of Sniper and Engineer.
+- **Measured in the Editor:** meshes in a run 49.2 MB, of which gates and props 3.1 MB, and in Sanctuary 5.1 MB, against 60 MB. The game code allocates nothing per frame during hits, breaks and the wreck. TextMeshPro does in the Editor only.
+- **URP Lit is gone** from everything the game shows. `Road.prefab` was the last to hold it.
+- **Tools:** `GateArt.Generate()` builds everything, `ArtReview.Gates` and `ArtReview.Props` take the sheets. `SaveMesh` now refreshes the graphics card, because sheets showed the old shape.
+**E4b details (built on 2026-12-25)**
+- **Skill button:** a worn steel ring, a gauge of sixteen lights and a painted face with a grenade. It sinks with sparks when pressed, slams up with a flash when ready, knocks when tapped too early, and a Reset gate runs the ring full in violet. `SkillButton` builds itself in code on the two images and the label in the scene. The sprites come from `ReadabilityArtGenerator.SaveSkillButton`. None of the motion is in swarm builds.
+- **Endless** opens once Stage 5 is cleared (`CampaignRules.IsEndlessUnlocked`). Until then the menu shows it with a padlock. The swarm starts it directly.
 
 **E5 details, in three gates**
-- **E5a Blockout:** composition, camera and tap areas for Rank 1 and Rank 4 only, so you can redirect it cheaply.
+- **E5a Blockout:** composition, camera and tap areas for Rank 1 and Rank 4 only, so you can redirect it cheaply. Ends with an APK, because tap areas need a thumb. It also carries the new skill button to the phone. Proposal, still open to change:
+  - **Layout, portrait:** Campfire at the front under the thumb, with the roster Specialists around it and a spot for the leader, for the character screen of 5A. Armory left, Hospital right, Workshop at the back. Behind them the camp wall and gate, the road out, and the skyline of the Main Menu.
+  - **Light:** dusk at every Rank, close to the Main Menu. Rank 1 has little more than a barrel fire, Rank 4 glows. Progress reads as light and safety.
+  - **Tapping:** each building has a name plate and an invisible button over it, at least 200 units, and opens today's screen through `SceneTransitionManager.OpenSanctuaryOverlay`. Today's alerts and the tutorial light move from the four buttons in `CampUI` to the plates.
+  - **Building it:** `CampArt.cs` with `MeshKit` and `SectorArt.Save`, one prefab per Rank in `Resources/Camp`, and a `CampView` that loads only the current Rank and seats people from `FigureLibrary`. No scene edit. Until E5b, Rank 2 shows Rank 1 and Rank 3 shows Rank 4.
+  - **Screens:** 16:9 to 19.5:9. Mesh memory in Sanctuary is 5.1 MB today, against 60 MB.
 - **E5b Build:** all four Ranks. Each building has four states:
 
 | Building | Rank 1 Ruins | Rank 4 Stronghold |
@@ -307,7 +327,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 ### 5.3 Mesh kit: `Assets/Editor/Art/MeshKit.cs`
 - Beveled boxes, tapered limbs, lathed and extruded shapes, plates with bolts, and cloth edges, with hard or smooth normals per part.
 - Bakes ambient occlusion and height with a fixed pattern, so the same code always gives the same mesh.
-- Saves through `ReadabilityArtGenerator.SaveMesh`. `GateMeshes` moves onto it in E4.
+- Saves through `SectorArt.Save`. Effects use `ReadabilityArtGenerator.SaveMesh`.
 
 ### 5.4 Review tools: `Assets/Editor/Art/ArtReview.cs`
 - One menu command makes the full review sheet from Section 3 on the Mobile quality level, with the L* table for each biome.

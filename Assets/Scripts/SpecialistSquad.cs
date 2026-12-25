@@ -117,6 +117,7 @@ public class SpecialistSquad : MonoBehaviour
     public void ResetCooldowns()
     {
         foreach (Unit unit in units) unit.cooldownLeft = 0f;
+        if (grenadier != null) skillButton.ShowReset();
     }
 
     private Unit AddUnit(Survivor specialist, SurvivorArchetype archetype)
@@ -167,7 +168,12 @@ public class SpecialistSquad : MonoBehaviour
     /// <summary>Throws the grenade if it is ready.</summary>
     public void UseSkill()
     {
-        if (grenadier == null || grenadier.cooldownLeft > 0f || RunManager.Instance.State != RunState.Running) return;
+        if (grenadier == null || RunManager.Instance.State != RunState.Running) return;
+        if (grenadier.cooldownLeft > 0f)
+        {
+            skillButton.ShowTooEarly();
+            return;
+        }
 
         grenadier.cooldownLeft = grenadier.cooldown;
         float squadZ = transform.position.z;

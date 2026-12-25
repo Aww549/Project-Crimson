@@ -23,6 +23,6 @@ MonoBehaviour:
   - 2.5
   - 2.6
   - 3.2
-  tracerMaterial: {fileID: 2100000, guid: a746606bd6800374288b4aa34985e07b, type: 2}
+  tracerMaterial: {fileID: 2100000, guid: b93526ffd581d964fa55937ccc937503, type: 2}
   tracerWidth: 0.32
   shotSound: 1

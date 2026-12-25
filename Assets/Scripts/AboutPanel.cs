@@ -73,12 +73,14 @@ public class AboutPanel : MonoBehaviour
     {
 #if !SWARM_SIM
         // Below BACK. Neither is saved.
-        Button unlock = null, looks = null;
+        Button looks = null;
         string UnlockLabel() => CampaignRules.IsAllUnlockedForTest ? "ALL STAGES OPEN" : "UNLOCK STAGES";
-        unlock = factory.Button(transform, UnlockLabel(), new Vector2(-215f, -690f), new Vector2(410f, 96f), () =>
+        factory.Button(transform, UnlockLabel(), new Vector2(-215f, -690f), new Vector2(410f, 96f), () =>
         {
             CampaignRules.IsAllUnlockedForTest = !CampaignRules.IsAllUnlockedForTest;
-            MenuFactory.SetButton(unlock, UnlockLabel(), true);
+            // The front of the menu shows what is locked, so it is built again.
+            SceneTransitionManager.Instance.LastMenuView = MenuView.Home;
+            SceneTransitionManager.Instance.LoadMainMenu();
         });
         looks = factory.Button(transform, TestLooks.Label, new Vector2(215f, -690f), new Vector2(410f, 96f), () =>
         {

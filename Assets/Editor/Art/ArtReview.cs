@@ -264,6 +264,155 @@ public static class ArtReview
             QualitySettings.renderPipeline = own;
         }
     }
+
+    /// <summary>
+    /// The gates in every state, close up on the first stage given. Then as the player sees them on each stage: untouched, worn
+    /// down, locked, and beside a strike warning, with the same views in gray below.
+    /// </summary>
+    public static void Gates(string label, params int[] stages)
+    {
+        const string VAULT = "Gate_ScrapVault", MEN = "Gate_AddSurvivors", DAMAGE = "Gate_AddDamage", FAST = "Gate_Overdrive", SHIELD = "Gate_Shield", RESET = "Gate_CooldownReset";
+        RenderPipelineAsset own = QualitySettings.renderPipeline;
+        QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+        try
+        {
+            Directory.CreateDirectory(FOLDER);
+            var close = new List<Texture2D>();
+            void Close(string prefab, int worn, bool isLocked = false)
+            {
+                using (var set = new Stage(Biome(BIOMES[(stages[0] - 1) / 5]).Look(stages[0]), stages[0]))
+                {
+                    if (prefab == null) set.Wreck(new Vector3(0f, 0f, 20f), 0.42f);
+                    else set.Gate(prefab, new Vector3(0f, 0f, 20f), worn, isLocked);
+                    set.Look(new Vector3(2.6f, 6.3f, 10.5f), new Vector3(0f, 1.8f, 20f), 40f);
+                    close.Add(set.Shoot(WIDE, TALL));
+                }
+            }
+            for (int worn = 0; worn < 4; worn++) Close(VAULT, worn);
+            Close(null, 0);
+            Close(FAST, 0);
+            Close(SHIELD, 0);
+            Close(RESET, 0);
+            Save(close, 8, $"Gates_CloseA_{label}");
+            close = new List<Texture2D>();
+            for (int worn = 0; worn < 3; worn++) Close(MEN, worn);
+            for (int worn = 0; worn < 3; worn++) Close(DAMAGE, worn);
+            Save(close, 6, $"Gates_CloseB_{label}");
+            close = new List<Texture2D>();
+            foreach (string prefab in new[] { VAULT, FAST, SHIELD, RESET, MEN, DAMAGE }) Close(prefab, 0, true);
+            Save(close, 6, $"Gates_Locked_{label}");
+
+            foreach (int stage in stages)
+            {
+                BiomeLook look = Biome(BIOMES[(stage - 1) / 5]).Look(stage);
+                var game = new List<Texture2D>();
+                for (int view = 0; view < 6; view++)
+                {
+                    using (var set = new Stage(look, stage))
+                    {
+                        set.Squad(stage <= 5 ? 1 : stage <= 15 ? 2 : 3, 3, 5, new Vector3(-2.5f, 0f, 0f));
+                        int worn = view == 2 ? 1 : 0;
+                        if (view == 3)
+                        {
+                            set.Gate(FAST, new Vector3(2.5f, 0f, 16f));
+                            set.Gate(VAULT, new Vector3(-2.5f, 0f, 16f));
+                            set.Boss("Boss_Roadblock", new Vector3(-2.5f, 2f, 38f), BossStance.WindUp, FlashState.None, 0.6f);
+                        }
+                        else if (view == 5)
+                        {
+                            set.Gate(SHIELD, new Vector3(-2.5f, 0f, 16f));
+                            set.Gate(RESET, new Vector3(2.5f, 0f, 16f));
+                            set.Gate(RESET, new Vector3(-2.5f, 0f, 42f));
+                            set.Gate(FAST, new Vector3(2.5f, 0f, 42f));
+                            set.Gate(DAMAGE, new Vector3(-2.5f, 0f, 68f));
+                            set.Gate(SHIELD, new Vector3(2.5f, 0f, 68f));
+                            for (int i = 0; i < 3; i++) set.Place("Assets/Prefabs/ScrapPickup.prefab", new Vector3(2.5f, PrefabHeight("ScrapPickup"), 3f + i * 3f));
+                        }
+                        else
+                        {
+                            bool isSwapped = view == 1;
+                            set.Gate(isSwapped ? VAULT : MEN, new Vector3(-2.5f, 0f, 16f), worn);
+                            set.Gate(isSwapped ? FAST : DAMAGE, new Vector3(2.5f, 0f, 16f), worn, view == 4);
+                            set.Gate(isSwapped ? MEN : FAST, new Vector3(-2.5f, 0f, 42f), 0, view == 4);
+                            set.Gate(isSwapped ? DAMAGE : VAULT, new Vector3(2.5f, 0f, 42f), worn);
+                            set.Gate(isSwapped ? FAST : DAMAGE, new Vector3(-2.5f, 0f, 68f));
+                            set.Gate(isSwapped ? VAULT : MEN, new Vector3(2.5f, 0f, 68f), 0, view == 4);
+                        }
+                        set.GameCamera();
+                        game.Add(set.Shoot(WIDE, TALL));
+                    }
+                }
+                foreach (int i in new[] { 0, 1, 5 }) game.Add(Gray(game[i]));
+                Save(game, 9, $"Gates_Game{stage}_{label}");
+            }
+        }
+        finally
+        {
+            QualitySettings.renderPipeline = own;
+        }
+    }
+
+    /// <summary>Scrap, the grenade, its blast halfway through and the two streaks: close up, then as the player sees them.</summary>
+    public static void Props(string label, int stage)
+    {
+        RenderPipelineAsset own = QualitySettings.renderPipeline;
+        QualitySettings.renderPipeline = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+        try
+        {
+            var tiles = new List<Texture2D>();
+            for (int view = 0; view < 6; view++)
+            {
+                using (var set = new Stage(Biome(BIOMES[(stage - 1) / 5]).Look(stage), stage))
+                {
+                    if (view == 0 || view == 4) for (int i = 0; i < (view == 0 ? 1 : 4); i++) set.Place("Assets/Prefabs/ScrapPickup.prefab", new Vector3(view == 0 ? 0f : -2.5f, PrefabHeight("ScrapPickup"), 5f + i * 4f));
+                    if (view == 1) set.Place("Assets/Prefabs/Grenade.prefab", new Vector3(0f, 0.6f, 5f));
+                    if (view == 2 || view >= 4)
+                    {
+                        float passed = view == 5 ? 0.85f : 0.45f, size = Mathf.Lerp(0.3f, 1f, passed);
+                        set.Place("Assets/Prefabs/GrenadeBlast.prefab", new Vector3(view == 2 ? 0f : 2.5f, 0f, 20f)).transform.localScale = new Vector3(4f * size, 2f * size * Mathf.Min(1f, (1f - passed) * 2f), 10f * size);
+                    }
+                    if (view == 3 || view == 5)
+                    {
+                        for (int i = 0; i < 2; i++)
+                        {
+                            string shooter = i == 0 ? "Sniper" : "Engineer";
+                            var archetype = AssetDatabase.LoadAssetAtPath<SurvivorArchetype>($"Assets/Resources/SurvivorArchetypes/{shooter}.asset");
+                            GameObject streak = set.Place("Assets/Prefabs/ShotTracer.prefab", new Vector3(-3.2f + i * 1.4f, 1f, 14f));
+                            streak.transform.localScale = new Vector3(archetype.tracerWidth, archetype.tracerWidth, 24f);
+                            streak.GetComponent<Renderer>().sharedMaterial = archetype.tracerMaterial;
+                        }
+                    }
+                    if (view >= 3) set.GameCamera();
+                    else if (view == 2) set.Look(new Vector3(3f, 7f, 8f), new Vector3(0f, 1f, 20f), 42f);
+                    else set.Look(new Vector3(0.6f, 1.9f, 3f), new Vector3(0f, 0.35f, 5f), 34f);
+                    tiles.Add(set.Shoot(WIDE, TALL));
+                }
+            }
+            Directory.CreateDirectory(FOLDER);
+            Save(tiles, 6, $"Props_{stage}_{label}");
+        }
+        finally
+        {
+            QualitySettings.renderPipeline = own;
+        }
+    }
+
+    private static float PrefabHeight(string prefab) => AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{prefab}.prefab").transform.position.y;
+
+    private static Texture2D Gray(Texture2D from)
+    {
+        Color[] pixels = from.GetPixels();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            float gray = pixels[i].grayscale;
+            pixels[i] = new Color(gray, gray, gray, 1f);
+        }
+        var to = new Texture2D(from.width, from.height, from.format, false);
+        to.SetPixels(pixels);
+        to.Apply();
+        return to;
+    }
+
     // The squad with ten riflemen and every class, and zombies from 10 to 45 meters ahead in both lanes.
     private static Texture2D GameView(BiomeLook look, int stage)
     {
@@ -550,6 +699,28 @@ public static class ArtReview
             fill.localScale = new Vector3(4.5f, 0.02f, LENGTH * progress);
             return boss;
         }
+
+        /// <summary>A gate before anyone paid attention to it, worn down by some stages or locks, or locked.</summary>
+        public GameObject Gate(string prefab, Vector3 road, int worn = 0, bool isLocked = false)
+        {
+            GameObject gate = Place($"Assets/Prefabs/{prefab}.prefab", road);
+            Transform visual = gate.transform.Find("Visual"), shutter = gate.transform.Find("Shutter");
+            foreach (Transform child in gate.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == "Paid" || child.name == "Glow" || isLocked && (child.name == "Reward" || child.name == "Chevrons")) child.gameObject.SetActive(false);
+                if (child.parent == visual && visual != null && child.name is "Intact" or "Damaged" or "Wrecked") child.gameObject.SetActive(child.name == (worn == 0 ? "Intact" : worn == 1 ? "Damaged" : "Wrecked"));
+            }
+            var doors = gate.GetComponentInChildren<VaultDoors>(true);
+            if (doors != null) doors.Pose(worn);
+            shutter.gameObject.SetActive(isLocked);
+            if (!isLocked) return gate;
+            gate.GetComponent<HitFlash>().SetRest(FlashState.GateLocked);
+            gate.GetComponent<Gate>().ShowLocked(true);
+            return gate;
+        }
+
+        public void Wreck(Vector3 road, float passed) => Place("Assets/Prefabs/VaultWreck.prefab", road).GetComponent<VaultWreck>().Preview(road, passed);
+
         // In the formation of PlayerVisuals and SpecialistSquad.
         public void Crowd(int rank)
         {

@@ -66,12 +66,12 @@ public static class CombatArt
         saved.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(palette);
 
-        Ring("Riflemen", new Color(0.3f, 0.68f, 0.27f));
-        Ring("Damage", new Color(0.15f, 0.42f, 0.74f));
-        Ring("Shield", new Color(0.05f, 0.65f, 0.75f));
-        Ring("Overdrive", new Color(0.95f, 0.38f, 0.05f));
-        Ring("Reset", new Color(0.55f, 0.25f, 1f));
-        Ring("Scrap", new Color(1f, 0.75f, 0.2f));
+        Ring("Riflemen", GateArt.LEAF);
+        Ring("Damage", GateArt.COBALT);
+        Ring("Shield", GateArt.CYAN);
+        Ring("Overdrive", GateArt.ORANGE);
+        Ring("Reset", GateArt.VIOLET);
+        Ring("Scrap", GateArt.GOLD);
         Ring("Scream", new Color(1f, 0.1f, 0.6f));
 
         Effect("MuzzleFlash", new Color(1.7f, 1.45f, 1.2f), BLEND_ADD, false, false);

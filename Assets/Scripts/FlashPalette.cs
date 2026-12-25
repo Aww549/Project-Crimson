@@ -29,6 +29,12 @@ public class FlashPalette : ScriptableObject
     [Tooltip("The squad's shield, and the cells it breaks into.")]
     public Material shieldMaterial;
     public Mesh shieldCell;
+    [Header("Gates, built by GateArt")]
+    public Material gateMaterial;
+    public Mesh[] plankDebris = new Mesh[0];
+    public Mesh[] panelDebris = new Mesh[0];
+    public Mesh[] boltDebris = new Mesh[0];
+    public VaultWreck vaultWreck;
 
     public static FlashPalette Instance
     {

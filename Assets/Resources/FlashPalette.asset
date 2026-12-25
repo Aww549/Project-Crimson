@@ -53,3 +53,18 @@ MonoBehaviour:
   sparkMaterial: {fileID: 2100000, guid: 5d59757f9bf4a6d418e01cb01c80fcd9, type: 2}
   shieldMaterial: {fileID: 2100000, guid: f13dff3ba1562224aaa549f7db8b5770, type: 2}
   shieldCell: {fileID: 4300000, guid: 0206ddc800c48e7479ffdc482be7a08b, type: 2}
+  gateMaterial: {fileID: 2100000, guid: 0bf56627f33d786418cb7aee1e051d5a, type: 2}
+  plankDebris:
+  - {fileID: 4300000, guid: c015dc3edbbf0bb44aee6b44df02b5f6, type: 2}
+  - {fileID: 4300000, guid: acb92b6f20c90af43a227728ac7f1b82, type: 2}
+  - {fileID: 4300000, guid: 9c3cff695020e024fac505dcf303eff7, type: 2}
+  panelDebris:
+  - {fileID: 4300000, guid: bdf97d18e5b46e841af3703dc5d0745a, type: 2}
+  - {fileID: 4300000, guid: 8670fe206acfae74aae7279b64c23d19, type: 2}
+  - {fileID: 4300000, guid: 3b68ad846201b9d4f8e774e773f440d4, type: 2}
+  - {fileID: 4300000, guid: 645609bd98c84874ea46c527d358fe5a, type: 2}
+  boltDebris:
+  - {fileID: 4300000, guid: ba4f4f56a2bf938459dbec9586b4f307, type: 2}
+  - {fileID: 4300000, guid: 26cb323de0db2a145a6c12c37cfcc6b9, type: 2}
+  - {fileID: 4300000, guid: 3b040bea80423e24490d94b534475d05, type: 2}
+  vaultWreck: {fileID: 3738016826022675018, guid: fd19d04980b5fdd4dbdf2cf3dec44879, type: 3}

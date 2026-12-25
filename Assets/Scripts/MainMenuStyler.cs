@@ -84,7 +84,8 @@ public class MainMenuStyler : MonoBehaviour
         else
         {
             AddMode(factory, strip, "CAMPAIGN", NextStageText(), ClearedText(), HERO_Y, HERO_HEIGHT, ButtonLook.Main, mainMenuLogic.ShowCampaign);
-            AddMode(factory, strip, "ENDLESS", BestRunText(), ">>>", SECOND_Y, HEIGHT, ButtonLook.Endless, mainMenuLogic.ShowEndless);
+            Button endless = AddMode(factory, strip, "ENDLESS", BestRunText(), ">>>", SECOND_Y, HEIGHT, ButtonLook.Endless, mainMenuLogic.ShowEndless);
+            if (GameDataManager.Instance != null && !CampaignRules.IsEndlessUnlocked(GameDataManager.Instance.gameData)) LockMode(endless, "ENDLESS", $"CLEAR STAGE {CampaignRules.ENDLESS_STAGE} TO UNLOCK");
         }
         SanctuaryButton.Create(factory, strip, new Vector2(0f, THIRD_Y), new Vector2(WIDTH, HEIGHT), mainMenuLogic.GoToSanctuary);
         settings.AddGear(factory, parent);
@@ -96,7 +97,7 @@ public class MainMenuStyler : MonoBehaviour
         exit.anchoredPosition = new Vector2(40f, 40f);
     }
     // Both ways to play share one shape: the name and what is next on the left, and the mode's own mark on the right.
-    private static void AddMode(MenuFactory factory, Transform strip, string title, string note, string mark, float y, float height, ButtonLook look, UnityAction onClick)
+    private static Button AddMode(MenuFactory factory, Transform strip, string title, string note, string mark, float y, float height, ButtonLook look, UnityAction onClick)
     {
         Button button = factory.Button(strip, title, new Vector2(0f, y), new Vector2(WIDTH, height), onClick);
         MenuFactory.SetMainButton(button, $"<size=135%>{title}</size>\n<size=62%>{note}</size>", true, look);
@@ -108,6 +109,22 @@ public class MainMenuStyler : MonoBehaviour
         markText.font = label.font;
         markText.color = new Color(label.color.r, label.color.g, label.color.b, look == ButtonLook.Prestige ? 1f : MARK_ALPHA);
         markText.text = mark;
+        return button;
+    }
+
+    // Stays in its place as something to play for, with a padlock where its mark was.
+    private static void LockMode(Button button, string title, string condition)
+    {
+        MenuFactory.SetMainButton(button, $"<size=135%>{title}</size>\n<size=62%><color=#CBD5E1>{condition}</color></size>", false);
+        Transform mark = button.transform.Find("Mark_Text");
+        mark.GetComponent<TextMeshProUGUI>().text = "";
+
+        var padlock = MenuFactory.FullScreen(mark, "Padlock").gameObject.AddComponent<Image>();
+        padlock.sprite = Resources.Load<Sprite>("UI/Padlock");
+        padlock.preserveAspect = true;
+        padlock.raycastTarget = false;
+        padlock.color = MenuFactory.MUTED_COLOR;
+        padlock.rectTransform.sizeDelta = new Vector2(0f, -50f);
     }
 
     private bool IsCampaignCleared()

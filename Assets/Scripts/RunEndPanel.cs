@@ -25,6 +25,7 @@ public class RunEndPanel : MonoBehaviour
     private const float OUTER_SPACE = 3f;
     private const float INNER_SPACE = 2f;
     private const float NEWS_LINE = 48f;
+    private const float MOST_NEWS = 4f;
     private const float PAYOUT_LINE = 50f;
     private const float PAYOUT_TOTAL = 74f;
     private const float PAYOUT_PADDING = 18f;
@@ -236,7 +237,7 @@ public class RunEndPanel : MonoBehaviour
     {
         RectTransform news = AddPart("News", NEWS_LINE);
         newsLayout = news.GetComponent<LayoutElement>();
-        newsText = factory.Label(news, "News", Vector2.zero, new Vector2(WIDTH, 3f * NEWS_LINE), 36f);
+        newsText = factory.Label(news, "News", Vector2.zero, new Vector2(WIDTH, MOST_NEWS * NEWS_LINE), 36f);
     }
 
     private bool IsCampaignFinished => result.victory && !result.isEndless && !result.isReplay && result.stageNumber > 0 && result.nextStage == 0;
@@ -416,6 +417,7 @@ public class RunEndPanel : MonoBehaviour
             lines++;
         }
         if (result.unlockedNextStage && result.nextStage > 0) Add($"<color=#FACC15><b>STAGE {result.nextStage} UNLOCKED</b></color>");
+        if (result.unlockedNextStage && result.stageNumber == CampaignRules.ENDLESS_STAGE) Add("<color=#C4B5FD><b>ENDLESS UNLOCKED</b></color>");
         if (IsCampaignFinished) Add("<color=#FACC15>The road is clear. More sectors to come.</color>");
         if (result.unlockedTier > 0) Add($"<color=#67E8F9><b>SANCTUARY RANK {result.unlockedTier} UNLOCKED</b></color>");
         if (outcome.rescued != null) Add($"<color=#4ADE80>Rescued {Describe(outcome.rescued)}. Ready after 1 run</color>");

@@ -34,6 +34,11 @@ public static class CampaignRules
     public static bool IsAllUnlockedForTest;
 #endif
 
+    /// <summary>The first boss opens Endless. Best runs from before that are kept.</summary>
+    public const int ENDLESS_STAGE = 5;
+
+    public static bool IsEndlessUnlocked(GameData data) => IsUnlocked(data, ENDLESS_STAGE + 1);
+
     /// <summary>Full on the first clear. Replays pay half for a boss stage and nothing for the rest.</summary>
     public static int StageReward(StageData stage, int number, bool isReplay)
     {

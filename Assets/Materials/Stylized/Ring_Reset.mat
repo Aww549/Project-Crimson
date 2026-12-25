@@ -30,6 +30,6 @@ Material:
     - _FadeWithScale: 1
     - _Round: 0
     m_Colors:
-    - _BaseColor: {r: 0.55, g: 0.25, b: 1, a: 1}
+    - _BaseColor: {r: 0.44, g: 0.24, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

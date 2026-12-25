@@ -47,6 +47,12 @@ public class CombatFx : MonoBehaviour
     private const float RING_GAP = 0.14f;
     private const int DAMAGED_CHUNKS = 5;
     private const int BROKEN_CHUNKS = 14;
+    private const int LOCK_CHUNKS = 4;
+
+    // Where chunks come off: anywhere on the front of a barricade, or around one lock.
+    private static readonly Vector3 BARRICADE_MIDDLE = new Vector3(0f, 1.35f, -0.3f), BARRICADE_SPREAD = new Vector3(1.8f, 0.85f, 0f);
+    private static readonly Vector3 LOCK_SPREAD = new Vector3(1.4f, 0.1f, 0f);
+    private const float VAULT_FRONT = 0.7f;
     private const float SCREAM_PULSE_RADIUS = 9f;
     private const float SCREAM_BLAST_RADIUS = 26f;
 
@@ -77,6 +83,7 @@ public class CombatFx : MonoBehaviour
     private readonly FloatingText[] popups = new FloatingText[MAX_POPUPS];
     private readonly PulseRing[] rings = new PulseRing[MAX_RINGS];
     private GateDebris debris;
+    private VaultWreck wreck;
     private HitSpray spray;
     private int nextRing;
     private int nextFlash;
@@ -112,6 +119,8 @@ public class CombatFx : MonoBehaviour
             rings[i].gameObject.SetActive(false);
         }
         debris = GateDebris.Create(transform);
+        wreck = Instantiate(FlashPalette.Instance.vaultWreck, transform);
+        wreck.gameObject.SetActive(false);
         spray = HitSpray.Create(transform);
         ReadSettings();
         GameSettings.Changed += ReadSettings;
@@ -218,15 +227,43 @@ public class CombatFx : MonoBehaviour
     }
 
     /// <summary>A barricade lost a part of itself.</summary>
-    public static void GateDamaged(Gate gate, Material material)
+    public static void GateDamaged(Gate gate)
     {
-        if (instance != null) instance.debris.Throw(gate.transform.position, material, DAMAGED_CHUNKS, 0.75f);
+        if (instance != null) instance.Shed(gate, DAMAGED_CHUNKS, 0.75f);
     }
 
     /// <summary>A barricade came down.</summary>
-    public static void GateBroken(Gate gate, Material material)
+    public static void GateBroken(Gate gate)
     {
-        if (instance != null) instance.debris.Throw(gate.transform.position, material, BROKEN_CHUNKS, 1.2f);
+        if (instance != null) instance.Shed(gate, BROKEN_CHUNKS, 1.2f);
+    }
+
+    private void Shed(Gate gate, int count, float force)
+    {
+        DebrisKind kind = gate.type == GateType.Riflemen ? DebrisKind.Planks : DebrisKind.Panels;
+        debris.Throw(kind, gate.transform.position + BARRICADE_MIDDLE, BARRICADE_SPREAD, count, force);
+    }
+
+    /// <summary>A bullet on the armor of a Vault.</summary>
+    public static void VaultHit(Component vault)
+    {
+        if (instance == null) return;
+        instance.spray.Sparks(vault.transform.position + new Vector3(instance.Offset() * 1.3f, 1.4f + instance.Offset() * 0.8f, -VAULT_FRONT));
+    }
+
+    /// <summary>One of its locks gave way.</summary>
+    public static void VaultLockBroken(Vector3 at)
+    {
+        if (instance == null) return;
+        instance.debris.Throw(DebrisKind.Bolts, at, LOCK_SPREAD, LOCK_CHUNKS, 1f);
+        instance.spray.Sparks(at + Vector3.left);
+        instance.spray.Sparks(at + Vector3.right);
+    }
+
+    /// <summary>It breaks open where it stood, while the gate itself goes back to the pool.</summary>
+    public static void VaultEmptied(Component vault)
+    {
+        if (instance != null) instance.wreck.Play(vault.transform.position);
     }
 
     private static string RewardFormat(GateType type)
