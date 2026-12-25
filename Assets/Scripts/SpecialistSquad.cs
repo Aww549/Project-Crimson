@@ -11,7 +11,8 @@ public class SpecialistSquad : MonoBehaviour
     private class Unit
     {
         public SurvivorArchetype archetype;
-        public Transform visual;
+        public Transform visual; // Where the shots are aimed from.
+        public Transform figure; // Who is seen, a little to the side.
         public float damageMultiplier;
         public float cooldown;
         public float cooldownLeft;
@@ -25,7 +26,7 @@ public class SpecialistSquad : MonoBehaviour
     private const float BEHIND_TOLERANCE = 1f;
     private const float EMPTY_ROAD_THROW = 18f;
 
-    // One row behind the leader, centered in the lane. Three abreast still fit inside it.
+    // Where they aim from: one row behind the leader, centered in the lane. SquadFormation has where they are seen.
     private const float ROW_OFFSET = 1.4f;
     private const float ROW_DEPTH = 1.5f;
     private const float ROW_SPACING = 1.35f;
@@ -92,6 +93,11 @@ public class SpecialistSquad : MonoBehaviour
             float x = (i - (units.Count - 1) * 0.5f) * ROW_SPACING;
             // The negative height puts their feet on the road.
             units[i].visual.localPosition = new Vector3(x, -transform.position.y, -ROW_OFFSET);
+#if !SWARM_SIM
+            SquadFormation.Spot spot = SquadFormation.Specialist(i, units.Count);
+            units[i].figure.localPosition = spot.position - new Vector3(x, 0f, -ROW_OFFSET);
+            player.playerVisuals.AddLeaning(units[i].figure, spot.yaw);
+#endif
         }
     }
 
@@ -116,18 +122,19 @@ public class SpecialistSquad : MonoBehaviour
     private Unit AddUnit(Survivor specialist, SurvivorArchetype archetype)
     {
         Transform visual = Instantiate(archetype.visualPrefab, transform).transform;
+        MeshFilter figure = visual.GetComponentInChildren<MeshFilter>();
 #if !SWARM_SIM
-        visual.GetComponentInChildren<MeshFilter>().sharedMesh = FigureLibrary.Instance.Specialist(archetype.specialistClass, specialist.tier, SpecialistRules.IsFemale(specialist));
+        figure.sharedMesh = FigureLibrary.Instance.Specialist(archetype.specialistClass, specialist.tier, SpecialistRules.IsFemale(specialist));
 #endif
         var unit = new Unit
         {
             archetype = archetype,
             visual = visual,
+            figure = figure.transform,
             damageMultiplier = archetype.DamageForTier(specialist.tier),
             cooldown = archetype.cooldown
         };
         units.Add(unit);
-        player.playerVisuals.AddLeaning(visual);
         if (archetype.specialistClass == SpecialistClass.Grenadier) grenadier = unit;
         return unit;
     }
@@ -169,11 +176,11 @@ public class SpecialistSquad : MonoBehaviour
             targetZ = squadZ + EMPTY_ROAD_THROW;
         }
 
-        Vector3 from = ShotOrigin(grenadier);
+        Vector3 from = Muzzle(grenadier);
         GameObject grenade = PoolManager.Instance.Spawn(grenadePrefab, from, Quaternion.identity);
         grenade.GetComponent<Grenade>().Throw(
             from, new Vector3(movement.LaneX, 0f, targetZ), movement.laneDistance, Damage(grenadier));
-        CombatFx.MuzzleFlash(grenadier.visual, MUZZLE_OFFSET);
+        CombatFx.MuzzleFlash(grenadier.figure, MUZZLE_OFFSET);
     }
 
     // The highest-health enemy in this lane, or lunging from either one. Pierces everything on the way.
@@ -232,6 +239,9 @@ public class SpecialistSquad : MonoBehaviour
 
     private static Vector3 ShotOrigin(Unit unit) => unit.visual.position + Vector3.up * SHOT_HEIGHT;
 
+    // Only for the eye: damage always counts from ShotOrigin.
+    private static Vector3 Muzzle(Unit unit) => unit.figure.TransformPoint(MUZZLE_OFFSET);
+
     private bool IsInRange(EnemyTarget enemy, float range)
     {
         float ahead = enemy.transform.position.z - transform.position.z;
@@ -255,9 +265,9 @@ public class SpecialistSquad : MonoBehaviour
     private void ShowShot(Unit unit, Vector3 to)
     {
         AudioManager.Play(unit.archetype.shotSound);
-        CombatFx.MuzzleFlash(unit.visual, MUZZLE_OFFSET);
+        CombatFx.MuzzleFlash(unit.figure, MUZZLE_OFFSET);
 
-        Vector3 from = ShotOrigin(unit);
+        Vector3 from = Muzzle(unit);
         Vector3 path = to - from;
         if (path.sqrMagnitude < 0.01f) return;
 

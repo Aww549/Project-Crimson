@@ -4,7 +4,7 @@
 
 D5 is complete and gameplay is frozen. The highway still shows cylinders, capsules and cubes on an empty road, and Sanctuary is four flat buttons on a dark background.
 
-We no longer plan to buy asset packs, so what 4E builds **is** the game's look. The bar is commercial-grade low-poly, not placeholder. Combat must not change: all 32 files in `D3_30stage` stay byte-identical at every checkpoint.
+We no longer plan to buy asset packs, so what 4E builds **is** the game's look. The bar is commercial-grade low-poly, not placeholder. Combat must not change: all 32 files in the golden batch stay byte-identical at every checkpoint. That was `D3_30stage` up to E2a, and is `E2a_shield` from the shield wall on (see E2 details).
 
 **Decided by you**
 - **Zombies:** pale flesh, with the type color on torn clothing.
@@ -71,7 +71,7 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
     - A chosen character needs a save field.
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
 - **E5c, phone Back and the Back icon:** the phone's Back button or gesture steps out of popups, upgrade tabs, Sanctuary and mode select (Campaign, Endless), and opens the pause menu mid-run. The hub's **X** (`CampUI`) becomes a Back icon, because it returns to the previous view and not always to the Main Menu. The small X that takes a Specialist out of a Squad Slot stays. The pause menu only arrives in 5A, so until then Back does nothing mid-run. GDD section 7 still describes the X and changes with it.
-- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (built, awaiting playtest), then **E2b Zombies**. Each later gate rechecks how well the figures read.
+- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (leader and formation revised, awaiting playtest), then **E2b Zombies**. Each later gate rechecks how well the figures read.
 - **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes at the end of E2b, not E2a.
 
 **Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
@@ -231,9 +231,12 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 **E2 details**
 - **Two gates:** E2a covers the leader, Riflemen, Specialists, the stranded survivor and Rifleman tracers. E2b covers the four zombies, the lunge walk, hit reactions, the Frame Debugger check and the APK.
 - **Rifleman looks:** 6, 5, 4 and 4 for Ranks 1 to 4. Helmets belong to Rank 4 alone, so the Sanctuary Guard stands out. Rank 3 wears matching vests and shoulder pads with caps, bandanas or bare heads.
-- **Figure meshes** are packed, on the GPU only, and listed in `Resources/FigureLibrary`. Measured on 2026-12-25: all 43 survivors take **4.3 MB**, on top of the scenery.
+- **Figure meshes** are packed, on the GPU only, and listed in `Resources/FigureLibrary`. Measured on 2026-12-25: all 47 survivors take **4.9 MB**, on top of the scenery.
 - **Rifleman tracers** are one particle system in `HitSpray`: 0.5 per second for each Rifleman, at most 3 per second, never past the nearest enemy.
-- **Leader:** a supply runner, not an officer, see "Logged for later".
+- **Leader:** a supply runner, not an officer, redesigned after the first E2a playtest. Minimal tactical: slate top with rolled sleeves, crossed leather holster harness, thigh holster and a two-handed pistol. Never a hood, scarf, vest or backpack. The woman has layered ash-blond hair to the shoulders under a thin blue metal headband, the man short swept hair. Better Ranks add gloves and pouches, a second holster and radio, then slim guards and a blue armband.
+- **Which leader:** the woman, through `PlayerVisuals.IS_LEADER_FEMALE`, until 5A brings the character choice and its save field.
+- **Formation:** `SquadFormation` decides where the squad is *seen*: the leader half a meter ahead, Specialists on the flanks and never behind the leader, Riflemen in loose rows that fill from beside the center. Hitboxes and aim stay on the old grid, because the golden batch depends on them.
+- **Shield wall:** a small see-through honeycomb of 17 cells, 1.9 m ahead of the squad, instead of the bubble that hid the leader. It breaks into its cells. `ShieldWall` holds its place, shape and rule. **This changes gameplay on purpose:** a lunging zombie is absorbed when it runs into the wall, about 1.4 m earlier than before. One that comes in from the side, a slam or a pool still has to reach the squad itself. New golden batch: `E2a_shield`.
 - **Squad shapes:** Sniper tall and hooded with a long barrel, Engineer boxy with backpack and mast, Grenadier broad with a drum launcher. Tier 1 bare, Tier 2 vest and pack, Tier 3 full armor with a gold accent.
 - **Variants** come from the name (`survivorName`), as you decided earlier. No save change.
 - **Zombie shapes:** Shambler upright and lopsided, Runner low and leaning forward, Heavy wide with a bone shoulder plate, Spitter thin with a swollen throat.

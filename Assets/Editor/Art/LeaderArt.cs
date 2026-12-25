@@ -2,70 +2,115 @@ using UnityEngine;
 using static SurvivorArt;
 
 /// <summary>
-/// The player, a supply runner and never an officer: hood up, orange scarf flying, and the biggest pack in the squad. Those
-/// stay the same at every Rank, and only the gear around them improves. Also the stranded survivor.
+/// The player, a supply runner and never an officer: hair free, sleeves rolled up, a leather holster harness and a pistol in
+/// both hands. No pack, vest or hat at any Rank, so the person stays visible. Also the stranded survivor.
 /// </summary>
 public static class LeaderArt
 {
-    private static readonly Color JACKET = new Color(0.98f, 0.95f, 0.85f), SCARF = new Color(1f, 0.46f, 0.12f), PACK = new Color(0.72f, 0.48f, 0.28f), VEST = new Color(0.36f, 0.42f, 0.5f), BLANKET = new Color(1f, 0.52f, 0.16f);
+    private static readonly Color SLATE = new Color(0.5f, 0.59f, 0.69f), PALE_SLATE = new Color(0.59f, 0.67f, 0.76f), TROUSERS = new Color(0.27f, 0.3f, 0.36f), LEATHER = new Color(0.25f, 0.18f, 0.145f), GUARD_BLUE = new Color(0.27f, 0.47f, 0.78f), PLATE = new Color(0.62f, 0.66f, 0.7f);
+    private static readonly Color ASH_BLOND = new Color(1f, 0.9f, 0.69f), ASH_BROWN = new Color(0.62f, 0.49f, 0.35f);
+    private static readonly Color BLANKET = new Color(1f, 0.52f, 0.16f);
 
-    public static MeshKit Leader(int rank)
+    public static MeshKit Leader(int rank, bool isFemale)
     {
-        var kit = new MeshKit(50 + rank);
-        var who = new Person { skin = TAN, headgear = Hat.Hood, hat = JACKET, top = JACKET, legs = new Color(0.36f, 0.4f, 0.48f) };
-        Legs(kit, who, rank >= 2, VEST);
-        Torso(kit, who, true, rank == 1 ? 0.12f : 0f);
-        if (rank >= 2) Vest(kit, who, VEST, STRAP * 1.3f);
-        Head(kit, who);
-        Scarf(kit);
-        Courier(kit, rank);
-        Arms(kit, who, 1f, STRAP * 1.3f);
-        if (rank >= 3) Shoulders(kit, who, rank == 4 ? VEST * 1.5f : VEST, rank == 4 ? 1.15f : 1f, rank == 4 ? SCARF : default);
-        if (rank == 4)
+        var kit = new MeshKit((isFemale ? 50 : 40) + rank);
+        var who = new Person
         {
-            for (int side = -1; side <= 1; side += 2) kit.Limb(side, 0.92f, 0f).Paint(VEST * 1.3f).Brick(new Vector3(side * 0.13f, 0.32f, 0.045f), new Vector3(0.13f, 0.24f, 0.09f), 0.025f);
-            kit.Limb(0f);
-        }
-        Hold(kit, rank >= 3 ? Gun.Rifle : Gun.Carbine, 1f);
+            // His darker hair needs a lighter shirt to stand out from the road.
+            isFemale = isFemale, skin = FAIR, hair = isFemale ? ASH_BLOND : ASH_BROWN, cut = isFemale ? Hair.Lob : Hair.Swept,
+            headgear = isFemale ? Hat.Headband : Hat.None, hat = new Color(0.24f, 0.52f, 0.95f), top = isFemale ? SLATE : PALE_SLATE, legs = TROUSERS
+        };
+        Legs(kit, who, false, default);
+        Fitted(kit, who);
+        Harness(kit, who);
+        LegGear(kit, rank);
+        Head(kit, who);
+        Aim(kit, who, rank);
+        Belt(kit, who, rank);
+        Hold(kit, Gun.Pistol, rank == 4 ? 0.98f : 0.88f);
+        if (rank >= 3) kit.At(new Vector3(0.05f, 1.27f, 0f)).Paint(GUN * 1.5f).Bone(new Vector3(0f, -0.03f, 0.7f), new Vector3(0f, -0.03f, 0.82f), 0.022f, 0.026f, 5);
+        kit.At(Vector3.zero);
         return kit;
     }
 
-    // Wound around the neck, with two ends that fly out over the left shoulder.
-    private static void Scarf(MeshKit kit)
+    // Close to the body: a chest, a narrower waist and an open collar.
+    private static void Fitted(MeshKit kit, Person who)
     {
-        kit.At(Vector3.zero).Limb(0f).Paint(SCARF).Lathe(new Vector3(0f, 1.47f, 0.045f), new Vector3(6f, 0f, 0f), new Vector3(1f, 1f, 1f), 9, false, new Vector2(0.15f, -0.055f), new Vector2(0.215f, -0.01f), new Vector2(0.205f, 0.05f), new Vector2(0.14f, 0.085f));
-        for (int i = 0; i < 2; i++)
-        {
-            Vector3 root = new Vector3(-0.19f - i * 0.02f, 1.5f, -0.06f);
-            kit.Paint(SCARF * (i == 0 ? 1f : 0.86f)).Brick(root + new Vector3(-0.05f, 0.015f, -0.13f), new Vector3(0.12f, 0.03f, 0.26f), 0.008f, new Vector3(-8f, 14f + i * 14f, 10f));
-            kit.Brick(root + new Vector3(-0.115f - i * 0.05f, -0.035f, -0.33f + i * 0.05f), new Vector3(0.14f, 0.028f, 0.24f), 0.008f, new Vector3(-24f, 20f + i * 14f, 14f));
-        }
+        float chest = who.isFemale ? 0.335f : 0.39f, waist = who.isFemale ? 0.28f : 0.335f;
+        kit.At(Vector3.zero).Limb(0f).Paint(who.top).Box(new Vector3(0f, 1.32f, 0.04f), new Vector3(chest, 0.31f, 0.25f), 0.06f, new Vector3(8f, 0f, 0f), 1.12f);
+        kit.Paint(who.top * 0.94f).Brick(new Vector3(0f, 1.12f, 0.015f), new Vector3(waist, 0.22f, 0.215f), 0.02f, new Vector3(6f, 0f, 0f), 1.12f, 1.05f);
+        kit.Paint(who.top * 0.82f);
+        for (int side = -1; side <= 1; side += 2) kit.Brick(new Vector3(side * 0.06f, 1.475f, 0.12f), new Vector3(0.055f, 0.05f, 0.12f), 0.012f, new Vector3(20f, side * 28f, side * 16f));
     }
 
-    // A tall pack with a bedroll on top, side pockets and a dented thermos. Better Ranks strap more to it.
-    private static void Courier(MeshKit kit, int rank)
+    // Straps that cross between the shoulder blades, with a holster under the left arm and a spare magazine under the right.
+    private static void Harness(MeshKit kit, Person who)
     {
-        kit.At(Vector3.zero).Limb(0f);
-        kit.Paint(PACK).Box(new Vector3(0f, 1.25f, -0.27f), new Vector3(0.4f, 0.54f, 0.26f), 0.055f, new Vector3(5f, 0f, 0f), 0.9f, 0.85f);
-        kit.Paint(PACK * 1.22f).Brick(new Vector3(0f, 1.44f, -0.29f), new Vector3(0.4f, 0.13f, 0.31f), 0.03f, new Vector3(5f, 0f, 0f));
-        kit.Paint(PACK * 0.8f).Brick(new Vector3(0f, 1.13f, -0.42f), new Vector3(0.27f, 0.22f, 0.09f), 0.03f, new Vector3(5f, 0f, 0f));
+        float wide = who.isFemale ? 1f : 1.14f;
+        kit.At(Vector3.zero).Limb(0f).Paint(LEATHER);
         for (int side = -1; side <= 1; side += 2)
         {
-            kit.Paint(STRAP).Brick(new Vector3(side * 0.11f, 1.3f, -0.405f), new Vector3(0.035f, 0.42f, 0.03f), 0.01f, new Vector3(4f, 0f, 0f));
-            kit.Paint(STRAP).Brick(new Vector3(side * 0.13f, 1.49f, 0f), new Vector3(0.06f, 0.05f, 0.34f), 0.015f);
-            kit.Paint(PACK * 0.88f).Brick(new Vector3(side * 0.24f, 1.12f, -0.25f), new Vector3(0.09f, 0.2f, 0.16f), 0.025f);
+            kit.Brick(new Vector3(0f, 1.33f, side > 0 ? -0.095f : -0.088f), new Vector3(0.048f, 0.35f, 0.026f), 0.006f, new Vector3(8f, 0f, side * -43f * wide));
+            kit.Brick(new Vector3(side * 0.14f * wide, 1.474f, 0.065f), new Vector3(0.05f, 0.026f, 0.19f), 0.008f, new Vector3(8f, 0f, 0f));
+            kit.Brick(new Vector3(side * 0.14f * wide, 1.36f, 0.175f), new Vector3(0.048f, 0.24f, 0.025f), 0.006f, new Vector3(8f, 0f, 0f));
+            kit.Brick(new Vector3(side * 0.182f * wide, 1.24f, 0.04f), new Vector3(0.025f, 0.05f, 0.26f), 0.006f, new Vector3(8f, 0f, 0f));
         }
-        kit.Paint(VEST * 1.25f).Tube(new Vector3(-0.25f, 1.58f, -0.28f), new Vector3(0.25f, 1.58f, -0.28f), 0.095f, 0.095f, 7);
-        for (int side = -1; side <= 1; side += 2) kit.Paint(STRAP).Bone(new Vector3(side * 0.13f - 0.015f, 1.58f, -0.28f), new Vector3(side * 0.13f + 0.015f, 1.58f, -0.28f), 0.102f, 0.102f, 7);
-        kit.Paint(new Color(0.62f, 0.66f, 0.68f)).Tube(new Vector3(0.25f, 1.2f, -0.25f), new Vector3(0.25f, 1.36f, -0.25f), 0.045f, 0.04f, 6);
-        if (rank >= 3)
-        {
-            // A radio, for the voices from camp.
-            kit.Paint(GUN * 1.4f).Brick(new Vector3(-0.24f, 1.32f, -0.25f), new Vector3(0.08f, 0.17f, 0.1f), 0.015f);
-            kit.Paint(GUN).Bone(new Vector3(-0.25f, 1.38f, -0.27f), new Vector3(-0.27f, 1.86f, -0.31f), 0.014f, 0.01f, 4);
-        }
+        kit.Paint(LEATHER * 1.4f).Brick(new Vector3(0f, 1.33f, -0.114f), new Vector3(0.07f, 0.07f, 0.02f), 0.006f, new Vector3(8f, 0f, 45f));
+        kit.Paint(LEATHER * 0.8f).Brick(new Vector3(-0.215f * wide, 1.17f, 0.03f), new Vector3(0.07f, 0.17f, 0.14f), 0.02f, new Vector3(14f, 0f, -5f), 1.05f, 1.15f);
+        kit.Paint(GUN * 1.3f).Brick(new Vector3(-0.215f * wide, 1.27f, -0.02f), new Vector3(0.045f, 0.09f, 0.05f), 0.012f, new Vector3(-24f, 0f, -5f));
+        kit.Paint(LEATHER * 0.8f).Brick(new Vector3(0.21f * wide, 1.19f, 0.03f), new Vector3(0.05f, 0.13f, 0.09f), 0.015f, new Vector3(8f, 0f, 5f));
     }
 
+    private static void Belt(MeshKit kit, Person who, int rank)
+    {
+        float wide = who.isFemale ? 0.35f : 0.37f;
+        kit.At(Vector3.zero).Limb(0f).Paint(LEATHER).Brick(new Vector3(0f, 1.035f, 0.005f), new Vector3(wide, 0.06f, 0.27f), 0.012f);
+        kit.Paint(PLATE).Brick(new Vector3(0f, 1.035f, 0.145f), new Vector3(0.06f, 0.05f, 0.02f), 0.006f);
+        if (rank >= 2)
+        {
+            for (int side = -1; side <= 1; side += 2) kit.Paint(LEATHER * 1.25f).Brick(new Vector3(side * 0.07f - 0.02f, 1.01f, -0.15f), new Vector3(0.085f, 0.11f, 0.055f), 0.014f);
+        }
+        if (rank < 3) return;
+        // A radio, for the voices from camp.
+        kit.Paint(GUN * 1.5f).Brick(new Vector3(-0.17f, 1.03f, -0.12f), new Vector3(0.06f, 0.14f, 0.05f), 0.01f);
+        kit.Paint(GUN).Bone(new Vector3(-0.185f, 1.09f, -0.125f), new Vector3(-0.2f, 1.24f, -0.15f), 0.011f, 0.008f, 4);
+    }
+
+    // Everything here swings with its leg.
+    private static void LegGear(MeshKit kit, int rank)
+    {
+        kit.At(Vector3.zero);
+        for (int side = 1; side >= -1; side -= 2)
+        {
+            kit.Limb(side, 0.92f, 0f);
+            if (side == 1 || rank >= 3)
+            {
+                kit.Paint(LEATHER).Bone(new Vector3(side * 0.112f, 0.715f, 0.018f), new Vector3(side * 0.114f, 0.67f, 0.023f), 0.112f, 0.109f, 6);
+                kit.Paint(LEATHER).Brick(new Vector3(side * 0.185f, 0.9f, 0f), new Vector3(0.025f, 0.2f, 0.05f), 0.006f, new Vector3(0f, 0f, side * 6f));
+                kit.Paint(LEATHER * 0.85f).Brick(new Vector3(side * 0.215f, 0.72f, 0.01f), new Vector3(0.065f, 0.21f, 0.12f), 0.018f, new Vector3(4f, 0f, side * 3f), 1.05f, 1.25f);
+                kit.Paint(GUN * 1.3f).Brick(new Vector3(side * 0.215f, 0.86f, -0.03f), new Vector3(0.045f, 0.1f, 0.055f), 0.012f, new Vector3(-18f, 0f, 0f));
+            }
+            if (side == -1 && rank >= 2 || rank == 4) kit.Paint(GUN * 1.7f).Brick(new Vector3(side * 0.125f, 0.5f, 0.1f), new Vector3(0.125f, 0.14f, 0.06f), 0.022f);
+            if (rank == 4) kit.Paint(PLATE).Brick(new Vector3(side * 0.13f, 0.3f, 0.055f), new Vector3(0.11f, 0.22f, 0.07f), 0.02f);
+            // Worn, but looked after: one patch below the back pocket.
+            if (side == -1 && rank == 1) kit.Paint(TROUSERS * 1.4f).Brick(new Vector3(side * 0.112f, 0.7f, -0.08f), new Vector3(0.1f, 0.12f, 0.03f), 0.004f, new Vector3(6f, 0f, 8f));
+        }
+        kit.Limb(0f);
+    }
+
+    // Both arms out in front and both hands on the grip.
+    private static void Aim(MeshKit kit, Person who, int rank)
+    {
+        Color gloves = rank >= 2 ? LEATHER * 1.1f : who.skin;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector3 elbow = new Vector3(side * 0.265f * who.Wide, 1.21f, 0.27f), hand = new Vector3(0.05f + side * 0.035f, 1.24f + side * 0.01f, 0.56f);
+            Arm(kit, who, side, elbow, hand, 0.6f, gloves);
+            Vector3 shoulder = new Vector3(side * who.Shoulder, 1.4f, 0.03f);
+            if (rank == 4) kit.Paint(PLATE).Bone(Vector3.Lerp(elbow, hand, 0.25f), Vector3.Lerp(elbow, hand, 0.72f), 0.076f, 0.064f, 6);
+            if (rank == 4 && side == -1) kit.Paint(GUARD_BLUE * 1.15f).Bone(Vector3.Lerp(shoulder, elbow, 0.42f), Vector3.Lerp(shoulder, elbow, 0.66f), 0.105f, 0.1f, 6);
+        }
+    }
     // Stranded
     #region
     /// <summary>On one knee behind a dropped bag, waving, in the orange blanket of a rescue kit. Nothing about it stands like a zombie.</summary>

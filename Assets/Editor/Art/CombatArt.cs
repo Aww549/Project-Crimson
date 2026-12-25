@@ -43,6 +43,11 @@ public static class CombatArt
         }
         palette.bloodMaterial = Effect("Blood", Color.white, BLEND_COVER, true, false);
         palette.sparkMaterial = Effect("Spark", new Color(4f, 2.2f, 0.7f), BLEND_ADD, true, false);
+        palette.shieldMaterial = Effect("Shield", new Color(0.3f, 0.85f, 1f), BLEND_COVER, false, true);
+        ReadabilityArtGenerator.SaveMesh("ShieldCell", HoneycombMesh(1, _ => Vector3.zero, point => point));
+        palette.shieldCell = AssetDatabase.LoadAssetAtPath<Mesh>(ReadabilityArtGenerator.MESH_FOLDER + "ShieldCell.asset");
+        ReadabilityArtGenerator.SaveMesh("ShieldWall", HoneycombMesh(ShieldWall.CELLS, ShieldWall.Cell, ShieldWall.Bend));
+        DressShield(palette.shieldMaterial);
         var saved = new SerializedObject(palette);
         saved.UpdateIfRequiredOrScript();
         SerializedProperty list = saved.FindProperty("entries");
@@ -124,6 +129,64 @@ public static class CombatArt
         material.SetFloat("_Round", isRound ? 1f : 0f);
         material.SetFloat("_FadeWithScale", fadesWithScale ? 1f : 0f);
         return material;
+    }
+
+    private static void DressShield(Material material)
+    {
+        const string PREFAB = "Assets/Prefabs/Shield_Visual.prefab";
+        GameObject shield = PrefabUtility.LoadPrefabContents(PREFAB);
+        shield.transform.localPosition = Vector3.zero;
+        shield.transform.localScale = Vector3.one;
+        if (shield.GetComponent<ShieldWall>() == null) shield.AddComponent<ShieldWall>();
+        shield.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ReadabilityArtGenerator.MESH_FOLDER + "ShieldWall.asset");
+        var view = shield.GetComponent<MeshRenderer>();
+        view.sharedMaterial = material;
+        view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        view.receiveShadows = false;
+        PrefabUtility.SaveAsPrefabAsset(shield, PREFAB);
+        PrefabUtility.UnloadPrefabContents(shield);
+    }
+
+    // Hexagons with a bright, thin rim and an almost clear middle. They face the camera behind the squad.
+    private static Mesh HoneycombMesh(int cells, System.Func<int, Vector3> centerOf, System.Func<Vector3, Vector3> bend)
+    {
+        const float OUTER = 0.96f, INNER = 0.85f;
+        Color rim = new Color(1f, 1f, 1f, 0.75f), edge = new Color(1f, 1f, 1f, 0.16f), middle = new Color(1f, 1f, 1f, 0.05f);
+        var points = new List<Vector3>();
+        var colors = new List<Color32>(); // Bytes, because particles read a mesh's colors as bytes.
+        var triangles = new List<int>();
+        for (int cell = 0; cell < cells; cell++)
+        {
+            Vector3 center = centerOf(cell);
+            int first = points.Count;
+            void Add(Vector3 offset, Color color)
+            {
+                points.Add(bend(new Vector3(center.x + offset.x, center.y + offset.y, 0f)));
+                colors.Add(color);
+            }
+
+            Add(Vector3.zero, middle);
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 corner = Quaternion.Euler(0f, 0f, i * 60f) * Vector3.up * ShieldWall.CELL_RADIUS;
+                Add(corner * INNER, edge);
+                Add(corner * INNER, rim);
+                Add(corner * OUTER, rim);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                int a = first + 1 + i * 3, b = first + 1 + (i + 1) % 6 * 3;
+                triangles.AddRange(new[] { first, b, a, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2 });
+            }
+        }
+
+        var mesh = new Mesh();
+        mesh.SetVertices(points);
+        mesh.SetColors(colors);
+        mesh.SetUVs(0, points.ConvertAll(_ => new Vector2(0.5f, 0.5f)));
+        mesh.SetNormals(points.ConvertAll(_ => Vector3.back));
+        mesh.SetTriangles(triangles, 0);
+        return mesh;
     }
 
     // Yellow-hot at the barrel, orange further out (any brighter and tonemapping turns it white), with a long tongue forward and uneven spikes to the sides. The barrel points along Z.

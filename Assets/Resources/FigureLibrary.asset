@@ -12,11 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0010800d823941e4584ddc7da1664df0, type: 3}
   m_Name: FigureLibrary
   m_EditorClassIdentifier: Assembly-CSharp::FigureLibrary
-  leaders:
-  - {fileID: 4300000, guid: 787d2dd1d6ffef1479203e2d6fd172bc, type: 2}
-  - {fileID: 4300000, guid: d5b6234450c0e954a85b59dd17fdfa05, type: 2}
-  - {fileID: 4300000, guid: fe93843f98059884492484f823b1447b, type: 2}
-  - {fileID: 4300000, guid: e71e716b91f4fa848ab7a180919112aa, type: 2}
+  leaderWomen:
+  - {fileID: 4300000, guid: a9ccd2292f9b33e45b7f75216dcaa7e3, type: 2}
+  - {fileID: 4300000, guid: a0bb6bc2b2a11e642a858e49389c17e6, type: 2}
+  - {fileID: 4300000, guid: e4795ca30d3dd6f4eb2df39dd5cd2cc5, type: 2}
+  - {fileID: 4300000, guid: 3e3fe497627490a4aaec6d6ea96852e6, type: 2}
+  leaderMen:
+  - {fileID: 4300000, guid: 111a14d9d40e7c346955408c5ac859aa, type: 2}
+  - {fileID: 4300000, guid: e0078747caaf35943a0fbe83c098d9c3, type: 2}
+  - {fileID: 4300000, guid: 30df7d463bb6af84580f0cb21dcd053d, type: 2}
+  - {fileID: 4300000, guid: 8dc2eaba60a060b4399bea5f95a0a6bf, type: 2}
   riflemen:
   - people:
     - {fileID: 4300000, guid: e219178b022013c4dbd048dff038c458, type: 2}

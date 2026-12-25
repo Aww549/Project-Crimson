@@ -73,11 +73,11 @@ The 30-stage repeat on 2026-12-23 (256 stage and 48 Endless runs) matched on 29 
 ### The golden check
 The same seed plays exactly the same games, so work that should not change gameplay (UI, effects, sound, text) must leave the run CSVs byte for byte the same. This is a much sharper test than comparing win rates, and takes about 2 minutes.
 
-`SwarmOutput\D3_30stage` (2026-12-24) is the golden batch from D3 on. It holds one 30-stage campaign for every profile and ads setting, plus every benchmark stage and Endless gear snapshot once per profile. It is a fingerprint, too small to judge balance. The older `B4_cooldown` no longer matches anything after D0. To check a change, rebuild the player, then from inside PowerShell:
+`SwarmOutput\E2a_shield` (2026-12-25) is the golden batch since the squad's shield became a wall that stops zombies ahead of the squad. `D3_30stage` was the one before, and matched to the last byte until that rule went in. It holds one 30-stage campaign for every profile and ads setting, plus every benchmark stage and Endless gear snapshot once per profile. It is a fingerprint, too small to judge balance. The older `B4_cooldown` no longer matches anything after D0. To check a change, rebuild the player, then from inside PowerShell:
 
 ```
 & Tools\RunSwarm.ps1 -Campaigns 1 -StageRuns 1 -EndlessRuns 1 -RunsPerWorker 1 -Workers 16 -Seed 7 -OutDir SwarmOutput\Check
-Get-ChildItem SwarmOutput\D3_30stage -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
+Get-ChildItem SwarmOutput\E2a_shield -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
     (Get-FileHash $_.FullName).Hash -ne (Get-FileHash "SwarmOutput\Check\$($_.Name)").Hash } | Select-Object Name
 ```
 

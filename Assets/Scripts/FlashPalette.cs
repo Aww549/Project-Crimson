@@ -26,6 +26,9 @@ public class FlashPalette : ScriptableObject
     [Header("Particles")]
     public Material bloodMaterial;
     public Material sparkMaterial;
+    [Tooltip("The squad's shield, and the cells it breaks into.")]
+    public Material shieldMaterial;
+    public Mesh shieldCell;
 
     public static FlashPalette Instance
     {

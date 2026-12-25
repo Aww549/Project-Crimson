@@ -4,7 +4,11 @@ using System.Collections.Generic;
 public class PlayerVisuals : MonoBehaviour
 {
     private static readonly Vector3 MUZZLE_OFFSET = new Vector3(0.12f, 1.09f, 1.6f);
-    private static readonly Vector3 LEADER_MUZZLE_OFFSET = new Vector3(0.1f, 0.96f, 1.17f);
+    private static readonly Vector3 LEADER_MUZZLE_OFFSET = new Vector3(0.06f, 0.99f, 1.06f);
+    // A rifleman's feet, below the origin of the visual.
+    private const float RIFLEMAN_FEET = 0.625f;
+    /// <summary>Which of the two leaders is played, until players can choose.</summary>
+    public const bool IS_LEADER_FEMALE = true;
     // Background shots, from riflemen who are not the one the game shows firing.
     private const float TRACERS_PER_RIFLEMAN = 0.5f;
     private const float MAX_TRACERS_PER_SECOND = 3f;
@@ -33,11 +37,12 @@ public class PlayerVisuals : MonoBehaviour
 
     // Visuals only, because leaning a whole unit would tilt its hitbox and the fire point with it.
     private readonly List<Transform> leaning = new List<Transform>();
+    private readonly List<float> yaws = new List<float>(); // Which way each of them is turned.
     private float lean;
     private float stride;
     private float lastZ;
     private float nextTracer;
-    private Transform lastShooter;
+    private int lastShooter = -1;
     // Never UnityEngine.Random: spawns share that.
     private readonly System.Random random = new System.Random();
 
@@ -45,14 +50,17 @@ public class PlayerVisuals : MonoBehaviour
     {
         AddLeaning(leaderVisual);
 #if !SWARM_SIM
-        leaderVisual.GetComponent<MeshFilter>().sharedMesh = FigureLibrary.Instance.Leader(Rank);
+        leaderVisual.GetComponent<MeshFilter>().sharedMesh = FigureLibrary.Instance.Leader(Rank, IS_LEADER_FEMALE);
+        leaderVisual.localPosition = SquadFormation.LEADER;
 #endif
     }
 
-    /// <summary>Tilts this visual into lane changes, around its own origin.</summary>
-    public void AddLeaning(Transform visual)
+    /// <summary>Tilts this visual into lane changes, around its own origin. The yaw is how far it is turned meanwhile.</summary>
+    public void AddLeaning(Transform visual, float yaw = 0f)
     {
         leaning.Add(visual);
+        yaws.Add(yaw);
+        visual.localRotation = Quaternion.Euler(0f, yaw, lean);
     }
 
 #if !SWARM_SIM
@@ -84,9 +92,9 @@ public class PlayerVisuals : MonoBehaviour
         nextTracer = Mathf.Lerp(0.6f, 1.4f, (float)random.NextDouble()) / Mathf.Min(count * TRACERS_PER_RIFLEMAN, MAX_TRACERS_PER_SECOND);
 
         int index = random.Next(count);
-        if (visualSurvivors[index] == lastShooter) index = (index + 1) % count;
+        if (index == lastShooter) index = (index + 1) % count;
         float distance = ClearDistance();
-        if (distance > 0f) CombatFx.Tracer(visualSurvivors[index], MUZZLE_OFFSET, distance);
+        if (distance > 0f) CombatFx.Tracer(riflemenVisuals[index], MUZZLE_OFFSET, distance);
     }
 
     // To the nearest enemy in this lane, so no shot passes through one.
@@ -122,8 +130,7 @@ public class PlayerVisuals : MonoBehaviour
         if (newLean == lean) return;
 
         lean = newLean;
-        Quaternion rotation = Quaternion.Euler(0f, 0f, lean);
-        foreach (Transform visual in leaning) visual.localRotation = rotation;
+        for (int i = 0; i < leaning.Count; i++) leaning[i].localRotation = Quaternion.Euler(0f, yaws[i], lean);
     }
 #endif
 
@@ -139,6 +146,7 @@ public class PlayerVisuals : MonoBehaviour
         riflemenVisuals = new Transform[maxVisualSurvivors];
         visualSurvivors.Capacity = maxVisualSurvivors;
         leaning.Capacity = leaning.Count + maxVisualSurvivors;
+        yaws.Capacity = leaning.Capacity;
 #if !SWARM_SIM
         int rank = Rank;
 #endif
@@ -149,13 +157,28 @@ public class PlayerVisuals : MonoBehaviour
             riflemen[i].transform.SetParent(transform, false);
             riflemenVisuals[i] = riflemen[i].transform.Find("Visual");
 #if !SWARM_SIM
-            riflemenVisuals[i].GetComponent<MeshFilter>().sharedMesh = FigureLibrary.Instance.Rifleman(rank, i, survivorsPerRow);
+            riflemenVisuals[i].GetComponent<MeshFilter>().sharedMesh = FigureLibrary.Instance.Rifleman(rank, i / survivorsPerRow, SquadFormation.Column(i, survivorsPerRow));
+            Place(riflemenVisuals[i], i);
 #endif
         }
         Destroy(factory);
     }
 
-    // Simple grid formation behind the player, and behind the Specialists if there are any.
+#if !SWARM_SIM
+    private SquadFormation.Spot SpotOf(int index) => SquadFormation.Rifleman(index, survivorsPerRow, positionSpacing, rowSpacing, SpecialistSquad.Instance.FormationDepth);
+
+    // Moves only what is seen, so the hitbox stays on the grid.
+    private void Place(Transform visual, int index)
+    {
+        SquadFormation.Spot spot = SpotOf(index);
+        Vector3 offset = (spot.position - FormationPosition(index)) / visual.parent.localScale.x;
+        offset.y = RIFLEMAN_FEET * (spot.height - 1f);
+        visual.localPosition = offset;
+        visual.localScale = Vector3.one * spot.height;
+    }
+#endif
+
+    // Where the hitboxes are: a simple grid behind the player, and behind the Specialists if there are any.
     private Vector3 FormationPosition(int index)
     {
         int rowIndex = index / survivorsPerRow;
@@ -174,8 +197,11 @@ public class PlayerVisuals : MonoBehaviour
         GameObject rifleman = riflemen[index];
         visualSurvivors.Add(rifleman.transform);
         Transform visual = riflemenVisuals[index];
-        visual.localRotation = Quaternion.Euler(0f, 0f, lean);
+#if SWARM_SIM
         AddLeaning(visual);
+#else
+        AddLeaning(visual, SpotOf(index).yaw);
+#endif
         // In this order: where a collider first appears also decides the order of physics callbacks.
         rifleman.SetActive(true);
         rifleman.transform.localPosition = FormationPosition(index);
@@ -185,13 +211,12 @@ public class PlayerVisuals : MonoBehaviour
     {
         if (visualSurvivors.Count == 0)
         {
-            CombatFx.MuzzleFlash(transform, LEADER_MUZZLE_OFFSET);
+            CombatFx.MuzzleFlash(leaderVisual, LEADER_MUZZLE_OFFSET);
             return;
         }
 
         // Spawns share this generator, so dropping the call would change which game every swarm seed plays.
-        Transform shooter = visualSurvivors[Random.Range(0, visualSurvivors.Count)];
-        lastShooter = shooter;
-        CombatFx.MuzzleFlash(shooter, MUZZLE_OFFSET);
+        lastShooter = Random.Range(0, visualSurvivors.Count);
+        CombatFx.MuzzleFlash(riflemenVisuals[lastShooter], MUZZLE_OFFSET);
     }
 }

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// The blood and sparks that fly off whatever a bullet hits, and the shots of the riflemen in the background. CombatFx owns the only one. Four particle systems with a
+/// The blood and sparks that fly off whatever a bullet hits, and the shots of the riflemen in the background. CombatFx owns the only one. Five particle systems with a
 /// fixed size, each drawn in one call, so any number of hits costs the same and allocates nothing.
 /// </summary>
 public class HitSpray : MonoBehaviour
@@ -19,6 +19,7 @@ public class HitSpray : MonoBehaviour
     private const int SPARKS = 6;
     private const float TRACER_SPEED = 75f;
     private const float TRACER_SIZE = 0.05f;
+    private const float SHARD_GRAVITY = 0.7f;
 
     // Dark and matte, and never as bright as a warning.
     private static readonly Color FRESH = new Color(0.5f, 0.012f, 0.016f);
@@ -32,6 +33,7 @@ public class HitSpray : MonoBehaviour
     private ParticleSystem stains;
     private ParticleSystem sparks;
     private ParticleSystem tracers;
+    private ParticleSystem shards;
     // Never UnityEngine.Random: spawns share that.
     private readonly System.Random random = new System.Random();
 
@@ -44,6 +46,11 @@ public class HitSpray : MonoBehaviour
         spray.sparks = spray.AddSystem("Sparks", palette.sparkMaterial, MAX_SPARKS, GRAVITY, ParticleSystemRenderMode.Stretch);
         spray.stains = spray.AddSystem("Stains", palette.bloodMaterial, MAX_STAINS, 0f, ParticleSystemRenderMode.HorizontalBillboard);
         spray.tracers = spray.AddSystem("Tracers", palette.sparkMaterial, MAX_TRACERS, 0f, ParticleSystemRenderMode.Stretch);
+        spray.shards = spray.AddSystem("ShieldShards", palette.shieldMaterial, ShieldWall.CELLS, SHARD_GRAVITY, ParticleSystemRenderMode.Mesh);
+        var view = spray.shards.GetComponent<ParticleSystemRenderer>();
+        view.mesh = palette.shieldCell;
+        view.alignment = ParticleSystemRenderSpace.World;
+        view.enableGPUInstancing = false; // The effect shader has no instanced version.
         return spray;
     }
 
@@ -145,6 +152,25 @@ public class HitSpray : MonoBehaviour
             startColor = TRACER
         };
         tracers.Emit(tracer, 1);
+    }
+
+    /// <summary>The squad's shield breaks into its cells. They keep up with the squad, so they never fly through it.</summary>
+    public void Shatter(Vector3 squad, float squadSpeed)
+    {
+        for (int i = 0; i < ShieldWall.CELLS; i++)
+        {
+            Vector3 cell = ShieldWall.Cell(i);
+            var shard = new ParticleSystem.EmitParams
+            {
+                position = new Vector3(squad.x + cell.x, cell.y, squad.z + ShieldWall.DISTANCE + cell.z),
+                velocity = new Vector3(cell.x * 1.8f + Range(-0.8f, 0.8f), Range(0.5f, 3f), squadSpeed + Range(0.5f, 3f)),
+                startSize = 1f,
+                startLifetime = Range(0.3f, 0.5f),
+                startColor = Color.white,
+                angularVelocity3D = new Vector3(Range(-420f, 420f), Range(-420f, 420f), Range(-200f, 200f))
+            };
+            shards.Emit(shard, 1);
+        }
     }
 
     private void Burst(Vector3 at, float size, int count, float force)

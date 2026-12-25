@@ -263,6 +263,7 @@ public class CombatFx : MonoBehaviour
     {
         if (instance == null) return;
         instance.ShowPopup(squad, SQUAD_POPUP_OFFSET, squad.transform, "BLOCKED", 0f, BLOCKED_COLOR, BLOCKED_SIZE);
+        instance.spray.Shatter(squad.transform.position, squad.GetComponent<PlayerMovement>().moveSpeed);
         instance.Kick(BLOCKED_KICK);
     }
 

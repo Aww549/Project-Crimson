@@ -110,6 +110,12 @@ public class ZombieLogic : EnemyTarget
 
         if (state == State.Lunging)
         {
+            if (PlayerManager.Instance.shieldCount > 0 && ShieldWall.Stops(-toSquad))
+            {
+                Reach(PlayerManager.Instance);
+                return;
+            }
+
             // Matching the squad's own speed first means every lane switch is chased down.
             toSquad.y = 0f;
             rb.linearVelocity = Vector3.forward * squadSpeed + toSquad.normalized * lungeSpeed;
@@ -118,8 +124,12 @@ public class ZombieLogic : EnemyTarget
 
     void OnTriggerEnter(Collider other)
     {
-        if (state == State.Gone || !other.TryGetComponent(out PlayerManager player)) return;
+        if (state != State.Gone && other.TryGetComponent(out PlayerManager player)) Reach(player);
+    }
 
+    // The squad itself, or the shield ahead of it.
+    private void Reach(PlayerManager player)
+    {
         // Reaching the squad is a leak, not a kill, so it earns nothing.
         Despawn();
         if (guardedRescue != null) guardedRescue.OnGuardLeaked();

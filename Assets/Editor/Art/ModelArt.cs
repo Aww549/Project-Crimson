@@ -17,7 +17,7 @@ public static class ModelArt
 
     // A little wider than life, so everyone fills about as much of the lane as their hitbox.
     private static readonly Vector3 SQUAD_BUILD = new Vector3(1.16f, 1.08f, 1.12f), ZOMBIE_BUILD = new Vector3(1.3f, 1.09f, 1.2f);
-    private static readonly Vector3 LEADER_BUILD = new Vector3(1.24f, 1.14f, 1.17f), SNIPER_BUILD = new Vector3(1.14f, 1.17f, 1.12f), STRANDED_BUILD = new Vector3(1.24f, 1.16f, 1.2f);
+    private static readonly Vector3 LEADER_BUILD = new Vector3(1.18f, 1.14f, 1.15f), SNIPER_BUILD = new Vector3(1.14f, 1.17f, 1.12f), STRANDED_BUILD = new Vector3(1.24f, 1.16f, 1.2f);
 
     // Under a rifleman's root, at scale 0.8 and half a meter above the road, this puts the feet on the ground.
     private const float SQUAD_SCALE = 0.8f, SQUAD_ROOT = 0.5f, ZOMBIE_ROOT = 1f;
@@ -63,11 +63,13 @@ public static class ModelArt
         // The leader's root stands as high as a rifleman's, but at full scale.
         Matrix4x4 leader = Matrix4x4.TRS(Vector3.down * SQUAD_ROOT, Quaternion.identity, LEADER_BUILD);
         Matrix4x4 rifleman = Matrix4x4.TRS(Vector3.down * (SQUAD_ROOT / SQUAD_SCALE), Quaternion.identity, SQUAD_BUILD / SQUAD_SCALE);
-        library.leaders = new Mesh[SoldierArt.LOOKS.Length];
+        library.leaderWomen = new Mesh[SoldierArt.LOOKS.Length];
+        library.leaderMen = new Mesh[SoldierArt.LOOKS.Length];
         library.riflemen = new FigureLibrary.RankLooks[SoldierArt.LOOKS.Length];
-        for (int rank = 1; rank <= library.leaders.Length; rank++)
+        for (int rank = 1; rank <= library.riflemen.Length; rank++)
         {
-            library.leaders[rank - 1] = Figure(log, $"Leader{rank}", LeaderArt.Leader(rank), leader);
+            library.leaderWomen[rank - 1] = Figure(log, $"Leader{rank}_F", LeaderArt.Leader(rank, true), leader);
+            library.leaderMen[rank - 1] = Figure(log, $"Leader{rank}_M", LeaderArt.Leader(rank, false), leader);
             var people = new Mesh[SoldierArt.LOOKS[rank - 1]];
             for (int look = 0; look < people.Length; look++) people[look] = Figure(log, $"Rifleman{rank}_{look}", SoldierArt.Rifleman(rank, look), rifleman);
             library.riflemen[rank - 1].people = people;
@@ -97,7 +99,7 @@ public static class ModelArt
 
     private static Mesh Figure(StringBuilder log, string name, MeshKit kit, Matrix4x4 toLocal) => SectorArt.Save(log, FIGURES, name, kit, toLocal, true, false);
 
-    /// <summary>The leader has no prefab, so this changes the mesh and material of his visual in the highway scene, and saves it.</summary>
+    /// <summary>The leader has no prefab, so this changes the mesh and material of their visual in the highway scene, and saves it.</summary>
     public static string DressLeader()
     {
         Scene scene = SceneManager.GetSceneByPath(HIGHWAY);
@@ -107,7 +109,7 @@ public static class ModelArt
         {
             if (!root.TryGetComponent(out PlayerVisuals _)) continue;
             Transform visual = root.transform.Find("Visual");
-            visual.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<FigureLibrary>(LIBRARY).leaders[0];
+            visual.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<FigureLibrary>(LIBRARY).Leader(1, PlayerVisuals.IS_LEADER_FEMALE);
             visual.GetComponent<MeshRenderer>().sharedMaterial = CombatArt.Load("Squad");
             EditorSceneManager.MarkSceneDirty(scene);
             return EditorSceneManager.SaveScene(scene) ? "Leader dressed." : "Could not save SampleScene.";

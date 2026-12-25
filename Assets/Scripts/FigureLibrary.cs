@@ -28,7 +28,9 @@ public class FigureLibrary : ScriptableObject
     private static FigureLibrary instance;
 
     [Tooltip("Ranks 1 to 4.")]
-    public Mesh[] leaders = new Mesh[0];
+    public Mesh[] leaderWomen = new Mesh[0];
+    [Tooltip("Ranks 1 to 4.")]
+    public Mesh[] leaderMen = new Mesh[0];
     [Tooltip("Ranks 1 to 4.")]
     public RankLooks[] riflemen = new RankLooks[0];
     public ClassLooks[] specialists = new ClassLooks[0];
@@ -44,13 +46,16 @@ public class FigureLibrary : ScriptableObject
         }
     }
 
-    public Mesh Leader(int rank) => leaders[Mathf.Clamp(rank, 1, leaders.Length) - 1];
+    public Mesh Leader(int rank, bool isFemale)
+    {
+        Mesh[] ranks = isFemale ? leaderWomen : leaderMen;
+        return ranks[Mathf.Clamp(rank, 1, ranks.Length) - 1];
+    }
 
     /// <summary>Who stands at this place of the formation. Never the same person beside, in front of or behind them.</summary>
-    public Mesh Rifleman(int rank, int index, int perRow)
+    public Mesh Rifleman(int rank, int row, int column)
     {
         Mesh[] people = riflemen[Mathf.Clamp(rank, 1, riflemen.Length) - 1].people;
-        int row = index / perRow, column = index % perRow;
         return people[(column + row * 2) % people.Length];
     }
 

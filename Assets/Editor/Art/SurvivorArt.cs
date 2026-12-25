@@ -7,10 +7,10 @@ using UnityEngine;
 /// </summary>
 public static class SurvivorArt
 {
-    public enum Hair { None, Short, Bun, Tail, Long, Braid }
-    public enum Hat { None, Beanie, Cap, Bandana, Scarf, Hood, Helmet, Visor, HardHat }
+    public enum Hair { None, Short, Bun, Tail, Long, Braid, Lob, Swept }
+    public enum Hat { None, Beanie, Cap, Bandana, Scarf, Hood, Helmet, Visor, HardHat, Headband }
     public enum Pack { None, School, Frame, Duffel, Roll, Satchel, Hard }
-    public enum Gun { Hunting, Shotgun, Rifle, Carbine }
+    public enum Gun { Hunting, Shotgun, Rifle, Carbine, Pistol }
 
     public static readonly Color STRAP = new Color(0.33f, 0.27f, 0.2f), BOOTS = new Color(0.2f, 0.17f, 0.15f), GUN = new Color(0.2f, 0.21f, 0.24f), WOOD = new Color(0.56f, 0.37f, 0.22f);
     public static readonly Color GOLD = new Color(1f, 0.76f, 0.22f), CANVAS = new Color(0.8f, 0.72f, 0.54f), DENIM = new Color(0.32f, 0.42f, 0.58f), KHAKI = new Color(0.5f, 0.46f, 0.37f);
@@ -129,7 +129,7 @@ public static class SurvivorArt
     private static void HairOf(MeshKit kit, Person who)
     {
         Color hair = who.hair;
-        bool isCovered = who.headgear != Hat.None && who.headgear != Hat.Bandana;
+        bool isCovered = who.headgear != Hat.None && who.headgear != Hat.Bandana && who.headgear != Hat.Headband;
         if (!isCovered)
         {
             kit.Paint(hair).Lathe(new Vector3(0f, 1.645f, -0.01f), new Vector3(-14f, 0f, 0f), new Vector3(1f, 1f, 1.12f), 8, true,
@@ -152,7 +152,37 @@ public static class SurvivorArt
             case Hair.Braid:
                 for (int i = 0; i < 4; i++) kit.Paint(hair * (i % 2 == 0 ? 1f : 0.86f)).Brick(new Vector3(0.01f * i, 1.56f - i * 0.085f, -0.15f - i * 0.02f), new Vector3(0.1f - i * 0.012f, 0.1f, 0.075f), 0.025f);
                 break;
+            case Hair.Lob: Lob(kit, hair); break;
+            case Hair.Swept:
+                // Short at the sides, long and combed over on top.
+                kit.Paint(hair * 1.05f).Brick(new Vector3(0.02f, 1.75f, 0.02f), new Vector3(0.2f, 0.07f, 0.24f), 0.03f, new Vector3(-7f, 8f, -7f), 0.72f, 0.8f);
+                kit.Paint(hair * 0.95f).Brick(new Vector3(-0.045f, 1.765f, 0.03f), new Vector3(0.09f, 0.06f, 0.22f), 0.022f, new Vector3(-10f, 16f, 10f), 0.7f, 0.8f);
+                kit.Paint(hair * 1.1f).Brick(new Vector3(0.03f, 1.745f, 0.125f), new Vector3(0.17f, 0.055f, 0.06f), 0.018f, new Vector3(-24f, 10f, -9f), 0.8f);
+                kit.Paint(hair * 0.9f).Brick(new Vector3(0f, 1.52f, -0.09f), new Vector3(0.15f, 0.09f, 0.05f), 0.012f, new Vector3(-8f, 0f, 0f), 1.3f);
+                break;
         }
+    }
+
+    // Layered to the shoulders with loose, pointed ends, parted at the side. The short layer lies over the long one.
+    private static void Lob(MeshKit kit, Color hair)
+    {
+        kit.Paint(hair * 0.88f).Box(new Vector3(0f, 1.545f, -0.075f), new Vector3(0.27f, 0.27f, 0.13f), 0.04f, new Vector3(5f, 0f, 0f), 0.86f);
+        float[] drops = { 0.24f, 0.29f, 0.27f, 0.31f, 0.28f, 0.3f, 0.25f };
+        for (int i = 0; i < drops.Length; i++) Lock(kit, hair * (i % 2 == 0 ? 0.92f : 0.98f), -108f + i * 36f, 0.122f, 1.67f, drops[i], 0.075f, 12f);
+        float[] layers = { 0.16f, 0.19f, 0.17f, 0.2f, 0.15f };
+        for (int i = 0; i < layers.Length; i++) Lock(kit, hair * (i % 2 == 0 ? 1.05f : 1f), -90f + i * 45f, 0.122f, 1.72f, layers[i], 0.095f, 18f);
+        // The fringe falls to one side of the part.
+        kit.Paint(hair * 1.06f).Brick(new Vector3(0.045f, 1.725f, 0.1f), new Vector3(0.15f, 0.05f, 0.07f), 0.015f, new Vector3(-24f, 12f, -14f), 0.8f);
+        kit.Paint(hair).Brick(new Vector3(0.108f, 1.62f, 0.095f), new Vector3(0.028f, 0.21f, 0.06f), 0.008f, new Vector3(-6f, 0f, 5f), 1.2f, 1.7f);
+        kit.Paint(hair * 0.95f).Brick(new Vector3(-0.108f, 1.64f, 0.085f), new Vector3(0.028f, 0.17f, 0.05f), 0.008f, new Vector3(-6f, 0f, -5f), 1.2f, 1.7f);
+    }
+
+    // One strand, narrow at its lower end and turned outward. The angle runs around the back of the head.
+    private static void Lock(MeshKit kit, Color color, float angle, float radius, float top, float length, float tip, float flick)
+    {
+        Quaternion turn = Quaternion.Euler(0f, 180f + angle, 0f) * Quaternion.Euler(-flick, 0f, 0f);
+        Vector3 root = new Vector3(0f, top, -0.01f) + Quaternion.Euler(0f, 180f + angle, 0f) * new Vector3(0f, 0f, radius);
+        kit.Paint(color).Brick(root + turn * new Vector3(0f, -length * 0.5f, 0f), new Vector3(tip, length, 0.042f), 0.014f, turn.eulerAngles, 1.35f, 1.2f);
     }
 
     private static void HatOf(MeshKit kit, Person who)
@@ -194,6 +224,16 @@ public static class SurvivorArt
                     kit.Paint(hat * 1.08f).Brick(new Vector3(0f, 1.815f, -0.02f), new Vector3(0.05f, 0.05f, 0.27f), 0.015f);
                 }
                 else kit.Paint(GUN).Brick(new Vector3(0f, 1.71f, 0.175f), new Vector3(0.2f, 0.07f, 0.05f), 0.02f, new Vector3(-18f, 0f, 0f));
+                break;
+            case Hat.Headband:
+                // Thin metal from ear to ear, just proud of the hair it holds back.
+                const int PARTS = 9;
+                for (int i = 0; i < PARTS; i++)
+                {
+                    float angle = Mathf.Lerp(-96f, 96f, i / (PARTS - 1f));
+                    Quaternion turn = Quaternion.Euler(0f, 0f, -angle);
+                    kit.Paint(hat * (i % 2 == 0 ? 1f : 1.2f)).Brick(new Vector3(0f, 1.655f, 0.03f) + turn * new Vector3(0f, 0.136f, 0f), new Vector3(0.054f, 0.018f, 0.032f), 0.005f, new Vector3(0f, 0f, -angle));
+                }
                 break;
             case Hat.HardHat:
                 kit.Paint(hat).Lathe(new Vector3(0f, 1.67f, 0f), default, new Vector3(1f, 1f, 1.12f), 8, true, new Vector2(0.195f, 0f), new Vector2(0.165f, 0.02f), new Vector2(0.158f, 0.07f), new Vector2(0.115f, 0.135f), new Vector2(0.03f, 0.155f));
@@ -259,6 +299,14 @@ public static class SurvivorArt
         kit.At(new Vector3(0.08f, 1.27f, reach - 1.12f)).Limb(0f);
         switch (gun)
         {
+            case Gun.Pistol:
+                // The hands close around the grip at the back. Its reach counts from there, so a longer slide only grows forward.
+                kit.At(new Vector3(0.05f, 1.27f, 0f));
+                kit.Paint(GUN * 1.5f).Brick(new Vector3(0f, 0.035f, (0.5f + reach) * 0.5f), new Vector3(0.05f, 0.06f, reach - 0.5f), 0.012f);
+                kit.Paint(GUN).Brick(new Vector3(0f, -0.02f, 0.66f), new Vector3(0.042f, 0.045f, 0.22f), 0.01f);
+                kit.Paint(GUN * 0.8f).Brick(new Vector3(0f, -0.09f, 0.55f), new Vector3(0.05f, 0.15f, 0.08f), 0.012f, new Vector3(14f, 0f, 0f));
+                kit.Paint(GUN * 0.7f).Bone(new Vector3(0f, 0.04f, reach - 0.02f), new Vector3(0f, 0.04f, reach + 0.02f), 0.02f, 0.02f, 5);
+                break;
             case Gun.Hunting:
                 kit.Paint(WOOD).Brick(new Vector3(0f, -0.03f, 0.13f), new Vector3(0.06f, 0.13f, 0.3f), 0.02f, new Vector3(-8f, 0f, 0f), 1f, 0.9f);
                 kit.Paint(WOOD * 1.1f).Brick(new Vector3(0f, -0.015f, 0.52f), new Vector3(0.07f, 0.085f, 0.5f), 0.025f);

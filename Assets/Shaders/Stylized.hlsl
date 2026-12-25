@@ -44,8 +44,8 @@ void ApplyWalk(inout StylizedAttributes input)
 
     float objectZ = UNITY_MATRIX_M._m23;
     bool isSquad = _Walk < WALK_SQUAD + 0.5;
-    // Rows of the squad are a little out of step with each other.
-    float travelled = isSquad ? _RoadScrollDist + (objectZ - _RoadScrollDist) * 0.37 : -objectZ;
+    // Whoever walks farther back is out of step with those in front, or the squad would march.
+    float travelled = isSquad ? _RoadScrollDist + (objectZ - _RoadScrollDist) * 1.3 : -objectZ;
     float stride = isSquad ? _SquadPose.x : 1.0;
 
     float swing, lift;

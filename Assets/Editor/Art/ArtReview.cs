@@ -39,7 +39,7 @@ public static class ArtReview
 
     private static FigureLibrary Library => AssetDatabase.LoadAssetAtPath<FigureLibrary>("Assets/Resources/FigureLibrary.asset");
 
-    public static Subject Leader(int rank) => new Subject { name = "Leader" + rank, mesh = Library.Leader(rank), rootY = 0.5f, isSquad = true };
+    public static Subject Leader(int rank, bool isFemale = PlayerVisuals.IS_LEADER_FEMALE) => new Subject { name = $"Leader{rank}{(isFemale ? "F" : "M")}", mesh = Library.Leader(rank, isFemale), rootY = 0.5f, isSquad = true };
 
     public static Subject Rifleman(int rank, int look) => new Subject { name = $"Rifleman{rank}_{look}", prefab = "Assets/Prefabs/Survivor_Prefab_New.prefab", mesh = Library.riflemen[rank - 1].people[look], rootY = 0.5f, isSquad = true };
 
@@ -50,9 +50,10 @@ public static class ArtReview
     public static List<Subject> People()
     {
         var people = new List<Subject>();
-        for (int rank = 1; rank <= Library.leaders.Length; rank++)
+        for (int rank = 1; rank <= Library.riflemen.Length; rank++)
         {
-            people.Add(Leader(rank));
+            people.Add(Leader(rank, true));
+            people.Add(Leader(rank, false));
             for (int look = 0; look < Library.riflemen[rank - 1].people.Length; look++) people.Add(Rifleman(rank, look));
         }
         foreach (SpecialistClass kind in Enum.GetValues(typeof(SpecialistClass)))
@@ -126,7 +127,11 @@ public static class ArtReview
     /// <summary>Everyone from behind, from the front and as a silhouette, one sheet for each group.</summary>
     public static void Lineups(string label)
     {
-        for (int rank = 1; rank <= Library.leaders.Length; rank++)
+        var leaders = new List<Subject>();
+        foreach (bool isFemale in new[] { true, false })
+        for (int rank = 1; rank <= Library.riflemen.Length; rank++) leaders.Add(Leader(rank, isFemale));
+        Lineup(leaders, "Leader_" + label);
+        for (int rank = 1; rank <= Library.riflemen.Length; rank++)
         {
             var group = new List<Subject> { Leader(rank) };
             for (int look = 0; look < Library.riflemen[rank - 1].people.Length; look++) group.Add(Rifleman(rank, look));
@@ -420,16 +425,26 @@ public static class ArtReview
         // In the formation of PlayerVisuals and SpecialistSquad.
         public void Crowd(int rank)
         {
-            Add(Leader(rank), new Vector3(-2.5f, 0f, 0f));
-            for (int i = 0; i < 3; i++) Add(Specialist((SpecialistClass)i, Mathf.Min(rank, 3), i % 2 == 0), new Vector3(-2.5f + (i - 1) * 1.35f, 0f, -1.4f));
-            for (int i = 0; i < 10; i++)
-            {
-                Subject rifleman = Rifleman(rank, 0);
-                rifleman.mesh = Library.Rifleman(rank, i, 5);
-                Add(rifleman, new Vector3(-2.5f + (i % 5 - 2) * 0.9f, 0f, -(i / 5 + 1) * 0.9f - 1.5f));
-            }
+            Squad(rank, 3, 10, new Vector3(-2.5f, 0f, 0f));
             Vector2[] zombies = { new Vector2(-2.9f, 10f), new Vector2(-1.8f, 13f), new Vector2(2.4f, 12f), new Vector2(2f, 17f), new Vector2(3.1f, 20f), new Vector2(-2.4f, 24f), new Vector2(2.6f, 28f), new Vector2(-2.7f, 35f), new Vector2(2.3f, 45f) };
             foreach (Vector2 at in zombies) Add(SHAMBLER, new Vector3(at.x, 0f, at.y));
+        }
+
+        public void Squad(int rank, int specialists, int riflemen, Vector3 center)
+        {
+            Add(Leader(rank), center + SquadFormation.LEADER);
+            for (int i = 0; i < specialists; i++)
+            {
+                SquadFormation.Spot spot = SquadFormation.Specialist(i, specialists);
+                Add(Specialist((SpecialistClass)i, Mathf.Min(rank, 3), i % 2 == 0), center + spot.position).transform.rotation = Quaternion.Euler(0f, spot.yaw, 0f);
+            }
+            for (int i = 0; i < riflemen; i++)
+            {
+                SquadFormation.Spot spot = SquadFormation.Rifleman(i, 5, 0.9f, 0.9f, specialists > 0 ? 1.5f : 0f);
+                Subject rifleman = Rifleman(rank, 0);
+                rifleman.mesh = Library.Rifleman(rank, i / 5, SquadFormation.Column(i, 5));
+                Add(rifleman, center + spot.position).transform.rotation = Quaternion.Euler(0f, spot.yaw, 0f);
+            }
         }
 
         public void Look(Vector3 from, Vector3 at, float fieldOfView)

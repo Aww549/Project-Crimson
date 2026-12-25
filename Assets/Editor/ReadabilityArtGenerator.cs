@@ -11,7 +11,7 @@ using UnityEngine;
 public static class ReadabilityArtGenerator
 {
     private const string UI_FOLDER = "Assets/Resources/UI/";
-    private const string MESH_FOLDER = "Assets/Prefabs/GreyboxMeshes/";
+    public const string MESH_FOLDER = "Assets/Prefabs/GreyboxMeshes/";
     private const string GATE_FOLDER = "Assets/Prefabs/GateIcons/";
     private const int GLOW_PIXELS = 200;
     private const int ICON_PIXELS = 256;

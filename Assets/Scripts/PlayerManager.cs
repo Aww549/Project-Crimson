@@ -182,7 +182,7 @@ public class PlayerManager : MonoBehaviour
     {
         if (shieldVisualPrefab == null) return;
         shieldVisual = Instantiate(shieldVisualPrefab, transform);
-        shieldVisual.transform.localPosition = Vector3.zero;
+        shieldVisual.transform.position = new Vector3(transform.position.x, 0f, transform.position.z + ShieldWall.DISTANCE); // On the road.
     }
 
     private void UpdateShieldVisual()
