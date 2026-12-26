@@ -9,7 +9,7 @@ public class FrameRateLabel : MonoBehaviour
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR && !SWARM_SIM
     private const float REFRESH = 0.5f;
 
-    private readonly GUIStyle style = new GUIStyle { alignment = TextAnchor.LowerLeft };
+    private GUIStyle style;
     private string text = "";
     private float elapsed;
     private float slowest;
@@ -18,7 +18,12 @@ public class FrameRateLabel : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Create() => DontDestroyOnLoad(new GameObject(nameof(FrameRateLabel), typeof(FrameRateLabel)));
 
-    void Awake() => useGUILayout = false;
+    // Not in a field initializer: Unity forbids changing a style there, and the label would then fail on every frame.
+    void Awake()
+    {
+        useGUILayout = false;
+        style = new GUIStyle { alignment = TextAnchor.LowerLeft };
+    }
 
     void Update()
     {

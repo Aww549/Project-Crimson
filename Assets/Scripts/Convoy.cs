@@ -60,13 +60,13 @@ public class Convoy : MonoBehaviour
     }
 
     /// <summary>
-    /// The same vehicle outside of a run, only to look at, with its lights on. Null if there is none. Once the campaign is won,
-    /// the last one stays.
+    /// The same vehicle outside of a run, only to look at, with its lights on. Where the squad goes in alone, the camp's own
+    /// pickup brings them home. Once the campaign is won, the last one stays.
     /// </summary>
     public static Convoy Show(int stageNumber, Transform place)
     {
         Convoy prefab = PrefabOf(Mathf.Min(stageNumber, LAST_STAGE));
-        if (prefab == null) return null;
+        if (prefab == null) prefab = Resources.Load<Convoy>(FOLDER + VEHICLES[0]);
         Convoy shown = Instantiate(prefab, place);
         shown.enabled = false;
         shown.brakeLights.SetActive(true);

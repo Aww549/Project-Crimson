@@ -63,7 +63,7 @@ public class MenuRemark : MonoBehaviour
             enabled = false; // The hero keeps it to themselves.
             return false;
         }
-        speaker = 1 + stage.Value % scene.Companions;
+        speaker = 1 + stage.Value % scene.Companions; // 0 is the hero.
         bubble.Say(remark.text.Replace('\n', ' '));
         return true;
     }

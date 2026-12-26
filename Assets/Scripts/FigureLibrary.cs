@@ -25,12 +25,25 @@ public class FigureLibrary : ScriptableObject
         public Mesh[] women;
     }
 
+    /// <summary>The hero in pieces, for HeroArms. The body has no arms.</summary>
+    [Serializable]
+    public struct HeroPieces
+    {
+        public Mesh standing, seated, head, rightUpper, rightLower, leftUpper, leftLower, pistol;
+        [Tooltip("The right one, in the space of a standing body.")]
+        public Vector3 shoulder;
+    }
+
     private static FigureLibrary instance;
 
     [Tooltip("Ranks 1 to 4.")]
     public Mesh[] leaderWomen = new Mesh[0];
     [Tooltip("Ranks 1 to 4.")]
     public Mesh[] leaderMen = new Mesh[0];
+    [Tooltip("Ranks 1 to 4.")]
+    public HeroPieces[] heroWomen = new HeroPieces[0], heroMen = new HeroPieces[0];
+    [Tooltip("What the pieces are painted with. It takes no steps of its own.")]
+    public Material heroMaterial;
     [Tooltip("Ranks 1 to 4.")]
     public RankLooks[] riflemen = new RankLooks[0];
     public ClassLooks[] specialists = new ClassLooks[0];
@@ -49,6 +62,13 @@ public class FigureLibrary : ScriptableObject
     public Mesh Leader(int rank, bool isFemale)
     {
         Mesh[] ranks = isFemale ? leaderWomen : leaderMen;
+        return ranks[Mathf.Clamp(rank, 1, ranks.Length) - 1];
+    }
+
+    /// <summary>The same person in pieces.</summary>
+    public HeroPieces Hero(int rank, bool isFemale)
+    {
+        HeroPieces[] ranks = isFemale ? heroWomen : heroMen;
         return ranks[Mathf.Clamp(rank, 1, ranks.Length) - 1];
     }
 

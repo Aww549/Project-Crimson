@@ -113,7 +113,7 @@ Every boss must be beatable without a Grenadier.
 
 **The Skill Button:** a worn canvas pouch with a real grenade in it. While the skill recharges, the flap is closed and a stitched seam fills up around it, with the seconds on top. When it is ready, the flap opens and the grenade is there. It answers a tap that came too early.
 
-**The Shield:** a low gun shield bolted together from scrap (steel plates, a car door, a road sign), a little ahead of the squad. It slams down when it comes up, stops zombies, and breaks into its plates. Nothing in the game looks like science fiction.
+**The Shield:** one plain, curved pane of soft blue light, a little ahead of the hero and exactly as wide as the area that stops zombies. It rises quickly and breaks into thin slivers. No hexagons, lines or signs. It is the one exception to the rule that nothing in the game looks like science fiction.
 
 ### Story
 Told only through short radio lines from one dispatcher at Sanctuary, at the start of a stage and when a boss arrives.
@@ -203,7 +203,9 @@ Sanctuary's visual aesthetic evolves across **4 cohesive visual ranks** tied dir
 
 **The camp lives.** Nobody stands still: the crew breathes, looks around and talks a little at the fire when there is company, patients turn in their sleep, and vendors work. The player has a corner of their own that grows with the Rank, from a crate and a bedroll to a small shed, and later becomes the way to the hero's own screen. Now and then somebody waters the plants, or a zombie shuffles past outside while a guard follows it with their eyes. It never gets in. At Rank 4 the crew has nailed *HOME*, four letters made of old boards, over the name on the gate. All of it is small and slow, and none of it needs the player.
 
-**The main menu shows the way home.** The player's own squad walks toward Sanctuary in the evening: the hero, exactly the Specialists who are equipped, and the vehicle of the next stage. The gate ahead is the one of the player's own Rank.
+**The main menu shows the way home.** The vehicle of the next stage rolls toward Sanctuary in the evening, in the middle of the road. The hero sits in its open back and faces the player: keeps watch with the pistol up in both hands, checks it, brushes the hair back, looks around, and feels every bump. Exactly the Specialists who are equipped walk around it. The gate ahead is the one of the player's own Rank. Where the squad goes in alone (Stages 26 to 29), the camp's pickup brings them home.
+
+**After a win** the hero brings the pistol up beside the head, still in both hands, and everyone else lowers their weapon.
 
 **The campaign is a paper road map** with all 30 stages, from HOME at the lower end to Ground Zero at the upper one. Cleared stops are crossed off, bosses are circled in red, what lies ahead is faint, and the vehicle stands at the next stage. Below it: what the stage pays, who goes, who is at risk, and START RUN. Endless is a loop somebody drew beside the road after Stage 5. The squad writes on the map: warnings at some bosses, and beyond Stage 30 the road is out *for now*. After every boss and some other stages they leave a remark, such as *FINALLY!* It shows on the results, stays on the map, and one of them says it on the way home in the main menu.
 

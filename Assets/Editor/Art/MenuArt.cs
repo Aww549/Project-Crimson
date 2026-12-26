@@ -21,6 +21,7 @@ public static class MenuArt
     private const float STRETCH = 100f, TILE = 50f, PIECE = 25f;
     private const float GATE_AT = 150f, GATE_SIZE = 2.9f; // Far away and that much larger, so everything beside the road can come out of the mist in front of it.
     private const float STEP = 0.8f;
+    private const float EYE = 2.5f, BACK_AT = 15.4f; // High enough to see the camp over the vehicle. Where its open back is.
     private static readonly Color HAZE = new Color(0.478f, 0.251f, 0.157f);
 
     [MenuItem("The Last Mile/Art/Generate Main Menu")]
@@ -73,7 +74,7 @@ public static class MenuArt
                 return made;
             }
 
-            view.transform.localPosition = new Vector3(0f, 1.75f, 0f);
+            view.transform.localPosition = new Vector3(0f, EYE, 0f);
             view.farClipPlane = 1400f;
             view.allowHDR = true;
             UniversalAdditionalCameraData extra = view.GetUniversalAdditionalCameraData();
@@ -148,7 +149,7 @@ public static class MenuArt
             Set("gate", gate.GetComponent<MeshFilter>());
             Set("squad", Group("Squad", root.transform));
             Transform vehicle = Group("Vehicle", root.transform);
-            vehicle.localPosition = new Vector3(2.35f, 0f, 25f);
+            vehicle.localPosition = new Vector3(0f, 0f, BACK_AT);
             Set("vehiclePlace", vehicle);
             var load = new MeshKit(702) { ShadeReach = 0.4f, Wear = 0.08f };
             Cargo(load);
@@ -170,7 +171,7 @@ public static class MenuArt
             List("walkerSkins", PeopleArt.SKINS.Select((skin, i) => (Object)Walker("MenuWalker_Skin" + i, skin)).ToList());
             Set("walker", Walker("MenuWalker", Color.white));
             SerializedProperty places = saved.FindProperty("places");
-            Vector3[] spots = { new Vector3(-0.75f, 0f, 14.2f), new Vector3(-2.35f, 0f, 16.6f), new Vector3(0.75f, 0f, 17.2f), new Vector3(-1.95f, 0f, 21f) };
+            Vector3[] spots = { new Vector3(-2.3f, 0f, 14.6f), new Vector3(2.15f, 0f, 15.6f), new Vector3(-2.05f, 0f, 19f) };
             places.arraySize = spots.Length;
             for (int i = 0; i < spots.Length; i++) places.GetArrayElementAtIndex(i).vector3Value = spots[i];
 

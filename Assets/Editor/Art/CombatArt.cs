@@ -47,13 +47,12 @@ public static class CombatArt
         }
         palette.bloodMaterial = Effect("Blood", Color.white, BLEND_COVER, true, false);
         palette.sparkMaterial = Effect("Spark", new Color(4f, 2.2f, 0.7f), BLEND_ADD, true, false);
-        palette.shieldMaterial = Effect("Shield", new Color(0.3f, 0.85f, 1f), BLEND_COVER, false, true);
+        palette.shieldMaterial = Effect("Shield", new Color(0.24f, 0.56f, 1f), BLEND_COVER, false, true);
         palette.shieldPieceMaterial = Effect("ShieldPiece", Color.white, BLEND_COVER, false, false);
         ReadabilityArtGenerator.SaveMesh("ShieldPiece", PieceMesh());
         palette.shieldCell = AssetDatabase.LoadAssetAtPath<Mesh>(ReadabilityArtGenerator.MESH_FOLDER + "ShieldPiece.asset");
-        var shield = new MeshKit(77) { Wear = 0.09f, ShadeReach = 0.35f };
-        ScrapShield(shield);
-        DressShield(SectorArt.Save(new System.Text.StringBuilder(), ReadabilityArtGenerator.MESH_FOLDER, "ScrapShield", shield, Matrix4x4.identity, true, true));
+        ReadabilityArtGenerator.SaveMesh("BlueShield", BluePane());
+        DressShield(AssetDatabase.LoadAssetAtPath<Mesh>(ReadabilityArtGenerator.MESH_FOLDER + "BlueShield.asset"), palette.shieldMaterial);
         var saved = new SerializedObject(palette);
         saved.UpdateIfRequiredOrScript();
         SerializedProperty list = saved.FindProperty("entries");
@@ -203,7 +202,7 @@ public static class CombatArt
         return mesh;
     }
 
-    private static void DressShield(Mesh mesh)
+    private static void DressShield(Mesh mesh, Material material)
     {
         const string PREFAB = "Assets/Prefabs/Shield_Visual.prefab";
         GameObject shield = PrefabUtility.LoadPrefabContents(PREFAB);
@@ -212,92 +211,54 @@ public static class CombatArt
         if (shield.GetComponent<ShieldWall>() == null) shield.AddComponent<ShieldWall>();
         shield.GetComponent<MeshFilter>().sharedMesh = mesh;
         var view = shield.GetComponent<MeshRenderer>();
-        view.sharedMaterial = Load("Gate"); // Painted steel in daylight, as every gate.
-        view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-        view.receiveShadows = true;
+        view.sharedMaterial = material;
+        view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        view.receiveShadows = false;
         PrefabUtility.SaveAsPrefabAsset(shield, PREFAB);
         PrefabUtility.UnloadPrefabContents(shield);
     }
 
-    // The squad sees it from behind and above, so frame, straps and rims carry it. As wide as ShieldWall says, and lower than the
-    // pistol that fires over it. The blue on its rim is the blue of the gate it comes from.
-    private static void ScrapShield(MeshKit kit)
+    /// <summary>
+    /// A plain, curved pane of light. Everything about it is soft: a little stronger at the foot and near the top, clear in the
+    /// middle, and gone at the sides. No cells, lines or signs, which made the first one look like science fiction.
+    /// </summary>
+    private static Mesh BluePane()
     {
-        Color steel = new Color(0.42f, 0.45f, 0.5f), dark = new Color(0.24f, 0.25f, 0.28f), rust = new Color(0.55f, 0.32f, 0.2f), door = new Color(0.34f, 0.57f, 0.57f), hazard = new Color(0.95f, 0.72f, 0.2f), blue = new Color(0.16f, 0.62f, 0.95f);
-        void Section(float x) => kit.At(ShieldWall.Bend(new Vector3(x, 0f, 0f)), new Vector3(-7f, x * 13.5f, 0f));
-        void Rim(float wide, float y) => kit.Paint(blue, 0.45f).Slab(0f, y, 0f, wide, 0.075f, 0.13f);
-
-        // The left door of a small car, its window open.
-        Section(-1.08f);
-        kit.Paint(door).Box(new Vector3(0f, 0.42f, 0f), new Vector3(1.04f, 0.6f, 0.11f), 0.03f);
-        kit.Paint(door * 0.72f).Box(new Vector3(0f, 0.4f, -0.07f), new Vector3(0.82f, 0.4f, 0.04f), 0.02f);
-        kit.Paint(dark).Slab(0.25f, 0.55f, -0.1f, 0.2f, 0.05f, 0.04f);
-        foreach (float x in new[] { -0.47f, 0.47f }) kit.Paint(door * 0.9f).Slab(x, 0.88f, 0f, 0.09f, 0.4f, 0.09f);
-        kit.Paint(door * 1.08f).Slab(0f, 1.09f, 0f, 1.03f, 0.1f, 0.1f);
-        kit.Paint(rust).Slab(-0.36f, 0.24f, -0.062f, 0.26f, 0.16f, 0.02f);
-        Rim(0.98f, 1.17f);
-
-        // Two steel plates in the middle, with a slit to look through.
-        Section(0f);
-        kit.Paint(steel).Box(new Vector3(0f, 0.45f, 0.02f), new Vector3(1.14f, 0.68f, 0.08f), 0.02f);
-        kit.Paint(steel * 0.86f).Box(new Vector3(0f, 1.04f, 0.02f), new Vector3(1.14f, 0.24f, 0.08f), 0.02f);
-        foreach (float x in new[] { -0.52f, 0f, 0.52f }) kit.Paint(dark * 1.2f).Slab(x, 0.7f, -0.04f, 0.07f, 1f, 0.05f);
-        for (int i = 0; i < 6; i++) kit.Paint(i % 2 == 0 ? hazard : dark).Slab(new Vector3(-0.43f + i * 0.172f, 1.05f, -0.035f), new Vector3(0.12f, 0.16f, 0.02f), new Vector3(0f, 0f, -18f));
-        foreach (float x in new[] { -0.45f, -0.15f, 0.15f, 0.45f }) foreach (float y in new[] { 0.18f, 0.72f }) kit.Paint(steel * 1.35f).Slab(x, y, -0.035f, 0.05f, 0.05f, 0.03f);
-        Rim(1.1f, 1.2f);
-
-        // Corrugated iron, and half a stop sign that covers the hole in it.
-        Section(1.1f);
-        for (int i = 0; i < 9; i++) kit.Paint(kit.Vary(i % 3 == 1 ? rust * 1.15f : rust, 0.12f)).Bone(new Vector3(-0.46f + i * 0.115f, 0.1f, 0.02f), new Vector3(-0.46f + i * 0.115f, 1.08f + (i % 4 == 2 ? -0.07f : 0.02f), 0.02f), 0.066f, 0.066f, 5);
-        kit.Paint(new Color(0.88f, 0.84f, 0.76f)).Lathe(new Vector3(-0.04f, 0.62f, -0.05f), new Vector3(-90f, 0f, 14f), Vector3.one, 8, false, new Vector2(0.37f, 0f), new Vector2(0.37f, 0.025f));
-        kit.Paint(new Color(0.76f, 0.17f, 0.13f)).Lathe(new Vector3(-0.04f, 0.62f, -0.055f), new Vector3(-90f, 0f, 14f), Vector3.one, 8, false, new Vector2(0.32f, 0f), new Vector2(0.32f, 0.035f));
-        kit.Paint(new Color(0.9f, 0.86f, 0.78f)).Slab(new Vector3(-0.04f, 0.62f, -0.096f), new Vector3(0.4f, 0.1f, 0.012f), new Vector3(0f, 0f, -9f));
-        Rim(0.98f, 1.15f);
-
-        // What carries it: two pipes, braces toward the squad, and a small wheel at each end.
-        kit.At(Vector3.zero);
-        foreach (float y in new[] { 0.16f, 0.74f }) for (int i = 0; i < 6; i++) kit.Paint(dark * 1.5f).Bone(ShieldWall.Bend(new Vector3(-1.62f + i * 0.54f, y, 0f)) + Vector3.back * 0.11f, ShieldWall.Bend(new Vector3(-1.08f + i * 0.54f, y, 0f)) + Vector3.back * 0.11f, 0.042f, 0.042f, 5);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Vector3 top = ShieldWall.Bend(new Vector3(side * 0.62f, 0.74f, 0f)) + Vector3.back * 0.12f, foot = new Vector3(side * 0.66f, 0.07f, -0.62f), wheel = ShieldWall.Bend(new Vector3(side * 1.6f, 0.17f, 0f)) + Vector3.back * 0.13f;
-            kit.Paint(steel * 0.9f).Bone(top, foot, 0.036f, 0.036f, 5).Slab(foot, new Vector3(0.16f, 0.06f, 0.24f));
-            kit.Paint(new Color(0.1f, 0.1f, 0.11f)).Tube(wheel - Vector3.right * 0.05f, wheel + Vector3.right * 0.05f, 0.17f, 0.17f, 10);
-            kit.Paint(steel * 1.2f).Tube(wheel - Vector3.right * 0.075f, wheel + Vector3.right * 0.075f, 0.07f, 0.07f, 6);
-        }
-    }
-
-    // A bent bit of plate with a bolt still in it. Shaded in its own colors, because particles have no light. Bytes, because
-    // particles read a mesh's colors as bytes.
-    private static Mesh PieceMesh()
-    {
-        Vector3[] rim = { new Vector3(-0.2f, -0.13f, 0f), new Vector3(0.05f, -0.19f, 0.03f), new Vector3(0.22f, -0.05f, 0f), new Vector3(0.16f, 0.16f, -0.05f), new Vector3(-0.06f, 0.2f, 0f), new Vector3(-0.23f, 0.07f, 0.04f) };
-        Vector3 thick = new Vector3(0f, 0f, 0.022f);
+        const int ACROSS = 28, UP = 14;
+        const float FOOT = 0.04f;
         var points = new List<Vector3>();
         var colors = new List<Color32>();
         var triangles = new List<int>();
-        void Face(float light, params Vector3[] corners)
+        for (int j = 0; j <= UP; j++)
+        for (int i = 0; i <= ACROSS; i++)
         {
-            int first = points.Count;
-            foreach (Vector3 corner in corners)
-            {
-                points.Add(corner);
-                colors.Add(new Color(light, light, light, 1f));
-            }
-            for (int i = 1; i < corners.Length - 1; i++) triangles.AddRange(new[] { first, first + i, first + i + 1 });
-        }
-        for (int i = 0; i < rim.Length; i++)
-        {
-            Vector3 a = rim[i], b = rim[(i + 1) % rim.Length];
-            Face(0.72f + 0.09f * (i % 4), Vector3.zero + thick, a + thick, b + thick);
-            Face(0.5f + 0.07f * (i % 3), Vector3.zero - thick, b - thick, a - thick);
-            Face(1f, a - thick, b - thick, b + thick, a + thick);
+            float u = i * 2f / ACROSS - 1f, v = j / (float)UP;
+            float high = ShieldWall.HEIGHT * (1f - 0.22f * Mathf.Pow(Mathf.Abs(u), 3f)); // Rounded shoulders instead of corners.
+            points.Add(ShieldWall.Bend(new Vector3(u * ShieldWall.HALF_WIDTH, FOOT + v * high, 0f)));
+            float body = 0.3f + 0.4f * Mathf.Pow(1f - v, 3f) + 0.7f * Mathf.Exp(-Mathf.Pow((v - 0.86f) / 0.1f, 2f));
+            float edge = Mathf.SmoothStep(0f, 1f, (1f - v) / 0.14f) * Mathf.SmoothStep(0f, 1f, v / 0.16f + 0.1f) * Mathf.SmoothStep(0f, 1f, (1f - Mathf.Abs(u)) / 0.42f);
+            colors.Add(new Color(1f, 1f, 1f, Mathf.Clamp01(body * edge)));
+            if (i == ACROSS || j == UP) continue;
+            int at = j * (ACROSS + 1) + i;
+            triangles.AddRange(new[] { at, at + ACROSS + 1, at + 1, at + 1, at + ACROSS + 1, at + ACROSS + 2 });
         }
         var mesh = new Mesh();
         mesh.SetVertices(points);
         mesh.SetColors(colors);
         mesh.SetUVs(0, points.ConvertAll(_ => new Vector2(0.5f, 0.5f)));
-        mesh.SetNormals(points.ConvertAll(_ => Vector3.back));
         mesh.SetTriangles(triangles, 0);
+        return mesh;
+    }
+
+    // A long, uneven sliver, brighter along one side. Bytes, because particles read a mesh's colors as bytes.
+    private static Mesh PieceMesh()
+    {
+        Vector3[] rim = { new Vector3(-0.06f, -0.2f, 0f), new Vector3(0.05f, -0.12f, 0f), new Vector3(0.085f, 0.06f, 0f), new Vector3(0.015f, 0.22f, 0f), new Vector3(-0.07f, 0.05f, 0f) };
+        float[] light = { 0.55f, 0.75f, 1f, 1f, 0.6f };
+        var mesh = new Mesh { vertices = rim, triangles = new[] { 0, 4, 3, 0, 3, 2, 0, 2, 1 } };
+        mesh.SetColors(System.Array.ConvertAll(light, share => (Color32)new Color(1f, 1f, 1f, share)));
+        mesh.uv = System.Array.ConvertAll(rim, _ => new Vector2(0.5f, 0.5f));
+        mesh.normals = System.Array.ConvertAll(rim, _ => Vector3.back);
         return mesh;
     }
 

@@ -37,7 +37,7 @@ public static partial class CampArt
         return kit;
     }
 
-    // What the open gate shows: a fire, people who look up, and the first house with its lights on.
+    // What the open gate shows: a fire, and the first house with its lights on. Nobody stands there: at this size they looked like giants.
     private static void Welcome(MeshKit kit, int rank)
     {
         kit.At(Vector3.zero).Paint(EARTH * 1.15f).Panel(new Vector3(0f, 0.02f, 5f), Vector3.up, 9f, 10f);
@@ -58,29 +58,12 @@ public static partial class CampArt
         Crate(kit, 0.1f, 0.8f, 0f, 0.6f, -8f);
         // Everything so far is lit by the fire.
         var fire = new Vector3(0.95f, 0.5f, 5.4f);
-        Resident(kit, new Vector3(-0.7f, 0f, 4.7f), 170f, true, true, new Color(0.62f, 0.4f, 0.24f), rank);
-        Resident(kit, new Vector3(1.95f, 0f, 5.3f), 215f, false, false, new Color(0.36f, 0.48f, 0.5f), rank);
-        if (rank >= 2) Resident(kit, new Vector3(0.2f, 0f, 6.5f), 184f, true, false, new Color(0.55f, 0.5f, 0.38f), rank);
         kit.LampLit(fire + new Vector3(0f, 0.9f, -0.3f), 5.2f, 0.7f);
         kit.At(Vector3.zero);
         if (rank == 1) kit.Paint(RUST).Lathe(new Vector3(fire.x, 0f, fire.z), Vector3.zero, Vector3.one, 8, false, new Vector2(0.36f, 0f), new Vector2(0.36f, 0.85f));
         else for (int i = 0; i < 8; i++) kit.Paint(SectorArt.CONCRETE * 0.6f).Slab(new Vector3(fire.x, 0.14f, fire.z) + Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * 0.6f, new Vector3(0.44f, 0.28f, 0.24f), new Vector3(0f, i * 45f, 0f));
         Flames(kit, new Vector3(fire.x, rank == 1 ? 0.8f : 0.15f, fire.z), 0.85f, 5);
         kit.At(Vector3.zero);
-    }
-
-    // Somebody who stayed behind. The first one waves.
-    private static void Resident(MeshKit kit, Vector3 at, float yaw, bool isFemale, bool isWaving, Color top, int rank)
-    {
-        int first = kit.TriangleCount;
-        var who = new SurvivorArt.Person { isFemale = isFemale, skin = isFemale ? SurvivorArt.TAN : SurvivorArt.BROWN, hair = isWaving ? SurvivorArt.RED_HAIR : SurvivorArt.BLACK_HAIR, cut = isFemale ? SurvivorArt.Hair.Tail : SurvivorArt.Hair.Short, top = top, legs = SurvivorArt.DENIM * 0.8f };
-        SurvivorArt.Legs(kit, who, false, default);
-        SurvivorArt.Torso(kit, who, true);
-        SurvivorArt.Head(kit, who);
-        SurvivorArt.Arm(kit, who, 1, isWaving ? new Vector3(0.42f, 1.55f, 0.08f) : new Vector3(0.31f, 1.13f, 0.04f), isWaving ? new Vector3(0.4f, 1.95f, 0.14f) : new Vector3(0.27f, 0.9f, 0.16f), 0.6f, who.skin);
-        SurvivorArt.Arm(kit, who, -1, new Vector3(-0.31f, 1.13f, 0.04f), new Vector3(-0.27f, 0.9f, 0.16f), 0.6f, who.skin);
-        kit.Limb(0f).At(Vector3.zero);
-        kit.MoveSince(first, Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), Vector3.one * FIGURE_SCALE));
     }
 
     // Behind the wall the camp climbs a hill, roof over roof.

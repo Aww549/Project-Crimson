@@ -6,6 +6,9 @@ public class CameraFollow : MonoBehaviour
     private const float PORTRAIT_ASPECT = 9f / 16f;
     private const float KICK_DURATION = 0.35f;
     private const float KICK_SWINGS = 1.5f;
+    // How far it stays behind its place along the road. Fixed, so a change of frame rate never slides the squad on the screen.
+    private const float TRAIL = 1.08f;
+    private const float SMOOTHED_AT = 60f; // The frame rate followSmoothSpeed is meant for.
     // Behind the squad, where a narrow screen still shows all of it and the other lane.
     private const float CHASE_ASIDE = 0.45f, CHASE_HEIGHT = 6.2f, CHASE_BEHIND = 14.5f, CHASE_PITCH = 13f;
 
@@ -14,6 +17,7 @@ public class CameraFollow : MonoBehaviour
     public PlayerManager playerManager;
 
     [Header("Camera Settings")]
+    [Tooltip("The share of the way it settles into a new offset, per frame at 60 frames per second.")]
     public float followSmoothSpeed = 0.125f;
     public float zoomSmoothSpeed = 2.0f;
     [Tooltip("Vertical field of view at 9:16.")]
@@ -29,8 +33,8 @@ public class CameraFollow : MonoBehaviour
 
     private Camera cam;
     private float currentZoomT = 0f;
-    // Without the kick, so shaking never pulls the follow off course.
-    private Vector3 followPosition;
+    // From the target, and without the kick, so shaking never pulls the follow off course.
+    private Vector3 followOffset;
     private Vector3 kick;
     private float kickTime = float.NegativeInfinity;
     private Vector3 wide;
@@ -42,7 +46,7 @@ public class CameraFollow : MonoBehaviour
     void Awake()
     {
         cam = GetComponent<Camera>();
-        followPosition = transform.position;
+        followOffset = transform.position - cameraTarget.position;
     }
 
     /// <summary>Knocks the camera this far, then swings it back. A weaker kick never cuts a stronger one short.</summary>
@@ -112,10 +116,10 @@ public class CameraFollow : MonoBehaviour
         currentZoomT = Mathf.Lerp(currentZoomT, targetZoomT, Time.deltaTime * zoomSmoothSpeed);
 
         Vector3 desiredOffset = Vector3.Lerp(minOffset, maxOffset, currentZoomT);
-        Vector3 desiredPosition = cameraTarget.position + desiredOffset;
+        desiredOffset.z -= TRAIL;
 
-        followPosition = Vector3.Lerp(followPosition, desiredPosition, followSmoothSpeed);
-        transform.position = followPosition + KickOffset() + WideOffset();
+        followOffset = Vector3.Lerp(followOffset, desiredOffset, 1f - Mathf.Pow(1f - followSmoothSpeed, Time.deltaTime * SMOOTHED_AT));
+        transform.position = cameraTarget.position + followOffset + KickOffset() + WideOffset();
 
         transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
     }

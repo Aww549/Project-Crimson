@@ -18,7 +18,7 @@ public static class ModelArt
     // A little wider than life, so everyone fills about as much of the lane as their hitbox.
     private static readonly Vector3 SQUAD_BUILD = new Vector3(1.16f, 1.08f, 1.12f), ZOMBIE_BUILD = new Vector3(1.28f, 1.14f, 1.2f);
     private static readonly Vector3 RUNNER_BUILD = new Vector3(1.3f, 1.3f, 1.25f), HEAVY_BUILD = new Vector3(1.72f, 2.05f, 1.75f), SPITTER_BUILD = new Vector3(1.25f, 1.1f, 1.2f);
-    private static readonly Vector3 LEADER_BUILD = new Vector3(1.18f, 1.14f, 1.15f), SNIPER_BUILD = new Vector3(1.14f, 1.17f, 1.12f), STRANDED_BUILD = new Vector3(1.24f, 1.16f, 1.2f);
+    private static readonly Vector3 SNIPER_BUILD = new Vector3(1.14f, 1.17f, 1.12f), STRANDED_BUILD = new Vector3(1.24f, 1.16f, 1.2f);
 
     // Whose horde holds which stretch, in the order of the bosses.
     private static readonly string[] BIOMES = { "Outskirts", "Industrial", "IndustrialDusk", "CheckpointRow", "Wards", "GroundZero" };
@@ -78,11 +78,12 @@ public static class ModelArt
         }
 
         // The leader's root stands as high as a rifleman's, but at full scale.
-        Matrix4x4 leader = Matrix4x4.TRS(Vector3.down * SQUAD_ROOT, Quaternion.identity, LEADER_BUILD);
+        Matrix4x4 leader = Matrix4x4.TRS(Vector3.down * SQUAD_ROOT, Quaternion.identity, HeroArms.BUILD);
         Matrix4x4 rifleman = Matrix4x4.TRS(Vector3.down * (SQUAD_ROOT / SQUAD_SCALE), Quaternion.identity, SQUAD_BUILD / SQUAD_SCALE);
         library.leaderWomen = new Mesh[SoldierArt.LOOKS.Length];
         library.leaderMen = new Mesh[SoldierArt.LOOKS.Length];
         library.riflemen = new FigureLibrary.RankLooks[SoldierArt.LOOKS.Length];
+        Heroes(log, library, leader);
         for (int rank = 1; rank <= library.riflemen.Length; rank++)
         {
             library.leaderWomen[rank - 1] = Figure(log, $"Leader{rank}_F", LeaderArt.Leader(rank, true), leader);
@@ -117,6 +118,26 @@ public static class ModelArt
     public static Vector3 SpecialistBuild(SpecialistClass kind) => kind == SpecialistClass.Sniper ? SNIPER_BUILD : SQUAD_BUILD;
 
     private static Mesh Figure(StringBuilder log, string name, MeshKit kit, Matrix4x4 toLocal) => SectorArt.Save(log, FIGURES, name, kit, toLocal, true, false);
+
+    /// <summary>The hero in pieces, for the end of a won run and the main menu. In the space of a standing body, but for the standing one, which takes the leader's place.</summary>
+    public static void Heroes(StringBuilder log, FigureLibrary library, Matrix4x4 leader)
+    {
+        library.heroWomen = new FigureLibrary.HeroPieces[SoldierArt.LOOKS.Length];
+        library.heroMen = new FigureLibrary.HeroPieces[SoldierArt.LOOKS.Length];
+        library.heroMaterial = CombatArt.Load("CampFigure");
+        foreach (bool isFemale in new[] { true, false })
+        for (int rank = 1; rank <= SoldierArt.LOOKS.Length; rank++)
+        {
+            Mesh Piece(LeaderArt.Piece piece, bool isStanding = false) => SectorArt.Save(log, FIGURES, $"Hero{rank}_{(isFemale ? "F" : "M")}_{piece}", LeaderArt.Resting(rank, isFemale, piece), isStanding ? leader : Matrix4x4.identity, isStanding, false);
+            (isFemale ? library.heroWomen : library.heroMen)[rank - 1] = new FigureLibrary.HeroPieces
+            {
+                standing = Piece(LeaderArt.Piece.Standing, true), seated = Piece(LeaderArt.Piece.Body), head = Piece(LeaderArt.Piece.Head),
+                rightUpper = Piece(LeaderArt.Piece.RightUpper), rightLower = Piece(LeaderArt.Piece.RightLower), leftUpper = Piece(LeaderArt.Piece.LeftUpper), leftLower = Piece(LeaderArt.Piece.LeftLower),
+                pistol = Piece(LeaderArt.Piece.Sidearm), shoulder = LeaderArt.Shoulder(isFemale, 1)
+            };
+        }
+        EditorUtility.SetDirty(library);
+    }
 
     /// <summary>The leader has no prefab, so this changes the mesh and material of their visual in the highway scene, and saves it.</summary>
     public static string DressLeader()

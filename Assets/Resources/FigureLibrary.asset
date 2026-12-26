@@ -22,6 +22,81 @@ MonoBehaviour:
   - {fileID: 4300000, guid: e0078747caaf35943a0fbe83c098d9c3, type: 2}
   - {fileID: 4300000, guid: 30df7d463bb6af84580f0cb21dcd053d, type: 2}
   - {fileID: 4300000, guid: 8dc2eaba60a060b4399bea5f95a0a6bf, type: 2}
+  heroWomen:
+  - standing: {fileID: 4300000, guid: d02e92a0563452748b6f95006e9083a1, type: 2}
+    seated: {fileID: 4300000, guid: a631231e909219840acabf023742d2f0, type: 2}
+    head: {fileID: 4300000, guid: 086feecaba3c0ab4893f9cc29d70300c, type: 2}
+    rightUpper: {fileID: 4300000, guid: c3ebfb13e03f8af41a418e595c5f7217, type: 2}
+    rightLower: {fileID: 4300000, guid: eec91396a3b28b3449d244c0612d3e88, type: 2}
+    leftUpper: {fileID: 4300000, guid: 7d3287ea0249106448f82dbbcd10f156, type: 2}
+    leftLower: {fileID: 4300000, guid: 37cc28ef383609548bab35fc565d2572, type: 2}
+    pistol: {fileID: 4300000, guid: 8c9e515c806d0dd488393ff22c5d381f, type: 2}
+    shoulder: {x: 0.2295, y: 1.4, z: 0.03}
+  - standing: {fileID: 4300000, guid: 0a6466b4e09c2194db4525636f760e4c, type: 2}
+    seated: {fileID: 4300000, guid: aa842e908467d6242b5665d60d648586, type: 2}
+    head: {fileID: 4300000, guid: 6b5c595d3c314104ea408bc4721bdb4f, type: 2}
+    rightUpper: {fileID: 4300000, guid: effb793a8c42f184eb51f59f4f7eea7d, type: 2}
+    rightLower: {fileID: 4300000, guid: 9decfcbedf400304e845daf1fc9134ff, type: 2}
+    leftUpper: {fileID: 4300000, guid: 6d456cebf2baf4945817b2dc7e8ecd5b, type: 2}
+    leftLower: {fileID: 4300000, guid: dc3ad9c71c53e784fb15725f7942d8f5, type: 2}
+    pistol: {fileID: 4300000, guid: f994ace295b13f24cb209bbcdf9dfe27, type: 2}
+    shoulder: {x: 0.2295, y: 1.4, z: 0.03}
+  - standing: {fileID: 4300000, guid: 8d84e396ba057d545b08f4c22a4a5244, type: 2}
+    seated: {fileID: 4300000, guid: 02fcda6e38799344f8c922653cd59289, type: 2}
+    head: {fileID: 4300000, guid: 3f5c72505688f5347bcf82c0a76869fe, type: 2}
+    rightUpper: {fileID: 4300000, guid: f614e67088fbbcf43afe16913c860769, type: 2}
+    rightLower: {fileID: 4300000, guid: 9d5ee8a71e017524bb8367ea31bddddb, type: 2}
+    leftUpper: {fileID: 4300000, guid: 8017acc425f0fe742825e022d58e74e9, type: 2}
+    leftLower: {fileID: 4300000, guid: c71560833e89c03409a864b06cfbb930, type: 2}
+    pistol: {fileID: 4300000, guid: b55b3f356d222f9419da241b3038ebbb, type: 2}
+    shoulder: {x: 0.2295, y: 1.4, z: 0.03}
+  - standing: {fileID: 4300000, guid: a3bbf2ea1873c9f439a0273fa0ab945e, type: 2}
+    seated: {fileID: 4300000, guid: 676f19a27ce712941b016b361ff1377c, type: 2}
+    head: {fileID: 4300000, guid: c3709a0594c83354d95783dc71555d3a, type: 2}
+    rightUpper: {fileID: 4300000, guid: 271c81ec04fb41040a4651a27b4f5b1a, type: 2}
+    rightLower: {fileID: 4300000, guid: 7a534458df2e61c40b1e939fc4f1efaf, type: 2}
+    leftUpper: {fileID: 4300000, guid: 6b612aa0aff6882419f486e863545750, type: 2}
+    leftLower: {fileID: 4300000, guid: 9251523478a97a345896f7b1e0724c1d, type: 2}
+    pistol: {fileID: 4300000, guid: a07294157f237744689d8dc1fe4640b4, type: 2}
+    shoulder: {x: 0.2295, y: 1.4, z: 0.03}
+  heroMen:
+  - standing: {fileID: 4300000, guid: 6c458795b1fd0ca4b8685fd2c8e268df, type: 2}
+    seated: {fileID: 4300000, guid: c25323229e8a6064d85f0e26d81b0495, type: 2}
+    head: {fileID: 4300000, guid: 65a8ab76800256f41ae08b2760af09f3, type: 2}
+    rightUpper: {fileID: 4300000, guid: b05658607acb0244aab3563af462d3a8, type: 2}
+    rightLower: {fileID: 4300000, guid: d5b9bda776cc40248ad2f7e702aaedd8, type: 2}
+    leftUpper: {fileID: 4300000, guid: 8fc6d510e421fd84fa404b79a3ebe100, type: 2}
+    leftLower: {fileID: 4300000, guid: 14a8171bfd8ae4c488a09b8d6ae8f175, type: 2}
+    pistol: {fileID: 4300000, guid: 994585f1a90e3c546b1eef08aac9066b, type: 2}
+    shoulder: {x: 0.255, y: 1.4, z: 0.03}
+  - standing: {fileID: 4300000, guid: 40fb5fed985978e45af84f13ced6ed89, type: 2}
+    seated: {fileID: 4300000, guid: b216139c83062414996b39302a6082f5, type: 2}
+    head: {fileID: 4300000, guid: f0678d15226324e43a22a9dce95de244, type: 2}
+    rightUpper: {fileID: 4300000, guid: 1ffaca8a2eb74a348a62b03e546bb54e, type: 2}
+    rightLower: {fileID: 4300000, guid: bbf1239952a74f740a9892e8cee8d421, type: 2}
+    leftUpper: {fileID: 4300000, guid: f62cc198d52de1946878f9cbacfaf0bf, type: 2}
+    leftLower: {fileID: 4300000, guid: 5c3b8f852086a96468a170baef00b7b1, type: 2}
+    pistol: {fileID: 4300000, guid: 1522d85dfe284484b8d64c388ecd4ca6, type: 2}
+    shoulder: {x: 0.255, y: 1.4, z: 0.03}
+  - standing: {fileID: 4300000, guid: 734e6e4e3595242439c5111f8b6e7e5f, type: 2}
+    seated: {fileID: 4300000, guid: 32431ea5dce5991438efecaebecae10d, type: 2}
+    head: {fileID: 4300000, guid: d0b5c916702a9ff488325e7e9b2f74f8, type: 2}
+    rightUpper: {fileID: 4300000, guid: 9121b9ee5b6f0bf468be92a96a76956d, type: 2}
+    rightLower: {fileID: 4300000, guid: 628155d3c5319bb4286ba1d9b5cbdcd6, type: 2}
+    leftUpper: {fileID: 4300000, guid: 7915bd7be1c662c47b905e70a1303fab, type: 2}
+    leftLower: {fileID: 4300000, guid: f48089f2f7eac554db32d83f636cb118, type: 2}
+    pistol: {fileID: 4300000, guid: ccb7c37e9312d1244a81efecfb17388c, type: 2}
+    shoulder: {x: 0.255, y: 1.4, z: 0.03}
+  - standing: {fileID: 4300000, guid: af2c663e5af0fbb478bb41c72cd08eba, type: 2}
+    seated: {fileID: 4300000, guid: 37dacd19a9ffd634697a959b4b772468, type: 2}
+    head: {fileID: 4300000, guid: 29b4fa564732cc54981106223bb88835, type: 2}
+    rightUpper: {fileID: 4300000, guid: b427a1c72bc362d49b4b5e6fa3d36d20, type: 2}
+    rightLower: {fileID: 4300000, guid: c6f97a95a8048554d84c89b9eb0b55d4, type: 2}
+    leftUpper: {fileID: 4300000, guid: d030b75e947ef6c43b78b14aec45bf56, type: 2}
+    leftLower: {fileID: 4300000, guid: 572ad1004f916cf49b96a2887a2fe755, type: 2}
+    pistol: {fileID: 4300000, guid: dd898f90b150e98469018ecf16073b6b, type: 2}
+    shoulder: {x: 0.255, y: 1.4, z: 0.03}
+  heroMaterial: {fileID: 2100000, guid: 72effcbf1661ae14fb55aae20b56daac, type: 2}
   riflemen:
   - people:
     - {fileID: 4300000, guid: e219178b022013c4dbd048dff038c458, type: 2}

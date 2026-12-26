@@ -62,7 +62,7 @@ public static partial class SceneryKit
         {
             kit.Paint(cover * 0.72f).Bone(new Vector3(side * 0.95f, 2.2f, -2.88f), new Vector3(side * 1.06f, 1.3f, -2.88f), 0.1f, 0.07f, 5);
         }
-        kit.Paint(paint * 0.8f).Slab(new Vector3(0f, 0.7f, -3.08f), new Vector3(1.9f, 0.07f, 0.55f), new Vector3(-14f, 0f, 0f)); // The tailgate, down.
+        kit.Paint(paint * 0.8f).Slab(new Vector3(0f, 0.53f, -3.04f), new Vector3(1.9f, 0.07f, 0.55f), new Vector3(-84f, 0f, 0f)); // The tailgate hangs down, so legs fit in front of it.
         kit.Paint(STEEL * 0.5f).Slab(0f, 0.52f, -2.92f, 1.9f, 0.18f, 0.14f);
 
         // What a long road needs

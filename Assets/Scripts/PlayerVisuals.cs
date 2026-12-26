@@ -7,6 +7,7 @@ public class PlayerVisuals : MonoBehaviour
     private static readonly Vector3 LEADER_MUZZLE_OFFSET = new Vector3(0.06f, 0.99f, 1.06f);
     // A rifleman's feet, below the origin of the visual.
     private const float RIFLEMAN_FEET = 0.625f;
+    private const float LEADER_FEET = 0.5f;
     /// <summary>Which of the two leaders is played, until players can choose.</summary>
     public const bool IS_LEADER_FEMALE = true;
     // Background shots, from riflemen who are not the one the game shows firing.
@@ -52,6 +53,7 @@ public class PlayerVisuals : MonoBehaviour
 #if !SWARM_SIM
         leaderVisual.GetComponent<MeshFilter>().sharedMesh = FigureLibrary.Instance.Leader(Rank, IS_LEADER_FEMALE);
         leaderVisual.localPosition = SquadFormation.LEADER;
+        BuildArms();
 #endif
     }
 
@@ -67,6 +69,7 @@ public class PlayerVisuals : MonoBehaviour
     void LateUpdate()
     {
         ShowWalk();
+        ShowPistol();
         if (IsBoarding) ShowBoarding();
         else ShowLean();
         ShowTracers();
@@ -85,6 +88,9 @@ public class PlayerVisuals : MonoBehaviour
     // The ride home
     #region
     private const float RUN_SPEED = 5.6f, CLIMB_FROM = 1.4f, LONGEST_WAIT = 0.35f;
+    private HeroArms arms;
+    private Mesh armless;
+    private float stepLength, bob;
     private Transform vehicle;
     private Vector3 door;
     private float boardingTime;
@@ -92,7 +98,7 @@ public class PlayerVisuals : MonoBehaviour
 
     public bool IsBoarding => vehicle != null;
 
-    /// <summary>From 0, ready to fire, to 1, with every weapon pointed at the road.</summary>
+    /// <summary>From 0, ready to fire, to 1, with every weapon pointed at the road, and the hero's own up beside the head.</summary>
     public float Lowered { get; set; }
     public bool IsAboard => IsBoarding && aboard == leaning.Count;
 
@@ -149,6 +155,37 @@ public class PlayerVisuals : MonoBehaviour
         }
     }
     #endregion
+
+    // The arms that raise the pistol. Built up front and hidden, so the win itself creates nothing.
+    private void BuildArms()
+    {
+        FigureLibrary library = FigureLibrary.Instance;
+        FigureLibrary.HeroPieces pieces = library.Hero(Rank, IS_LEADER_FEMALE);
+        armless = pieces.standing;
+        var body = new GameObject("Hero").transform;
+        body.SetParent(leaderVisual, false);
+        body.localPosition = Vector3.down * LEADER_FEET;
+        body.localScale = HeroArms.BUILD;
+        arms = HeroArms.Create(body, pieces, library.heroMaterial);
+        arms.gameObject.SetActive(false);
+        Material walking = leaderVisual.GetComponent<MeshRenderer>().sharedMaterial;
+        stepLength = walking.GetFloat("_StepLength");
+        bob = walking.GetFloat("_Bob");
+    }
+
+    private void ShowPistol()
+    {
+        if (Lowered <= 0f) return;
+        if (!arms.gameObject.activeSelf)
+        {
+            arms.gameObject.SetActive(true);
+            leaderVisual.GetComponent<MeshFilter>().sharedMesh = armless;
+        }
+        arms.Show(HeroArms.Between(HeroArms.AIMED, HeroArms.RAISED, Mathf.SmoothStep(0f, 1f, Lowered)));
+        // The rise of every step, as ApplyWalk in Stylized.hlsl gives it to the body.
+        float road = transform.position.z, travelled = road + (leaderVisual.position.z - road) * 1.3f;
+        arms.transform.localPosition = Vector3.up * (Mathf.Abs(Mathf.Cos(travelled * Mathf.PI / stepLength)) * bob * stride / HeroArms.BUILD.y);
+    }
 
     private void ShowTracers()
     {

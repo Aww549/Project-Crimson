@@ -39,7 +39,7 @@ public static class LeaderArt
     // In the camp
     #region
     /// <summary>Sitting in their own corner of the camp, in pieces that CampHero turns.</summary>
-    public enum Piece { Body, Head, RightArm, LeftArm, Pistol }
+    public enum Piece { Body, Head, RightArm, LeftArm, Pistol, Standing, RightUpper, RightLower, LeftUpper, LeftLower, Sidearm }
 
     /// <summary>Where an arm turns, in the space of a standing body. Side is 1 for the right one.</summary>
     public static Vector3 Shoulder(bool isFemale, int side) => new Vector3(side * new Person { isFemale = isFemale }.Shoulder, 1.4f, 0.03f);
@@ -50,7 +50,7 @@ public static class LeaderArt
     /// <summary>The body sits. Head and arms stay in the space of a standing one, and the pistol lies around its own grip.</summary>
     public static MeshKit Resting(int rank, bool isFemale, Piece piece)
     {
-        var kit = new MeshKit(650 + rank * 10 + (int)piece) { Heights = piece == Piece.Head ? new Vector2(0f, 1.85f) : (Vector2?)null };
+        var kit = new MeshKit(650 + rank * 10 + (int)piece) { Heights = piece == Piece.Head || piece >= Piece.RightUpper ? new Vector2(0f, 1.85f) : (Vector2?)null };
         var who = new Person
         {
             isFemale = isFemale, skin = FAIR, hair = isFemale ? ASH_BLOND : ASH_BROWN, cut = isFemale ? Hair.Lob : Hair.Swept,
@@ -67,6 +67,17 @@ public static class LeaderArt
                 Belt(kit, who, rank);
                 kit.Sit();
                 break;
+            case Piece.Standing:
+                Legs(kit, who, false, default);
+                Fitted(kit, who);
+                Harness(kit, who);
+                LegGear(kit, rank);
+                Belt(kit, who, rank);
+                Head(kit, who);
+                break;
+            case Piece.RightUpper: case Piece.LeftUpper: UpperArm(kit, who, rank, piece == Piece.LeftUpper); break;
+            case Piece.RightLower: case Piece.LeftLower: Forearm(kit, who, rank, gloves); break;
+            case Piece.Sidearm: Sidearm(kit, rank); break;
             case Piece.Head: Head(kit, who); break;
             case Piece.RightArm: Arm(kit, who, 1, new Vector3(0.285f, 1.14f, 0.09f), GRIP, 0.6f, gloves); break;
             case Piece.LeftArm: Arm(kit, who, -1, new Vector3(-0.285f, 1.15f, 0.08f), new Vector3(-0.115f, 1.12f, 0.29f), 0.6f, gloves); break;
@@ -78,6 +89,38 @@ public static class LeaderArt
                 break;
         }
         return kit.At(Vector3.zero);
+    }
+
+    // For HeroArms: each lies along +Z from its own joint, and matches what Aim builds in one piece.
+    private static void UpperArm(MeshKit kit, Person who, int rank, bool isLeft)
+    {
+        float thick = Mathf.Lerp(who.isFemale ? 0.9f : 1f, who.bulk, 0.6f);
+        Vector3 elbow = Vector3.forward * HeroArms.UPPER;
+        kit.At(Vector3.zero).Limb(0f).Paint(who.top).Tube(Vector3.back * 0.03f, elbow * 0.5f, 0.095f * thick, 0.088f * thick, 5);
+        kit.Paint(who.top * 0.97f).Bone(Vector3.zero, elbow, 0.085f * thick, 0.07f * thick);
+        kit.Paint(who.top * 0.85f).Bone(elbow * 0.85f, elbow * 1.08f, 0.086f * thick, 0.08f * thick);
+        if (rank == 4 && isLeft) kit.Paint(GUARD_BLUE * 1.15f).Bone(elbow * 0.42f, elbow * 0.66f, 0.105f, 0.1f, 6);
+    }
+
+    // The same pistol, closed on every side and a little larger, because it is seen from all around and has to read beside the head.
+    private static void Sidearm(MeshKit kit, int rank)
+    {
+        float slide = rank == 4 ? 0.36f : 0.32f;
+        kit.At(Vector3.zero).Limb(0f).Paint(GUN * 2.3f).Box(new Vector3(0f, 0.075f, slide * 0.5f - 0.05f), new Vector3(0.06f, 0.072f, slide), 0.014f);
+        kit.Paint(GUN * 1.5f).Box(new Vector3(0f, 0.025f, 0.08f), new Vector3(0.05f, 0.05f, 0.19f), 0.01f);
+        kit.Paint(GUN * 1.2f).Box(new Vector3(0f, -0.01f, 0f), new Vector3(0.055f, 0.17f, 0.085f), 0.014f, new Vector3(14f, 0f, 0f));
+        kit.Paint(GUN * 0.6f).Bone(new Vector3(0f, 0.08f, slide - 0.06f), new Vector3(0f, 0.08f, slide - 0.035f), 0.022f, 0.022f, 6);
+        if (rank >= 3) kit.Paint(GUN * 1.8f).Bone(new Vector3(0f, 0.015f, 0.15f), new Vector3(0f, 0.015f, 0.25f), 0.024f, 0.028f, 6);
+    }
+
+    private static void Forearm(MeshKit kit, Person who, int rank, Color gloves)
+    {
+        float thick = Mathf.Lerp(who.isFemale ? 0.9f : 1f, who.bulk, 0.6f);
+        Vector3 hand = Vector3.forward * HeroArms.LOWER;
+        kit.At(Vector3.zero).Limb(0f).Paint(who.skin).Bone(Vector3.zero, hand * 0.9f, 0.072f * thick, 0.05f * thick);
+        kit.Paint(who.top * 0.85f).Bone(hand * -0.05f, hand * 0.18f, 0.084f * thick, 0.084f * thick);
+        if (rank == 4) kit.Paint(PLATE).Bone(hand * 0.25f, hand * 0.72f, 0.076f, 0.064f, 6);
+        kit.Paint(gloves).Brick(hand, new Vector3(0.085f, 0.09f, 0.11f), 0.025f);
     }
     #endregion
 

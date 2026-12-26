@@ -223,6 +223,91 @@ public static class ArtReview
         UnityEngine.Object.DestroyImmediate(sheet);
     }
 
+    // The hero
+    #region
+    /// <summary>The shield ahead of the squad as the player sees it, on a bright, a foggy and a dark road. </summary>
+    public static void Shields(string label)
+    {
+        const int W = 640, H = 620;
+        (string biome, int stage)[] roads = { ("Outskirts", 2), ("Industrial", 7), ("IndustrialDusk", 12) };
+        var tiles = new List<Texture2D>();
+        foreach ((string biome, int stage) in roads)
+        {
+            using var set = new Stage(Biome(biome).Look(stage), stage);
+            Vector3 center = new Vector3(-2.5f, 0f, 0f);
+            set.Squad(stage <= 5 ? 1 : 2, 3, 2, center);
+            set.Place("Assets/Prefabs/Shield_Visual.prefab", center + Vector3.forward * ShieldWall.DISTANCE);
+            set.Add(Shambler(1), new Vector3(-2.2f, 0f, 5.5f));
+            set.GameCamera();
+            tiles.Add(Crop(set.Shoot(1080, 1920), new RectInt(40, 330, W, H)));
+        }
+        Tiles(tiles, roads.Length, W, H, "Shield_" + label);
+    }
+
+    /// <summary>All four Ranks: running, then with the pistol up from behind, from the front, and halfway there.</summary>
+    public static void Raised(string label)
+    {
+        const int W = 420, H = 560;
+        var tiles = new List<Texture2D>();
+        for (int row = 0; row < 4; row++)
+        for (int rank = 1; rank <= 4; rank++)
+        {
+            using var set = new Stage(Biome("Outskirts").Look(2), 2);
+            if (row == 0) set.Add(Leader(rank), Vector3.zero);
+            else set.Hero(rank, Vector3.zero, row == 3 ? 0.5f : 1f);
+            bool isFront = row == 2;
+            set.Look(new Vector3(isFront ? 1.2f : -0.7f, 2.4f, isFront ? 5.2f : -5.2f), new Vector3(0f, 1.12f, 0f), 27f);
+            tiles.Add(set.Shoot(W, H));
+        }
+        Tiles(tiles, 4, W, H, "Raised_" + label);
+    }
+
+    /// <summary>Everything the hero does on the way home, close up, then the open back of every vehicle.</summary>
+    public static void Riding(string label)
+    {
+        const int W = 420, H = 460;
+        string[] vehicles = { "CampPickup", "FuelTanker", "WorkTruck", "MedicineTruck", "ArmoredAmbulance" };
+        var tiles = new List<Texture2D>();
+        for (int beat = 0; beat < MenuHero.Beats; beat++)
+        {
+            using var set = new Stage(Biome("Outskirts").Look(5), 5);
+            Vector3 door = set.Ride("WorkTruck", 2, beat);
+            set.Look(new Vector3(0f, 2.3f, door.z - 5f), new Vector3(0f, door.y + 0.45f, door.z), 22f);
+            tiles.Add(set.Shoot(W, H));
+        }
+        for (int i = 0; i < vehicles.Length; i++)
+        {
+            using var set = new Stage(Biome("Outskirts").Look(5), 5);
+            Vector3 door = set.Ride(vehicles[i], Mathf.Min(i + 1, 4));
+            set.Look(new Vector3(-1f, 2.3f, door.z - 7f), new Vector3(0f, 1.1f, door.z), 24f);
+            tiles.Add(set.Shoot(W, H));
+        }
+        Tiles(tiles, 6, W, H, "Riding_" + label);
+    }
+
+    private static Texture2D Crop(Texture2D from, RectInt area)
+    {
+        var part = new Texture2D(area.width, area.height, TextureFormat.RGB24, false);
+        part.SetPixels(from.GetPixels(area.x, area.y, area.width, area.height));
+        UnityEngine.Object.DestroyImmediate(from);
+        return part;
+    }
+
+    private static void Tiles(List<Texture2D> tiles, int columns, int wide, int tall, string name)
+    {
+        int rows = (tiles.Count + columns - 1) / columns;
+        var sheet = new Texture2D(columns * wide, rows * tall, TextureFormat.RGB24, false);
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            sheet.SetPixels(i % columns * wide, (rows - 1 - i / columns) * tall, wide, tall, tiles[i].GetPixels());
+            UnityEngine.Object.DestroyImmediate(tiles[i]);
+        }
+        Directory.CreateDirectory(FOLDER);
+        File.WriteAllBytes(FOLDER + name + ".png", sheet.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(sheet);
+    }
+    #endregion
+
     /// <summary>
     /// One boss on its own stage: close up from the front and the back, as a silhouette and open, then in the real view at the
     /// distance it holds: walking, winding up halfway through the warning, open, and the warning again in gray.
@@ -779,6 +864,34 @@ public static class ArtReview
             var created = new GameObject(name);
             SceneManager.MoveGameObjectToScene(created, scene);
             return created;
+        }
+
+        public GameObject Show(string name, Vector3 position, Mesh mesh, Material material)
+        {
+            GameObject shown = Create(name);
+            shown.transform.position = position;
+            shown.AddComponent<MeshFilter>().sharedMesh = mesh;
+            shown.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return shown;
+        }
+
+        /// <summary>The hero in pieces, from aiming at 0 to the pistol beside the head at 1.</summary>
+        public void Hero(int rank, Vector3 road, float share)
+        {
+            FigureLibrary.HeroPieces pieces = Library.Hero(rank, PlayerVisuals.IS_LEADER_FEMALE);
+            Show("Hero", road + Vector3.up * 0.5f, pieces.standing, CombatArt.Load("Squad"));
+            Transform body = Create("Arms").transform;
+            body.position = road;
+            body.localScale = HeroArms.BUILD;
+            HeroArms.Create(body, pieces, Library.heroMaterial).Show(HeroArms.Between(HeroArms.AIMED, HeroArms.RAISED, share));
+        }
+
+        /// <summary>The hero sits in the open back of a vehicle and looks at the camera. Returns where.</summary>
+        public Vector3 Ride(string vehicle, int rank, int beat = 0)
+        {
+            var placed = Place($"Assets/Resources/Convoy/{vehicle}.prefab", Vector3.zero).GetComponent<Convoy>();
+            MenuHero.Create(placed.Body, placed.Door, rank).Hold(beat);
+            return placed.Door;
         }
 
         public GameObject Place(string prefab, Vector3 position)
