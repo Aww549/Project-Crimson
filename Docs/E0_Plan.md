@@ -1,12 +1,12 @@
 # Phase 4E: Living World & In-House Visual Identity
 
-## Context
+## Context (from the start of 4E, 2026-12-24)
 
 D5 is complete and gameplay is frozen. The highway still shows cylinders, capsules and cubes on an empty road, and Sanctuary is four flat buttons on a dark background.
 
 We no longer plan to buy asset packs, so what 4E builds **is** the game's look. The bar is commercial-grade low-poly, not placeholder. Combat must not change: all 32 files in the golden batch stay byte-identical at every checkpoint. That was `D3_30stage` up to E2a, and is `E2a_shield` from the shield wall on (see E2 details).
 
-**Decided by you**
+**Decided by you** (light, type colors and gate shades were replaced later, see decisions 5, 9, 10 and 12 below)
 - **Zombies:** pale flesh, with the type color on torn clothing.
 - **Light:** dusk in every biome, roads at about L* 35 to 42.
 - **Gates:** meanings stay as D4 taught them, in colorblind-safe shades.
@@ -14,11 +14,30 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
 
 ---
 
+## Where we stand (2026-12-26)
+
+**Start here in a new session.** This part always describes the current state. The table "E5 and E6 steps" has the whole order.
+
+- **Done:** E0 to E4 and Sanctuary steps 1 to 5c. Step 5d is built and committed, but has not passed its playtest yet.
+- **Now:** the user playtests step 5d, this time also on the phone. An extra development APK was made for that on the user's request, before the pacing: `Builds/Android/TheLastMile_5d.apk`. It does not replace step 7.
+- **The user checks:**
+  1. Do you always know which stage you just played, and where you go next?
+  2. Does the map lie in the mist now, or does it still float?
+  3. Does the walk at the end look calm and believable?
+  4. Does anything still look like sci-fi or like a prototype?
+  5. Do you understand the shield and the pouch in the middle of a fight, without looking twice?
+- **Fixes from the playtest** become a commit of their own, only when the user says so. **After it passes:** plan step 6, the pacing, in Plan Mode. Its starting values are under "Steps 5 and 6 in detail".
+- **The order after that:** 6 pacing, 7 phone build, 7b Easter egg, 8 tablet and PC, then Phase 5A.
+- **Phase 5A in short** (details under "Logged for later"): prologue and story rewrite after the user's story brief, choice and looks of the hero, the active skill moves to the hero, bosses with outlines of their own and a stronger Patient Zero, a cap on visible Riflemen, rescued survivors who join the crew, pause and retreat, achievements, a memorial wall, online leaderboards for Endless, and the balance pass.
+- **Checks:** the Play Mode checks of steps 4b to 5d are kept in `ArtReview/Checks` (not in git). They were written for one session, so paths to its temporary folder inside them have to be adjusted. The golden check is in `Docs/SwarmPrep.md`, and the golden batch is `SwarmOutput/E2a_shield`.
+
+---
+
 ## Status and approved adjustments
 
-**Status:** plan approved, green light for E0 Steps 1 to 6 (section 5.6). Nothing in the project has been changed yet: Step 1 (backup) was only made in a temporary folder, so repeat it. Stop at the E0 gate with before and after review sheets and a Mobile build ready to test.
+**Status:** E0 to E4 are done. This part and everything below keep the decisions in the order they were made. Where two disagree, the newer one counts.
 
-**These four adjustments win over anything below that says otherwise:**
+**These four adjustments were made when E0 was approved:**
 
 1. **Walk phase and road travel (5.1).** Checked in code: `PlayerMovement` really moves the squad forward in world Z and `RoadManager` recycles 50 m tiles around it. Still drive the squad's walk from travelled distance through a global `_RoadScrollDist`, and settle into a braced stance when movement stops. Zombies use their own progress along the road.
 2. **Bloom headroom (5.1).** Cap lit *diffuse* below the 1.0 bloom threshold. The mesh's glow mask may go above 1.0 on purpose, for focal details: emitter pods, Vault inner light, Spitter glow, boss flashes.
@@ -89,9 +108,11 @@ We no longer plan to buy asset packs, so what 4E builds **is** the game's look. 
 - **E2, "Leader" visual identity:** the player's `Leader` model is a grounded, distinct **supply runner**, not a military officer or faction commander. It must match the story above and the Rank 1 to 4 progression.
 - **5A, hero customization (noted on 2026-12-26):** the hero's own corner in the camp, built in step 4b part B, becomes the way in. The haircuts, beards, skin tones and small features of `PeopleArt.cs` are separate pieces on a separate head, so the hero can choose from the same ones.
 - **5A, a memorial wall (noted on 2026-12-26):** the names of the Specialists who were lost, somewhere in the camp. Needs a new save field.
+- **5A, achievements (decided on 2026-12-26):** about 15 to 20, on a wall in the camp, as unlocks for the look of the hero (hair, clothes, gear), never power and never only Scrap. Together with hero customization and the memorial wall.
+- **5A, the story brief:** the user is writing it. Remarks, notes on the map, the ending and subtle hints follow it.
 - **5A, Back during a run:** the phone's Back button opens the pause menu, which only arrives in 5A. Until then it does nothing mid-run.
-- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** and **E4 Gates and Vault** passed on the phone on 2026-12-25 and run smoothly. **E4b** (skill button, Endless unlock) is built. **E5a** (camp blockout) is built, its second pass (painted signs, no header) waits for its Editor playtest. What follows is under "E5 and E6 steps". Each later gate rechecks how well the figures read.
-- **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The next APK comes at the end of E2b, not E2a.
+- **Sequencing:** decided after Outskirts passed: Industrial (done), then Quarantine (done), then E2 in two gates: **E2a Survivors** (done, passed on 2026-12-25), then **E2b Zombies** (redesigned as beasts after the first version was rejected, done, passed on 2026-12-25). **E3 Bosses and convoy** and **E4 Gates and Vault** passed on the phone on 2026-12-25 and run smoothly. **E4b** (skill button, Endless unlock) is built. **E5a to 5c** passed as well, see "E5 and E6 steps". Each later gate rechecks how well the figures read.
+- **Phone builds:** no APK for the Industrial and Quarantine gates. They rely on Mobile-pipeline `ArtReview` sheets, Play Mode checks and the golden check. The builds so far: E0, E1 Outskirts, E2, E2b, E4, and an extra one for 5d on 2026-12-26.
 
 **Changed while building:** a pulse ring has one authored material per color instead of six per ring. It fades through its own flat Y scale, so no material asset is ever written to at runtime.
 
@@ -255,7 +276,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Leader:** a supply runner, not an officer, redesigned after the first E2a playtest. Minimal tactical: slate top with rolled sleeves, crossed leather holster harness, thigh holster and a two-handed pistol. Never a hood, scarf, vest or backpack. The woman has layered ash-blond hair to the shoulders under a thin blue metal headband, the man short swept hair. Better Ranks add gloves and pouches, a second holster and radio, then slim guards and a blue armband.
 - **Which leader:** the woman, through `PlayerVisuals.IS_LEADER_FEMALE`, until 5A brings the character choice and its save field.
 - **Formation:** `SquadFormation` decides where the squad is *seen*: the leader half a meter ahead, Specialists on the flanks and never behind the leader, Riflemen in loose rows that fill from beside the center. Hitboxes and aim stay on the old grid, because the golden batch depends on them.
-- **Shield wall:** a small see-through honeycomb of 17 cells, 1.9 m ahead of the squad, instead of the bubble that hid the leader. It breaks into its cells. `ShieldWall` holds its place, shape and rule. **This changes gameplay on purpose:** a lunging zombie is absorbed when it runs into the wall, about 1.4 m earlier than before. One that comes in from the side, a slam or a pool still has to reach the squad itself. New golden batch: `E2a_shield`.
+- **Shield wall** (looks replaced by a shield from scrap in step 5d, the rule stays): a small see-through honeycomb of 17 cells, 1.9 m ahead of the squad, instead of the bubble that hid the leader. It breaks into its cells. `ShieldWall` holds its place, shape and rule. **This changes gameplay on purpose:** a lunging zombie is absorbed when it runs into the wall, about 1.4 m earlier than before. One that comes in from the side, a slam or a pool still has to reach the squad itself. New golden batch: `E2a_shield`.
 - **Squad shapes:** Sniper tall and hooded with a long barrel, Engineer boxy with backpack and mast, Grenadier broad with a drum launcher. Tier 1 bare, Tier 2 vest and pack, Tier 3 full armor with a gold accent.
 - **Variants** come from the name (`survivorName`), as you decided earlier. No save change.
 - **Zombie shapes (E2b):** redesigned as pale starved beasts with dark blood, open wounds, ribs and bone. Stages 1 to 5 carry the mark of Roadblock, car metal and glass grown into the flesh: 4 hunched Shamblers, 2 spider-like Runners on all fours, a 3.8 m Heavy that walks on its fists. A gaunt Spitter with a split, glowing throat. Every boss marks its own horde, on the same four outlines: Tanker burnt and tarred with embers in the cracks (6 to 10), Foreman a work crew with tools and rebar grown in (11 to 15), Siren blind with split, swollen throats and loudspeakers (16 to 20), Wardens in broken guard armor (21 to 25), Patient Zero with spare arms and bone spikes (26 to 30). Spitters have own looks from Stage 16. `BiomeData.horde` names a `HordeData` asset in `Resources/Hordes`, which `RunManager` loads for the run, and `ZombieLook` deals its bodies. Shared bodies are in `ZombieArt.cs`, the marks in `ZombieMarks.cs`. Open wounds may raise the store age rating: check before release. All share `Zombie.mat`.
@@ -282,7 +303,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 **E4 details (passed on the phone on 2026-12-25)**
 - **One rule for all six:** a gate you shoot shows its reward from the start and more of it as it breaks. A gate you run through is a calm, open frame with one decoration. Only the shutter may say "closed": no hazard stripes or long bars on anything the player should shoot. The first Vault front was rejected for that, and the first Overdrive arch as too busy.
 - **Colors** live in `GateArt.cs` and also drive the claim rings and reward words: Riflemen leaf green, Damage cobalt, Shield cyan, Overdrive hot orange, Reset violet, Vault worn gold. Checked on all 30 looks.
-- **Arches:** steel columns on concrete feet with an open truss. Shield has a plated dome, Overdrive a belt of cartridges, Reset a broken ring. The Overdrive icon is a bullet through a wall.
+- **Arches:** steel columns on concrete feet with an open truss. Shield has a row of scrap plates (a dome until step 5d), Overdrive a belt of cartridges, Reset a broken ring. The Overdrive icon is a bullet through a wall.
 - **Vault:** gold doors, Scrap heaped over the open top, and light in the seam. `VaultDoors` drops a lock and opens further at 25, 50 and 75%, driven by `Gate.FillVault`. The gate leaves the pool as before, and `CombatFx` plays the prebuilt `VaultWreck`. Neither runs under `SWARM_SIM`.
 - **Barricades:** a survivor outpost for Riflemen, an ammo cache for Damage. Three stages each. On the cache the icon plate and the back wall tear together with the armor.
 - **Locked gates** go dark completely: `HitFlash` covers the painted parts, `Gate.alsoLocked` the rest.
@@ -291,7 +312,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **URP Lit is gone** from everything the game shows. `Road.prefab` was the last to hold it.
 - **Tools:** `GateArt.Generate()` builds everything, `ArtReview.Gates` and `ArtReview.Props` take the sheets. `SaveMesh` now refreshes the graphics card, because sheets showed the old shape.
 **E4b details (built on 2026-12-25)**
-- **Skill button:** a worn steel ring, a gauge of sixteen lights and a painted face with a grenade. It sinks with sparks when pressed, slams up with a flash when ready, knocks when tapped too early, and a Reset gate runs the ring full in violet. `SkillButton` builds itself in code on the two images and the label in the scene. The sprites come from `ReadabilityArtGenerator.SaveSkillButton`. None of the motion is in swarm builds.
+- **Skill button** (replaced by the pouch in step 5d): a worn steel ring, a gauge of sixteen lights and a painted face with a grenade. It sinks with sparks when pressed, slams up with a flash when ready, knocks when tapped too early, and a Reset gate runs the ring full in violet. `SkillButton` builds itself in code on the two images and the label in the scene. The sprites come from `ReadabilityArtGenerator.SaveSkillButton`. None of the motion is in swarm builds.
 - **Endless** opens once Stage 5 is cleared (`CampaignRules.IsEndlessUnlocked`). Until then the menu shows it with a padlock. The swarm starts it directly.
 
 **E5 and E6 steps** (decided on 2026-12-25 after the E5a playtest). Each one ends with a playtest and a commit.
@@ -306,9 +327,11 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 4b. The life, part B | The hero's own corner, breathing, vendors at work, short talks at the fire, a gardener, a zombie outside, a guard, HOME over the gate at Rank 4 (done, passed on 2026-12-26) | No |
 | 5a. Camp fixes and main menu | The Campfire sign goes, the fire and the hero's corner get more room. A new menu background with the player's own squad, vehicle and gate, and a new title on one line (done, passed on 2026-12-26 with changes: no road under the title, a larger camp, people inside the gate, no bubble over the hero) | No |
 | 5b. Road map | The campaign as a worn paper map with all 30 stages, and one shared launch part for Campaign and Endless (done, passed on 2026-12-26) | No |
-| 5c. A map that talks back, a broken road, and the end of a run | Notes and more drawings on the map, a road beyond Stage 30 that is out for now, HOME built from scrap, real cracks and potholes. Then the HUD on one line, the vehicle drives off into the mist, results with a strip of the map, and remarks of the squad that stay on the map and are said in the main menu (first pass committed on 2026-12-26. Second pass after the feedback: a HUD that reacts, a drive into the mist, results out of the mist, HOME from planks. Waits for the playtest) | No |
+| 5c. A map that talks back, a broken road, and the end of a run | Notes and more drawings on the map, a road beyond Stage 30 that is out for now, HOME built from scrap, real cracks and potholes. Then the HUD on one line, the vehicle drives off into the mist, results with a strip of the map, and remarks of the squad that stay on the map and are said in the main menu (done on 2026-12-26 in two passes) | No |
+| 5d. One look | Where you are on the map, a torn map that lies in the mist, weapons lowered and a calm walk after a win. HUD on paper, a pouch as the skill button, a shield from scrap, best gear in worn steel and leather, Settings on the shutter (built on 2026-12-26, waits for the playtest) | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
-| 7. Phone build | The next APK, only once the pacing is tested | |
+| 7. Phone build | The APK with the new pacing, only once the pacing is tested. The extra APK for 5d does not replace it | |
+| 7b. Easter egg "The Last Mile" | Tap the title five times. A one-button game on the paper map: the truck jumps over wrecks, barriers and craters for exactly one mile (1,609 m, about a minute) and ends at HOME. 50 Scrap for the first finish only, then best time. Never Scrap for every run, because it would be the safest way to earn it. One new save field | No |
 | 8. Tablet and PC | See "Phone, tablet and PC" below. The last wide layouts, scenery out to the edges, input, settings, and both builds | No |
 
 **Phone, tablet and PC** (decided on 2026-12-25)
@@ -389,13 +412,25 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Results:** the total is gone. Loot and stage reward have a line each, and the squad is shown with portraits.
 - **Checked:** golden batch `SwarmOutput/S5c_end`, 32 of 32 files equal to `E2a_shield`. No memory per frame in the HUD and the departure. Up to 141 draw calls on the results with the PC settings.
 
-**Step 5c, second pass, as built** (waits for the playtest)
+**Step 5c, second pass, as built** (passed on 2026-12-26, with the feedback that became step 5d)
 - **HUD that reacts:** `HealthBar` (flash, shake, red remainder, pulse under 30%, blue edge for the shield), `ScrapCounter` (gold light on every gain, longer for a Vault), `ProgressRoad` (the vehicle of the stage on a strip of the map, moves in every frame). Each moves on a canvas of its own.
 - **Departure:** `CameraFollow.Chase` brings the camera down behind the squad. `MistBank` stands at a fixed place on the road: nine layers in one mesh, one draw call. The normal fog only closes once the camera is inside. About 3.2 s, 4.6 s when the squad climbs in.
 - **Mist materials:** `Resources/Mist`, made by *Generate Mist* (`MistArt`). `MistSheet.shader` is the same mist for the interface: cover, rim and shade of the results.
 - **Results:** the map fills the upper part up to the edges, or the left of a wide screen. The steel shutter is as high as what is on it, and the map gets the rest (`RunEndPanel.Arrange`). The title uses `Resources/UI/TitlePaint`, a copy of the paint of the game's title that *Generate Main Menu* keeps up to date.
 - **HOME:** boards with grain, cracks, nails and rust (`CampArt.Home`). It replaces the four kinds of scrap.
 - **Checked:** golden batch `SwarmOutput/S5c_second`, 32 of 32 files equal to `E2a_shield`. No memory per frame. With the phone's settings 75 draw calls in the run and the drive, 102 on the results.
+
+**Step 5d, as built** (waits for the playtest)
+- **Where you are:** `MapCircle` draws two hasty loops, flashes twice and stays. `MapStrip` circles the stage that was played, moves to the next one after every win and circles that. NEXT moves in on it while the mist closes (`RunEndPanel.GoOn`). The campaign map uses the same circle.
+- **The map lies in the mist:** `MistSheet.shader` has four kinds: cover, ground, torn edge and wisps. The torn edge paints the ground over the rim of the map, so nothing needs a mask. `RunEndMood` feeds its clock, so it also moves while the game stands still.
+- **Weapons down:** arms and weapon carry `MeshKit.HELD` in place of a swing. `PlayerVisuals.Lowered` tips them in the shader, everyone at a moment of their own. New arms or weapons need `HeldSince`.
+- **HUD on paper:** `HudPaper` has the colors, `HudArt` (menu *Generate HUD*) draws paper, tag, paint, cross, the Back arrow and the pouch.
+- **Skill button:** a pouch from four pictures shot from the same place. `SetSkill` changes what lies in it. A new picture has to be made like `PouchGrenade` in `HudArt`.
+- **Shield:** `CombatArt.ScrapShield`. `ShieldWall` keeps its size and rule, and still counts in the cells of the old honeycomb. The Shield gate has the same plates (`GateArt.PlateRow`).
+- **Best gear:** `PLATE` in `SoldierArt`, `SpecialistArt` and `LeaderArt` is dark steel now, and nothing is white. After a change to the bodies: Generate Models, Camp, Main Menu and Portraits.
+- **Settings and About:** both are a `ShutterPage`, with `FlipSwitch` for whatever is on or off.
+- **For the cleanup, once the designs are final:** `UI/Back.png`, the six `UI/Skill*.png`, `UI/Map/Mark.png`, `Mist/Rim.mat` and `Mist/Shade.mat`, `ShieldCell.asset`, `ShieldWall.asset` and `Shield.mat`.
+- **Checked:** golden batch `SwarmOutput/S5d`, 32 of 32 files equal to `E2a_shield`. No memory per frame. With the phone's settings 83 draw calls in the run and the drive, 102 on the results.
 
 **Decided after step 4b (2026-12-26)**
 - **Draw calls:** the limit is 200 now, measured with the phone's settings (`Mobile_RPAsset`). The Editor counts about twice as many with the PC settings.
