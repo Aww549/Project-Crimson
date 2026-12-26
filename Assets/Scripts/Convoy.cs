@@ -29,7 +29,7 @@ public class Convoy : MonoBehaviour
     private static readonly Vector3 WIDE = new Vector3(0f, 2.5f, -5.5f);
     // The arrival
     private const float HIDDEN_BEHIND = 13f; // The camera sees about 5 meters behind the squad.
-    private const float PASSING_SPEED = 20f, PASSES_AFTER = 0.55f;
+    private const float PASSING_SPEED = 17f, PASSES_AFTER = 0.55f;
     // The pick-up
     private const float HALT_SECONDS = 0.7f, STOP_SECONDS = 1.3f, DOOR_AHEAD = 2.6f, BOARD_AT = 0.8f, DOOR_SHUTS = 0.2f;
     private const float LONGEST_BOARDING = 2.5f; // Never keeps the results waiting, whatever happens.
@@ -114,6 +114,9 @@ public class Convoy : MonoBehaviour
     /// <summary>True once it is on its way into the mist.</summary>
     public bool IsLeaving => state == State.Escorting ? elapsed >= PASSES_AFTER : leavingAt.HasValue && elapsed >= leavingAt.Value;
 
+    /// <summary>Where it stands while the squad climbs in. Known once it arrives.</summary>
+    public float StopsAt => to;
+
     /// <summary>Comes up the road from behind the squad. Drives on past them, or stops, takes them along and then drives on.</summary>
     public void Arrive(bool isPickingUp)
     {
@@ -128,7 +131,7 @@ public class Convoy : MonoBehaviour
         gameObject.SetActive(true);
         MoveTo(-movement.LaneX, from); // The lane the squad is not in.
         lastZ = from;
-        speed = isPickingUp ? squadSpeed : PASSING_SPEED;
+        speed = isPickingUp ? squadSpeed : squadSpeed + PASSING_SPEED;
         nextDust = 0f;
     }
 
@@ -164,7 +167,7 @@ public class Convoy : MonoBehaviour
     // Overtakes the squad and leaves them behind.
     private void Escort()
     {
-        MoveTo(transform.position.x, from + PASSING_SPEED * elapsed + REACH * 0.6f * Mathf.Pow(elapsed / REACH_SECONDS, PULL));
+        MoveTo(transform.position.x, from + (squadSpeed + PASSING_SPEED) * elapsed + REACH * 0.6f * Mathf.Pow(elapsed / REACH_SECONDS, PULL));
     }
 
     private void PickUp()

@@ -306,7 +306,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 | 4b. The life, part B | The hero's own corner, breathing, vendors at work, short talks at the fire, a gardener, a zombie outside, a guard, HOME over the gate at Rank 4 (done, passed on 2026-12-26) | No |
 | 5a. Camp fixes and main menu | The Campfire sign goes, the fire and the hero's corner get more room. A new menu background with the player's own squad, vehicle and gate, and a new title on one line (done, passed on 2026-12-26 with changes: no road under the title, a larger camp, people inside the gate, no bubble over the hero) | No |
 | 5b. Road map | The campaign as a worn paper map with all 30 stages, and one shared launch part for Campaign and Endless (done, passed on 2026-12-26) | No |
-| 5c. A map that talks back, a broken road, and the end of a run | Notes and more drawings on the map, a road beyond Stage 30 that is out for now, HOME built from scrap, real cracks and potholes. Then the HUD on one line, the vehicle drives off into the mist, results with a strip of the map, and remarks of the squad that stay on the map and are said in the main menu (built on 2026-12-26, waits for the playtest) | No |
+| 5c. A map that talks back, a broken road, and the end of a run | Notes and more drawings on the map, a road beyond Stage 30 that is out for now, HOME built from scrap, real cracks and potholes. Then the HUD on one line, the vehicle drives off into the mist, results with a strip of the map, and remarks of the squad that stay on the map and are said in the main menu (first pass committed on 2026-12-26. Second pass after the feedback: a HUD that reacts, a drive into the mist, results out of the mist, HOME from planks. Waits for the playtest) | No |
 | 6. E6 Pacing | Enemies wake at the edge of the mist and walk faster, packs behind the last gates of boss stages, no quiet stretch over about 4 s in Endless, health lowered to keep the win rates, new golden batch | **Yes** |
 | 7. Phone build | The next APK, only once the pacing is tested | |
 | 8. Tablet and PC | See "Phone, tablet and PC" below. The last wide layouts, scenery out to the edges, input, settings, and both builds | No |
@@ -378,7 +378,7 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Endless** shows the bests on a torn corner of the same map, and the own record as the next goal.
 - **Cost:** 4.6 MB of pictures, no memory per frame.
 
-**Step 5c, as built** (waits for the playtest)
+**Step 5c, as built** (first pass; the second one below replaces parts of it)
 - **Remarks:** `Assets/Resources/CampaignRemarks` holds the texts for stages 2, 5, 7, 10, 12, 15, 18, 20, 22, 25, 28 and 30. After a change there run *Generate Road Map*: it writes each one by hand, finds a free place on the map and stores it in the same asset. Nothing is saved for them, because each belongs to its stage.
 - **Where they show:** written on the results after the first win, on the map from then on, and once in the main menu, said by one of the equipped Specialists (`MenuRemark`). Not after a replay, and not once a later run was lost.
 - **Map:** `MapRoute.BEYOND` is the number of stops past the last stage. `RoadMap.CreatePart` makes the part that `MapStrip` shows on the results. Notes look for free room by themselves, and the generator warns if one is too tight.
@@ -388,6 +388,14 @@ The camera looks down 32 degrees from 15 m up. We mostly see **tops of heads, sh
 - **Departure** (`Departure.cs`) runs the end of a won run: the camera stays, the mist closes in, the vehicle or the squad goes into it, and the results come up while time goes on. A defeat still stands still.
 - **Results:** the total is gone. Loot and stage reward have a line each, and the squad is shown with portraits.
 - **Checked:** golden batch `SwarmOutput/S5c_end`, 32 of 32 files equal to `E2a_shield`. No memory per frame in the HUD and the departure. Up to 141 draw calls on the results with the PC settings.
+
+**Step 5c, second pass, as built** (waits for the playtest)
+- **HUD that reacts:** `HealthBar` (flash, shake, red remainder, pulse under 30%, blue edge for the shield), `ScrapCounter` (gold light on every gain, longer for a Vault), `ProgressRoad` (the vehicle of the stage on a strip of the map, moves in every frame). Each moves on a canvas of its own.
+- **Departure:** `CameraFollow.Chase` brings the camera down behind the squad. `MistBank` stands at a fixed place on the road: nine layers in one mesh, one draw call. The normal fog only closes once the camera is inside. About 3.2 s, 4.6 s when the squad climbs in.
+- **Mist materials:** `Resources/Mist`, made by *Generate Mist* (`MistArt`). `MistSheet.shader` is the same mist for the interface: cover, rim and shade of the results.
+- **Results:** the map fills the upper part up to the edges, or the left of a wide screen. The steel shutter is as high as what is on it, and the map gets the rest (`RunEndPanel.Arrange`). The title uses `Resources/UI/TitlePaint`, a copy of the paint of the game's title that *Generate Main Menu* keeps up to date.
+- **HOME:** boards with grain, cracks, nails and rust (`CampArt.Home`). It replaces the four kinds of scrap.
+- **Checked:** golden batch `SwarmOutput/S5c_second`, 32 of 32 files equal to `E2a_shield`. No memory per frame. With the phone's settings 75 draw calls in the run and the drive, 102 on the results.
 
 **Decided after step 4b (2026-12-26)**
 - **Draw calls:** the limit is 200 now, measured with the phone's settings (`Mobile_RPAsset`). The Editor counts about twice as many with the PC settings.

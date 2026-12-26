@@ -61,8 +61,8 @@ public class RoadMap : MonoBehaviour
         var map = area.gameObject.AddComponent<RoadMap>();
         map.area = area;
         map.isPart = true;
-        map.first = Mathf.Max(1, stage - 3);
-        map.last = Mathf.Min(MapRoute.STAGES, stage + 3);
+        map.first = Mathf.Max(1, stage - 6);
+        map.last = Mathf.Min(MapRoute.STAGES, stage + 6);
         map.Build(factory, null, null);
         return map;
     }
@@ -223,7 +223,7 @@ public class RoadMap : MonoBehaviour
         ahead.Clear();
         for (int i = 0; i + 1 < MapRoute.CUTS.Length; i++)
         {
-            if (MapRoute.CUTS[i] < y + 500f && MapRoute.CUTS[i + 1] > y - 300f) ahead.Add(Resources.LoadAsync<Sprite>($"{FOLDER}Sheet_{i + 1}"));
+            if (MapRoute.CUTS[i] < y + 900f && MapRoute.CUTS[i + 1] > y - 700f) ahead.Add(Resources.LoadAsync<Sprite>($"{FOLDER}Sheet_{i + 1}"));
         }
     }
 
@@ -327,15 +327,18 @@ public class RoadMap : MonoBehaviour
         glow.rectTransform.anchoredPosition = MapRoute.Stop(stage + 1);
     }
 
-    /// <summary>Moves this part of the sheet into the window, as large as it fits. No edge of the paper ever shows.</summary>
-    public void Frame(Rect part, float closest)
+    /// <summary>
+    /// Moves this part of the sheet into what is clear of the window, as large as it fits. Clear is measured from the left, lower,
+    /// right and upper side. No edge of the paper ever shows.
+    /// </summary>
+    public void Frame(Rect part, float closest, Vector4 clear)
     {
-        Vector2 window = area.rect.size;
-        float least = window.x / MapRoute.WIDTH, scale = Mathf.Clamp(Mathf.Min(window.x / part.width, window.y / part.height), least, Mathf.Max(least, closest));
+        Vector2 window = area.rect.size, free = window - new Vector2(clear.x + clear.z, clear.y + clear.w), middle = new Vector2(clear.x, clear.y) + free * 0.5f;
+        float least = window.x / MapRoute.WIDTH, scale = Mathf.Clamp(Mathf.Min(free.x / part.width, free.y / part.height), least, Mathf.Max(least, closest));
         sheet.localScale = Vector3.one * scale;
         float aside = Mathf.Max(0f, (MapRoute.WIDTH * scale - window.x) * 0.5f), hidden = Mathf.Max(0f, MapRoute.HEIGHT * scale - window.y);
-        float low = Mathf.Clamp(part.center.y * scale - window.y * 0.5f, 0f, hidden);
-        sheet.anchoredPosition = new Vector2(Mathf.Clamp((MapRoute.WIDTH * 0.5f - part.center.x) * scale, -aside, aside), -low);
+        float low = Mathf.Clamp(part.center.y * scale - middle.y, 0f, hidden);
+        sheet.anchoredPosition = new Vector2(Mathf.Clamp((MapRoute.WIDTH * 0.5f - part.center.x) * scale + middle.x - window.x * 0.5f, -aside, aside), -low);
         Load(low / scale, (low + window.y) / scale);
     }
 

@@ -6,7 +6,8 @@ using UnityEngine.UI;
 public enum BossBarState { Armored, Barricaded, Vulnerable, Channeling }
 
 /// <summary>
-/// The highway HUD: health, how far the stage is and the Scrap, all on one line, so the road stays free. RunEndPanel takes over when the run ends. Text is only rebuilt when its value changes.
+/// The highway HUD: health, how far the stage is and the Scrap, all on one line, so the road stays free. Each of them reacts to
+/// what happens on the road. RunEndPanel takes over when the run ends. Text is only rebuilt when its value changes.
 /// </summary>
 public class UIManager : MonoBehaviour
 {
@@ -51,7 +52,7 @@ public class UIManager : MonoBehaviour
 
     // The line. Both ends are equally wide, so its middle is the middle of the screen.
     private const float EDGE = 30f, TOP = 28f, LINE = 56f, END = 244f, GAP = 24f, WIDEST = 640f;
-    private const float PROGRESS = 24f, WINDOW_BAR = 8f, GOAL = 62f;
+    private const float WINDOW_BAR = 8f, FOLLOWS = 4.5f; // The progress glides after the clock, this many times a second.
     // Below it
     private const float BELOW = 102f, BOSS_HEIGHT = 56f, BOSS_WIDTH = 900f, UNDER_OFFER = 186f, OVERDRIVE = 160f;
     private static readonly Color PLATE_COLOR = new Color(0.03f, 0.05f, 0.1f, 0.72f);
@@ -62,12 +63,17 @@ public class UIManager : MonoBehaviour
 #if !SWARM_SIM
     private bool isWide;
     private RectTransform scrapPlate, distancePlate;
+    private HealthBar healthBar;
+    private ScrapCounter scrapLight;
+    private ProgressRoad road;
+    private float middleWidth, windowShown = -1f;
 #endif
+    private float health = 1f, progress, shownProgress;
+    private bool hasShield;
+    private int scrap;
     private bool isOffering;
-    private int shownSeconds = -1;
     private int shownMeters = -1;
     private string shownBossName;
-    private PurchaseFlash scrapFlash;
 
     void Start()
     {
@@ -77,7 +83,6 @@ public class UIManager : MonoBehaviour
         BuildLine();
         Arrange();
 #endif
-        BuildScrapFlash();
         UpdateOverdrive(0);
         PrepareBossBar();
         distanceText.gameObject.SetActive(RunManager.Instance.IsEndless);
@@ -95,38 +100,35 @@ public class UIManager : MonoBehaviour
     #region
     private void BuildLine()
     {
-        Round((RectTransform)healthFill.parent, LINE).color = PLATE_COLOR;
-        Round(healthFill, LINE);
+        // The parts from the scene give their places. What is shown there is built here.
+        var place = (RectTransform)healthFill.parent;
+        place.GetComponent<Image>().enabled = false;
+        healthFill.gameObject.SetActive(false);
+        healthBar = HealthBar.Create(place, healthText, new Vector2(END, LINE));
+        healthBar.Set(health);
+        healthBar.SetShield(hasShield);
+
         scrapPlate = Plate(scrapCountText.rectTransform);
+        scrapLight = ScrapCounter.Create(scrapPlate, scrapCountText, LINE);
+        scrapCountText.alignment = TextAlignmentOptions.Center;
         Round((RectTransform)bossBar.transform, BOSS_HEIGHT).color = PLATE_COLOR;
         Round(bossFill, BOSS_HEIGHT);
-        scrapCountText.margin = new Vector4(0f, 0f, 16f, 0f);
+
         var bar = (RectTransform)stageProgressFill.parent;
-        bool isEndless = RunManager.Instance.IsEndless;
-        float height = isEndless ? WINDOW_BAR : PROGRESS;
-        Round(bar, height).color = isEndless ? new Color(1f, 1f, 1f, 0.16f) : PLATE_COLOR;
-        Round(stageProgressFill, height).color = MenuFactory.GOLD_COLOR;
-        if (isEndless)
+        if (!RunManager.Instance.IsEndless)
         {
-            distancePlate = Plate(distanceText.rectTransform);
-            distanceText.alignment = TextAlignmentOptions.Center;
-            distanceText.fontSize = 42f;
-            distanceText.margin = new Vector4(0f, 0f, 0f, 8f);
-            bar.SetAsLastSibling();
+            bar.GetComponent<Image>().enabled = false;
+            stageProgressFill.gameObject.SetActive(false);
             return;
         }
-        // Where it leads: the stop on the road map, with its red circle if a boss waits there.
-        RectTransform end = MenuFactory.FullScreen(bar, "Goal");
-        end.anchorMin = end.anchorMax = new Vector2(1f, 0.5f);
-        end.sizeDelta = Vector2.one * GOAL;
-        MenuFactory.Plate(end, "UI/Map/" + (CampaignRules.IsBossStage(RunManager.Instance.StageNumber) ? "Boss" : "Stop"), new Color32(247, 238, 214, 255));
-        TextMeshProUGUI number = MenuFactory.FullScreen(end, "Number").gameObject.AddComponent<TextMeshProUGUI>();
-        number.font = extractButton.Font;
-        number.fontSize = 34f;
-        number.color = new Color32(58, 41, 30, 255);
-        number.alignment = TextAlignmentOptions.Center;
-        number.raycastTarget = false;
-        number.SetText("{0}", RunManager.Instance.StageNumber);
+        Round(bar, WINDOW_BAR).color = new Color(1f, 1f, 1f, 0.16f);
+        Round(stageProgressFill, WINDOW_BAR).color = MenuFactory.GOLD_COLOR;
+        bar.gameObject.AddComponent<Canvas>(); // Moves in every frame, and nothing else has to be drawn again for it.
+        distancePlate = Plate(distanceText.rectTransform);
+        distanceText.alignment = TextAlignmentOptions.Center;
+        distanceText.fontSize = 42f;
+        distanceText.margin = new Vector4(0f, 0f, 0f, 8f);
+        bar.SetAsLastSibling();
     }
 
     private static Image Round(RectTransform rect, float height)
@@ -153,14 +155,23 @@ public class UIManager : MonoBehaviour
         bool isEndless = RunManager.Instance.IsEndless, isBoss = RunManager.Instance.IsBossFight;
         Put((RectTransform)healthFill.parent, 0f, EDGE, END, TOP, LINE);
         healthText.rectTransform.sizeDelta = new Vector2(END, LINE);
-        Put(scrapCountText.rectTransform, 1f, -EDGE, END, TOP, LINE);
-        Put(scrapPlate, 1f, -EDGE, END, TOP, LINE);
+        foreach (RectTransform rect in new[] { scrapCountText.rectTransform, scrapPlate })
+        {
+            Put(rect, 1f, -EDGE - END * 0.5f, END, TOP + LINE * 0.5f, LINE);
+            rect.pivot = Vector2.one * 0.5f; // Both grow from their middle.
+        }
         float room = ((RectTransform)scrapCountText.transform.parent).rect.width - 2f * (EDGE + END + GAP);
         float middle = Mathf.Min(room, WIDEST);
         Put(distanceText.rectTransform, 0.5f, 0f, middle, TOP, LINE);
         if (distancePlate != null) Put(distancePlate, 0.5f, 0f, middle, TOP, LINE);
-        float bar = isEndless ? middle - 36f : middle - GOAL * 0.5f;
-        Put((RectTransform)stageProgressFill.parent, 0.5f, isEndless ? 0f : -GOAL * 0.25f, bar, isEndless ? TOP + LINE - WINDOW_BAR - 5f : TOP + (LINE - PROGRESS) * 0.5f, isEndless ? WINDOW_BAR : PROGRESS);
+        var bar = (RectTransform)stageProgressFill.parent;
+        Put(bar, 0.5f, 0f, isEndless ? middle - 36f : middle, isEndless ? TOP + LINE - WINDOW_BAR - 5f : TOP, isEndless ? WINDOW_BAR : LINE);
+        if (!isEndless && middle != middleWidth)
+        {
+            if (road != null) Destroy(road.gameObject);
+            road = ProgressRoad.Create(MenuFactory.FullScreen(bar, "Way"), RunManager.Instance.StageNumber, extractButton.Font, middle);
+        }
+        middleWidth = middle;
 
         // A wide screen has room for the boss on the line itself, and for the radio beside the road.
         Put((RectTransform)bossBar.transform, 0.5f, 0f, isWide ? Mathf.Min(BOSS_WIDTH, room) : BOSS_WIDTH, isWide ? TOP : BELOW, BOSS_HEIGHT);
@@ -179,25 +190,17 @@ public class UIManager : MonoBehaviour
 
     void Update()
     {
-        if (isWide != ScreenShape.IsWide && !isHudHidden) Arrange();
+        if (isHudHidden) return;
+        if (isWide != ScreenShape.IsWide) Arrange();
+
+        // Glides, and catches up faster the further it is behind. The clock never runs backward, except when a window closes.
+        if (progress < shownProgress) shownProgress = progress;
+        shownProgress = Mathf.Lerp(shownProgress, progress, 1f - Mathf.Exp(-FOLLOWS * Time.deltaTime));
+        if (road != null) road.Show(shownProgress);
+        else if (Mathf.Abs(shownProgress - windowShown) > 0.0015f) SetFill(stageProgressFill, windowShown = shownProgress);
     }
     #endregion
 #endif
-
-    // Behind the Scrap counter and exactly as big.
-    private void BuildScrapFlash()
-    {
-        RectTransform source = scrapCountText.rectTransform;
-        var rect = new GameObject("ScrapFlash", typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(source.parent, false);
-        rect.SetSiblingIndex(source.GetSiblingIndex());
-        rect.anchorMin = source.anchorMin;
-        rect.anchorMax = source.anchorMax;
-        rect.pivot = source.pivot;
-        rect.anchoredPosition = source.anchoredPosition;
-        rect.sizeDelta = source.sizeDelta;
-        scrapFlash = PurchaseFlash.Create(rect, source.sizeDelta + new Vector2(20f, 20f));
-    }
 
     // Makes room for the longest text now, so the first warning of a fight does not allocate.
     private void PrepareBossBar()
@@ -209,7 +212,12 @@ public class UIManager : MonoBehaviour
     }
 
     /// <summary>Lights up the Scrap counter, to show where the Scrap from a Vault went.</summary>
-    public void FlashScrap() => scrapFlash.Play();
+    public void FlashScrap()
+    {
+#if !SWARM_SIM
+        if (scrapLight != null) scrapLight.Gain(true);
+#endif
+    }
 
     private bool isHudHidden;
 
@@ -245,15 +253,8 @@ public class UIManager : MonoBehaviour
         hud.blocksRaycasts = false;
     }
 
-    /// <summary>Fills the stage bar, once a second. Progress runs from 0 to 1.</summary>
-    public void UpdateTimerDisplay(float time, float progress)
-    {
-        int seconds = Mathf.CeilToInt(time);
-        if (seconds == shownSeconds) return;
-
-        shownSeconds = seconds;
-        SetFill(stageProgressFill, progress);
-    }
+    /// <summary>How far the stage is, or in Endless the wait for the next extraction, from 0 to 1.</summary>
+    public void UpdateTimerDisplay(float time, float progress) => this.progress = progress;
 
     public void UpdateDistance(int meters)
     {
@@ -278,11 +279,27 @@ public class UIManager : MonoBehaviour
     public void UpdateHealth(int health, int maxHealth)
     {
         healthText.SetText("{0} HP", health);
-        SetFill(healthFill, (float)health / maxHealth);
+        this.health = (float)health / maxHealth;
+#if !SWARM_SIM
+        if (healthBar != null) healthBar.Set(this.health);
+#endif
+    }
+
+    /// <summary>The next hit costs no health.</summary>
+    public void UpdateShield(bool isUp)
+    {
+        hasShield = isUp;
+#if !SWARM_SIM
+        if (healthBar != null) healthBar.SetShield(isUp);
+#endif
     }
 
     public void UpdateScrapCount(int count)
     {
+#if !SWARM_SIM
+        if (count > scrap && scrapLight != null) scrapLight.Gain();
+#endif
+        scrap = count;
         if (scrapCounter == null) scrapCounter = CountUpText.On(scrapCountText); // The squad reports its Scrap before Start.
         scrapCounter.Roll(SCRAP_FORMAT, SCRAP_SECONDS, count);
     }

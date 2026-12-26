@@ -218,12 +218,12 @@ public class HitSpray : MonoBehaviour
         Color color = Color.Lerp(RenderSettings.fogColor, new Color(0.55f, 0.48f, 0.4f), 0.45f);
         for (int side = -1; side <= 1; side += 2)
         {
-            color.a = Range(0.22f, 0.36f);
+            color.a = Range(0.12f, 0.24f);
             var puff = new ParticleSystem.EmitParams
             {
                 position = at + new Vector3(side * 0.85f + Range(-0.2f, 0.2f), Range(0f, 0.15f), Range(-0.4f, 0.2f)),
                 velocity = new Vector3(side * Range(0.2f, 1.3f), Range(0.5f, 1.5f), speed * Range(0.02f, 0.12f)),
-                startSize = Range(1f, 2.2f),
+                startSize = Range(0.7f, 1.5f),
                 startLifetime = Range(0.5f, 1.1f),
                 rotation3D = new Vector3(Range(-25f, 25f), Range(0f, 360f), 0f),
                 startColor = color

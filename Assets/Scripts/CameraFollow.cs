@@ -6,6 +6,8 @@ public class CameraFollow : MonoBehaviour
     private const float PORTRAIT_ASPECT = 9f / 16f;
     private const float KICK_DURATION = 0.35f;
     private const float KICK_SWINGS = 1.5f;
+    // Behind the squad, where a narrow screen still shows all of it and the other lane.
+    private const float CHASE_ASIDE = 0.45f, CHASE_HEIGHT = 6.2f, CHASE_BEHIND = 14.5f, CHASE_PITCH = 13f;
 
     [Header("Target")]
     public Transform cameraTarget;
@@ -33,8 +35,9 @@ public class CameraFollow : MonoBehaviour
     private float kickTime = float.NegativeInfinity;
     private Vector3 wide;
     private float wideStart, wideSeconds; // The start of its way back.
-    private float staySeconds, stayTime;
-    private Vector3 stayAt, lastTarget;
+    private float chaseSeconds, chaseTime;
+    private Vector3 chaseFrom, chaseTo;
+    private Quaternion chaseTurn;
 
     void Awake()
     {
@@ -58,22 +61,25 @@ public class CameraFollow : MonoBehaviour
         wideSeconds = seconds;
     }
 
-    /// <summary>Slows down to a stand, and lets the squad go on without it.</summary>
-    public void Stay(float seconds)
+    /// <summary>Glides down behind the squad and closer to it, for the end of a won run. From then on ChasePoint leads.</summary>
+    public void Chase(float laneX, float seconds)
     {
-        staySeconds = seconds;
-        stayTime = 0f;
-        stayAt = lastTarget = cameraTarget.position;
+        chaseSeconds = seconds;
+        chaseTime = 0f;
+        ChasePoint = cameraTarget.position.z;
+        chaseFrom = transform.position - Vector3.forward * ChasePoint;
+        chaseTo = new Vector3(laneX * CHASE_ASIDE, CHASE_HEIGHT, -CHASE_BEHIND);
+        chaseTurn = transform.rotation;
     }
 
-    // Where the camera follows to: the squad, or less and less of its way.
-    private Vector3 Target()
+    /// <summary>What the camera follows up the road while it chases.</summary>
+    public float ChasePoint { get; set; }
+
+    private void MoveBehind()
     {
-        if (staySeconds <= 0f) return cameraTarget.position;
-        stayTime += Time.deltaTime;
-        stayAt += (cameraTarget.position - lastTarget) * (1f - Mathf.SmoothStep(0f, 1f, stayTime / staySeconds));
-        lastTarget = cameraTarget.position;
-        return stayAt;
+        chaseTime += Time.deltaTime;
+        float progress = Mathf.SmoothStep(0f, 1f, chaseTime / chaseSeconds);
+        transform.SetPositionAndRotation(Vector3.Lerp(chaseFrom, chaseTo, progress) + Vector3.forward * ChasePoint + KickOffset(), Quaternion.Slerp(chaseTurn, Quaternion.Euler(CHASE_PITCH, 0f, 0f), progress));
     }
 
     private Vector3 WideOffset()
@@ -94,13 +100,19 @@ public class CameraFollow : MonoBehaviour
             return;
         }
 
+        if (chaseSeconds > 0f)
+        {
+            MoveBehind();
+            return;
+        }
+
         float targetZoomT = (float)playerManager.survivorCount / survivorCountForMaxOffset;
         targetZoomT = Mathf.Clamp01(targetZoomT);
 
         currentZoomT = Mathf.Lerp(currentZoomT, targetZoomT, Time.deltaTime * zoomSmoothSpeed);
 
         Vector3 desiredOffset = Vector3.Lerp(minOffset, maxOffset, currentZoomT);
-        Vector3 desiredPosition = Target() + desiredOffset;
+        Vector3 desiredPosition = cameraTarget.position + desiredOffset;
 
         followPosition = Vector3.Lerp(followPosition, desiredPosition, followSmoothSpeed);
         transform.position = followPosition + KickOffset() + WideOffset();

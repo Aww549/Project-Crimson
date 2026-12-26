@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The feeling of the results screen. A win slams its title in with a burst of embers and kicks the total. A defeat lets
+/// The feeling of the results screen. The mist thins out over the map, and the shutter comes up. A win slams its title in with a burst of embers and kicks the total. A defeat lets
 /// blood soak in from the edges.
 /// Purely visual, and on real time. The embers have their own canvas, so the text is never rebuilt for them.
 /// </summary>
@@ -17,6 +17,9 @@ public class RunEndMood : MonoBehaviour
     private const float SHAKE_DISTANCE = 16f;
     private const float KICK_SECONDS = 0.25f;
     private const float KICK_SCALE = 0.12f;
+
+    private const float THIN_SECONDS = 1.1f, TITLE_AT = 0.45f; // The title waits until there is something to stand over.
+    private const float SHUTTER_AT = 0.4f, SHUTTER_SECONDS = 0.4f, SETTLE_SECONDS = 0.25f, SETTLE = 7f;
 
     private const int EMBERS_PER_BURST = 30;
     private const float SECOND_BURST = 0.55f;
@@ -37,7 +40,10 @@ public class RunEndMood : MonoBehaviour
         public float startTime;
     }
 
-    private RectTransform title;
+    private RectTransform title, shutter;
+    private CanvasRenderer cover;
+    private Vector2 shutterRest;
+    private bool isShutterWide, isUp;
     private RectTransform total;
     private RectTransform emberArea;
     private Image blood;
@@ -55,6 +61,15 @@ public class RunEndMood : MonoBehaviour
         blood.rectTransform.anchorMax = Vector2.one;
         blood.rectTransform.offsetMin = blood.rectTransform.offsetMax = Vector2.zero;
         Soak();
+    }
+
+    /// <summary>The mist in front of the map goes, and the shutter slides in from below, or from the right.</summary>
+    public void Emerge(Image mist, RectTransform panel, bool isWide)
+    {
+        cover = mist.canvasRenderer;
+        shutter = panel;
+        shutterRest = panel.anchoredPosition;
+        isShutterWide = isWide;
     }
 
     /// <summary>For a win. The title needs a parent of its own to move in.</summary>
@@ -85,7 +100,7 @@ public class RunEndMood : MonoBehaviour
                 image = image,
                 velocity = new Vector2(Mathf.Cos(angle) * 1.3f, Mathf.Sin(angle)) * Range(350f, 1150f),
                 size = new Vector2(Range(14f, 38f), Range(3f, 6f)),
-                startTime = SLAM_SECONDS + (i < EMBERS_PER_BURST ? 0f : SECOND_BURST)
+                startTime = TITLE_AT + SLAM_SECONDS + (i < EMBERS_PER_BURST ? 0f : SECOND_BURST)
             };
         }
     }
@@ -106,12 +121,32 @@ public class RunEndMood : MonoBehaviour
     void Update()
     {
         elapsed += Mathf.Min(Time.unscaledDeltaTime, MAX_STEP);
+        if (cover != null) Thin();
+        if (shutter != null && !isUp) RaiseShutter();
         if (blood != null && elapsed < SOAK_SECONDS + MAX_STEP) Soak();
         if (title != null)
         {
             MoveTitle();
             if (emberArea.gameObject.activeSelf) MoveEmbers();
         }
+    }
+
+    private void Thin()
+    {
+        float left = 1f - Mathf.Clamp01(elapsed / THIN_SECONDS);
+        cover.SetAlpha(left);
+        if (left <= 0f) cover.gameObject.SetActive(false);
+        if (left <= 0f) cover = null;
+    }
+
+    // Fast, then a hard stop, and it sinks back by a finger's width. Heavy things do not bounce.
+    private void RaiseShutter()
+    {
+        float left = 1f - Mathf.Clamp01((elapsed - SHUTTER_AT) / SHUTTER_SECONDS), settling = Mathf.Clamp01((elapsed - SHUTTER_AT - SHUTTER_SECONDS) / SETTLE_SECONDS);
+        float way = (isShutterWide ? shutter.rect.width : shutter.rect.height) + 320f;
+        float off = left > 0f ? -way * left * left : SETTLE * Mathf.Sin(settling * Mathf.PI);
+        shutter.anchoredPosition = shutterRest + (isShutterWide ? Vector2.left * off : Vector2.up * off);
+        isUp = settling >= 1f;
     }
 
     private void Soak()
@@ -124,9 +159,9 @@ public class RunEndMood : MonoBehaviour
 
     private void MoveTitle()
     {
-        float falling = Mathf.Clamp01(elapsed / SLAM_SECONDS);
-        title.localScale = Vector3.one * Mathf.Lerp(SLAM_SCALE, 1f, falling * falling);
-        float shake = GameSettings.IsShakeReduced || falling < 1f ? 0f : 1f - Mathf.Clamp01((elapsed - SLAM_SECONDS) / SHAKE_SECONDS);
+        float since = elapsed - TITLE_AT, falling = Mathf.Clamp01(since / SLAM_SECONDS);
+        title.localScale = since < 0f ? Vector3.zero : Vector3.one * Mathf.Lerp(SLAM_SCALE, 1f, falling * falling);
+        float shake = GameSettings.IsShakeReduced || falling < 1f ? 0f : 1f - Mathf.Clamp01((since - SLAM_SECONDS) / SHAKE_SECONDS);
         title.anchoredPosition = new Vector2(Mathf.Sin(elapsed * 95f), Mathf.Cos(elapsed * 71f)) * (SHAKE_DISTANCE * shake * shake);
 
         float kick = 1f - Mathf.Clamp01((elapsed - totalKickTime) / KICK_SECONDS);

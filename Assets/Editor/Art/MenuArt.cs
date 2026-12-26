@@ -274,6 +274,16 @@ public static class MenuArt
             worn = AssetDatabase.LoadAssetAtPath<Material>(FOLDER + "Title_Worn.mat");
         }
         worn.SetTexture("_FaceTex", AssetDatabase.LoadAssetAtPath<Texture2D>(FOLDER + "TitleWear.png"));
+        // The results paint their title with it too, and have to find it while the game runs.
+        const string PAINT = "Assets/Resources/UI/TitlePaint.mat";
+        var paint = AssetDatabase.LoadAssetAtPath<Material>(PAINT);
+        if (paint == null)
+        {
+            AssetDatabase.CopyAsset(FOLDER + "Title_Worn.mat", PAINT);
+            paint = AssetDatabase.LoadAssetAtPath<Material>(PAINT);
+        }
+        paint.CopyPropertiesFromMaterial(worn);
+        EditorUtility.SetDirty(paint);
 
         GameObject root = PrefabUtility.LoadPrefabContents(FOLDER + "TitleLockup_First.prefab");
         try

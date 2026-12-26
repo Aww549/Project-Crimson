@@ -5,28 +5,27 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The results, all on one screen: this part of the road map, what the run paid and the ad that doubles it, the squad with
-/// whoever was hurt, and the ways on. In one column, or in two on a wide screen. Nothing is ever locked. If going on would cost a Specialist, the button says who, and takes a second tap. Built when the run
-/// ends, so the run itself pays nothing.
+/// The results, all on one screen. This part of the road map comes out of the mist the run ended in, with the title above it.
+/// Below, on a steel shutter as in the campaign view: what the run paid and the ad that doubles it, the squad with whoever was
+/// hurt, and the ways on. On a wide screen the shutter stands on the right. Nothing is ever locked. If going on would cost a
+/// Specialist, the button says who, and takes a second tap. Built when the run ends, so the run itself pays nothing.
 /// </summary>
 public class RunEndPanel : MonoBehaviour
 {
-    private static readonly Color VICTORY_BACKDROP = new Color(0.03f, 0.05f, 0.09f, 0.94f);
-    private static readonly Color DEFEAT_BACKDROP = new Color(0.07f, 0.035f, 0.04f, 0.95f);
-    private static readonly Color CARD_COLOR = new Color32(15, 23, 42, 235);
-    private static readonly VertexGradient VICTORY_TITLE = Gradient(new Color32(255, 246, 214, 255), new Color32(250, 180, 20, 255));
-    private static readonly VertexGradient DEFEAT_TITLE = Gradient(new Color32(240, 60, 50, 255), new Color32(150, 16, 20, 255));
+    private const string TITLE_PAINT = "UI/TitlePaint", MIST = "Mist/Sheet", RIM = "Mist/Rim", SHADE = "Mist/Shade";
+    private static readonly Color DEFEAT_DARK = new Color(0.055f, 0.022f, 0.024f);
+    private const float NIGHT = 0.24f; // How dark the mist gets around the map, so the title stands out.
+    private static readonly VertexGradient VICTORY_TITLE = Gradient(new Color32(255, 243, 218, 255), new Color32(242, 154, 56, 255)); // As on the main menu.
+    private static readonly VertexGradient DEFEAT_TITLE = Gradient(new Color32(246, 120, 92, 255), new Color32(172, 26, 22, 255));
 
-    private const float ZOOM = 1.06f;
-    private const float COUNT_SECONDS = 0.7f;
-    private const float FADE_IN = 0.55f; // After a win. Slow enough to see the last of them go.
-    private const float WIDEST = 900f, SIDE = 40f, BETWEEN = 56f;
-    private const float MAP_SHARE = 0.232f, MAP_LOWEST = 340f, MAP_HIGHEST = 560f, WIDE_MAP = 0.5f; // Of the height of the screen.
-    private const float TITLE = 140f, METERS = 96f;
+    private const float COUNT_SECONDS = 1.5f; // The shutter has to be up first.
+    private const float FADE_IN = 0.3f, FADE_IN_DEFEAT = 0.45f;
+    private const float WIDEST = 900f, SIDE = 40f;
+    private const float TITLE = 140f, TITLE_TOP = 26f, METERS = 84f;
+    private const float SHUTTER_TOP = 44f, SHUTTER_BOTTOM = 30f, BELOW = 300f, FOOT = 34f; // It goes on below the safe area.
+    private const float OVERLAP = 60f; // The map goes on behind the shutter, so its rim stays hidden there.
     private const float PORTRAIT = 104f, NAME = 36f, STATE = 32f;
     private const float SPACING = 14f;
-    private const float OUTER_SPACE = 3f;
-    private const float INNER_SPACE = 1.4f;
     private const float NEWS_LINE = 48f;
     private const float MOST_NEWS = 4f;
     private const float PAYOUT_LINE = 66f;
@@ -44,7 +43,8 @@ public class RunEndPanel : MonoBehaviour
     private RunResult result;
     private RosterOutcome outcome;
     private MenuFactory factory;
-    private RectTransform column;
+    private RectTransform column, root, safeArea, shutter, mapArea;
+    private bool isWide;
     private float width;
     private CountUpText amountCounter;
     private TextMeshProUGUI namesText;
@@ -83,64 +83,120 @@ public class RunEndPanel : MonoBehaviour
     private void Build()
     {
         factory = new MenuFactory(buttonPrefab, titleFont);
-        RectTransform root = MenuFactory.FullScreen(transform, "Content");
-        root.gameObject.AddComponent<Image>().color = result.victory ? VICTORY_BACKDROP : DEFEAT_BACKDROP; // Also catches taps meant for the HUD.
+        isWide = ScreenShape.IsWide;
+        root = MenuFactory.FullScreen(transform, "Content");
+        // The camera is still in the mist of the sector. After a defeat it only gets dark.
+        BiomeLook look = RunManager.Instance.Look;
+        Color mist = result.victory && look != null ? look.fogColor : DEFEAT_DARK, night = result.victory ? mist * NIGHT : DEFEAT_DARK;
+        mist.a = night.a = 1f;
+        root.gameObject.AddComponent<Image>().color = night; // Also catches taps meant for the HUD.
         mood = root.gameObject.AddComponent<RunEndMood>();
-        if (!result.victory) mood.Bleed(root);
-
-        RectTransform safeArea = MenuFactory.FullScreen(root, "SafeArea");
-        safeArea.gameObject.AddComponent<SafeAreaFitter>();
         Rect screen = ((RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform).rect;
-        bool isWide = ScreenShape.IsWide;
-        width = Mathf.Min(WIDEST, isWide ? (screen.width - 2f * SIDE - BETWEEN) * 0.5f : screen.width - 2f * SIDE);
+        width = Mathf.Min(WIDEST, isWide ? screen.width * 0.5f - 2f * SIDE : screen.width - 2f * SIDE);
 
-        // Whatever height is left goes between the parts.
-        AddColumn(safeArea, isWide ? -(width + BETWEEN) * 0.5f : 0f);
-        AddSpace(OUTER_SPACE);
-        BuildMap(isWide ? screen.height * WIDE_MAP : Mathf.Clamp(screen.height * MAP_SHARE, MAP_LOWEST, MAP_HIGHEST));
-        TextMeshProUGUI title = BuildTitle();
-        if (result.isEndless) BuildMeters();
-        if (isWide)
-        {
-            AddSpace(OUTER_SPACE);
-            AddColumn(safeArea, (width + BETWEEN) * 0.5f);
-            AddSpace(OUTER_SPACE);
-        }
-        else AddSpace(INNER_SPACE);
+        // From the back to the front: the map, the dark around it, blood, mist, the title and the shutter.
+        mapArea = MenuFactory.FullScreen(root, "Map Area");
+        BuildMap();
+        Sheet(mapArea, "Rim", RIM, night);
+        RectTransform shade = MenuFactory.TopStrip(mapArea, "Shade", 0f, (TITLE_TOP + TITLE + (result.isEndless ? METERS : 0f)) * 1.9f);
+        MenuFactory.Plate(shade, null, new Color(night.r, night.g, night.b, 0.97f)).material = Resources.Load<Material>(SHADE);
+        if (!result.victory) mood.Bleed(root);
+        Image cover = Sheet(root, "Mist", MIST, mist);
+
+        safeArea = MenuFactory.FullScreen(root, "SafeArea");
+        safeArea.gameObject.AddComponent<SafeAreaFitter>();
+        RectTransform top = MenuFactory.FullScreen(safeArea, "Top");
+        if (isWide) top.offsetMax = new Vector2(-width - 2f * SIDE, 0f);
+        TextMeshProUGUI title = BuildTitle(top);
+        if (result.isEndless) BuildMeters(top);
+
+        BuildShutter();
         BuildPayout();
         BuildSquad();
         BuildCasualties();
         BuildNews();
-        AddSpace(INNER_SPACE);
         BuildButtons();
-        AddSpace(OUTER_SPACE);
+        mood.Emerge(cover, shutter, isWide);
         if (result.victory) mood.Celebrate(root, title.rectTransform, (RectTransform)amountCounter.transform, COUNT_SECONDS, IsCampaignFinished);
         BuildGlow();
-        if (result.victory) PanelTransition.Add(root.gameObject, Vector2.zero, 1f, FADE_IN);
-        else PanelTransition.Add(root.gameObject, Vector2.zero, ZOOM);
+        PanelTransition.Add(root.gameObject, Vector2.zero, 1f, result.victory ? FADE_IN : FADE_IN_DEFEAT);
     }
 
-    private void AddColumn(Transform parent, float x)
+    private static Image Sheet(Transform parent, string name, string material, Color color)
     {
-        column = MenuFactory.FullScreen(parent, "Column");
-        column.anchorMin = new Vector2(0.5f, 0f);
-        column.anchorMax = new Vector2(0.5f, 1f);
-        column.sizeDelta = new Vector2(width, 0f);
-        column.anchoredPosition = new Vector2(x, 0f);
-        Stack(column, SPACING, TextAnchor.MiddleCenter);
+        Image sheet = MenuFactory.Plate(MenuFactory.FullScreen(parent, name), null, color);
+        sheet.material = Resources.Load<Material>(material);
+        return sheet;
     }
+
+    private void BuildShutter()
+    {
+        shutter = MenuFactory.FullScreen(safeArea, "Shutter");
+        RectTransform steel = MenuFactory.FullScreen(shutter, "Steel");
+        if (isWide)
+        {
+            shutter.anchorMin = new Vector2(1f, 0f);
+            shutter.offsetMin = new Vector2(-width - 2f * SIDE, 0f);
+            steel.offsetMin = new Vector2(0f, -BELOW);
+            steel.offsetMax = new Vector2(BELOW, BELOW);
+        }
+        else
+        {
+            shutter.anchorMax = new Vector2(1f, 0f);
+            shutter.pivot = new Vector2(0.5f, 0f);
+            steel.offsetMin = new Vector2(0f, -BELOW);
+        }
+        BuildingPanel.Shutter(steel);
+        if (!isWide)
+        {
+            RectTransform edge = MenuFactory.FullScreen(shutter, "Edge");
+            edge.anchorMin = new Vector2(0f, 1f);
+            edge.offsetMin = new Vector2(0f, -FOOT * 0.75f);
+            edge.offsetMax = new Vector2(0f, FOOT * 0.25f);
+            BuildingPanel.FootBar(edge);
+        }
+        column = MenuFactory.FullScreen(shutter, "Column");
+        column.anchorMin = new Vector2(0.5f, isWide ? 0.5f : 1f);
+        column.anchorMax = column.anchorMin;
+        column.pivot = new Vector2(0.5f, isWide ? 0.5f : 1f);
+        column.anchoredPosition = new Vector2(0f, isWide ? 0f : -SHUTTER_TOP);
+        column.sizeDelta = new Vector2(width, 0f);
+        Stack(column, SPACING, TextAnchor.UpperCenter);
+        var fitter = column.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
+
+    // The shutter is as high as what is on it, and the map gets the rest.
+    private void Arrange()
+    {
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(column);
+        if (isWide)
+        {
+            mapArea.offsetMax = new Vector2(-(width + 2f * SIDE + root.rect.xMax - EdgeOf(safeArea, 1f)) + OVERLAP, 0f);
+            return;
+        }
+        float height = column.rect.height + SHUTTER_TOP + SHUTTER_BOTTOM;
+        shutter.offsetMax = new Vector2(0f, shutter.offsetMin.y + height);
+        float low = root.InverseTransformPoint(safeArea.TransformPoint(safeArea.rect.min)).y - root.rect.yMin;
+        mapArea.offsetMin = new Vector2(0f, low + height - OVERLAP);
+    }
+
+    private float EdgeOf(RectTransform rect, float side) => root.InverseTransformPoint(rect.TransformPoint(new Vector3(Mathf.Lerp(rect.rect.xMin, rect.rect.xMax, side), 0f, 0f))).x;
 
     // Not without a save, or for a stage that is not on it.
-    private void BuildMap(float height)
+    private void BuildMap()
     {
         if (Data == null || (!result.isEndless && result.stageNumber == 0)) return;
-        MapStrip.Create(factory, AddPart("Map Strip", height), result, Data);
+        // What has to be seen keeps clear of the title, the rim and the shutter.
+        float top = TITLE_TOP + TITLE + (result.isEndless ? METERS : 0f) + 34f;
+        MapStrip.Create(factory, mapArea, result, Data, new Vector4(64f, OVERLAP + 44f, isWide ? OVERLAP + 40f : 64f, top));
     }
 
     // How far, and how that compares.
-    private void BuildMeters()
+    private void BuildMeters(RectTransform top)
     {
-        RectTransform part = AddPart("Meters", METERS);
+        RectTransform part = MenuFactory.TopStrip(top, "Meters", TITLE_TOP + TITLE - 8f, METERS);
         TextMeshProUGUI meters = factory.Label(part, "Meters", Vector2.zero, new Vector2(width, METERS), 78f);
         meters.font = titleFont;
         int off = result.distanceMeters - result.bestBefore;
@@ -188,19 +244,17 @@ public class RunEndPanel : MonoBehaviour
         return part;
     }
 
-    private void AddSpace(float share)
+    private TextMeshProUGUI BuildTitle(RectTransform top)
     {
-        MenuFactory.FullScreen(column, "Space").gameObject.AddComponent<LayoutElement>().flexibleHeight = share;
-    }
-
-    private TextMeshProUGUI BuildTitle()
-    {
-        RectTransform part = AddPart("Title", TITLE);
+        RectTransform part = MenuFactory.TopStrip(top, "Title", TITLE_TOP, TITLE);
         TextMeshProUGUI title = factory.Title(part, TitleText(), 0f);
         title.rectTransform.sizeDelta = new Vector2(width, TITLE);
         title.color = Color.white;
         title.enableVertexGradient = true;
         title.colorGradient = result.victory ? VICTORY_TITLE : DEFEAT_TITLE;
+        // The same weathered paint as the title of the game.
+        title.fontSharedMaterial = Resources.Load<Material>(TITLE_PAINT);
+        title.horizontalMapping = title.verticalMapping = TextureMappingOptions.Line;
         return title;
     }
 
@@ -211,12 +265,8 @@ public class RunEndPanel : MonoBehaviour
         float linesHeight = LINES * PAYOUT_LINE;
         RectTransform part = AddPart("Payout", linesHeight + (result.isEndless ? PAYOUT_STATS : 0f) + 2f * PAYOUT_PADDING);
 
-        Image card = MenuFactory.Card(part, Vector2.zero, Vector2.zero);
-        card.name = "Scrap";
-        card.color = CARD_COLOR;
-        payoutCard = card.rectTransform;
-        payoutCard.anchorMin = Vector2.zero;
-        payoutCard.anchorMax = Vector2.one;
+        payoutCard = MenuFactory.FullScreen(part, "Scrap");
+        Steel(payoutCard);
 
         namesText = PayoutLabel("Sources", PAYOUT_PADDING, linesHeight, 46f, TextAlignmentOptions.TopLeft);
         TextMeshProUGUI amounts = PayoutLabel("Amounts", PAYOUT_PADDING, linesHeight, 54f, TextAlignmentOptions.TopRight);
@@ -251,7 +301,7 @@ public class RunEndPanel : MonoBehaviour
         if (outcome.rescued != null) people.Add(outcome.rescued);
         if (people.Count == 0) return;
         RectTransform part = AddPart("Squad", PORTRAIT + NAME + STATE + 24f);
-        MenuFactory.Plate(part, "UI/Rounded", CARD_COLOR).pixelsPerUnitMultiplier = 1.6f;
+        Steel(part);
         float each = width / Mathf.Max(3, people.Count);
         for (int i = 0; i < people.Count; i++)
         {
@@ -267,6 +317,9 @@ public class RunEndPanel : MonoBehaviour
             state.text = isNew ? "RESCUED" : one.isScarred ? "SCARRED" : "UNHURT";
         }
     }
+
+    // The plates of the cards on every shutter.
+    private static void Steel(RectTransform rect) => MenuFactory.Plate(rect, "UI/Plate", MenuFactory.PLATE_COLOR);
 
     private TextMeshProUGUI PayoutLabel(string name, float top, float height, float fontSize, TextAlignmentOptions alignment)
     {
@@ -309,11 +362,7 @@ public class RunEndPanel : MonoBehaviour
         bool canTreat = outcome.finalChance.Count + outcome.downed.Count > 0;
         bool isWarning = canTreat && Data != null && TutorialRules.MayShow(Data, TutorialBeat.FirstDowned);
         RectTransform list = AddPart("Casualties", (isWarning ? WARNING_HEIGHT : 0f) + HEADING + count * CasualtyRow.HEIGHT + BOTTOM);
-        var card = list.gameObject.AddComponent<Image>();
-        card.sprite = MenuFactory.Rounded;
-        card.type = Image.Type.Sliced;
-        card.color = CARD_COLOR;
-        card.raycastTarget = false;
+        Steel(list);
         Stack(list, 0f, TextAnchor.UpperCenter);
 
         if (isWarning) AddMedevacWarning(list);
@@ -376,6 +425,7 @@ public class RunEndPanel : MonoBehaviour
         ShowNews();
         foreach (CasualtyRow row in rows) row.Show(StateOf(row.Specialist), Data);
         ShowButtons();
+        Arrange();
     }
 
     private CasualtyState StateOf(Survivor specialist)
