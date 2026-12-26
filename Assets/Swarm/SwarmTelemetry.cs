@@ -108,6 +108,39 @@ public class SwarmCsv : IDisposable
     public void Dispose() => writer.Dispose();
 }
 
+/// <summary>How much of a run nothing was coming at the squad: no zombie on its way, and no boss. Runs every frame.</summary>
+public class SwarmQuiet
+{
+    private float total, quiet, current;
+
+    /// <summary>The longest stretch, in seconds.</summary>
+    public float Longest { get; private set; }
+    /// <summary>Of the whole run, from 0 to 1.</summary>
+    public float Share => total > 0f ? quiet / total : 0f;
+
+    public void Tick()
+    {
+        total += Time.deltaTime;
+        if (IsSomethingComing())
+        {
+            current = 0f;
+            return;
+        }
+        quiet += Time.deltaTime;
+        current += Time.deltaTime;
+        Longest = Mathf.Max(Longest, current);
+    }
+
+    private static bool IsSomethingComing()
+    {
+        foreach (EnemyTarget enemy in EnemyTarget.Active)
+        {
+            if (enemy.IsBoss || enemy.IsLunging || enemy is ZombieLogic zombie && zombie.IsAdvancing) return true;
+        }
+        return false;
+    }
+}
+
 /// <summary>Times the things that a wrong frame length would distort, to compare simulation speeds. Runs every frame.</summary>
 public class SwarmProbe
 {

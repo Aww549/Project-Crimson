@@ -44,6 +44,9 @@ Bots show which stages and prices stand out. Their win rates are not real player
 ### What hurt the squad
 Each row of `runs_*.csv` splits the health lost by source (`lostShambler` to `lostSpitter`), and names the last blow (`killedBy`), the deployed `classes` and the health when the boss arrived (`bossStartHp`, 0 if it never did). `bossLostZombies` is the part lost to zombies during the boss fight. `lostSpitter` covers a Spitter's pools as well as its touch, and `lostHazard` is only what bosses leave on the road. Anything new that calls `PlayerManager.TakeHit` must set `SwarmTelemetry.NextHit` first, or the worker fails.
 
+### Quiet stretches
+`quietLongest` and `quietShare` say how long nothing was coming at the squad: no zombie on its way, and no boss. Before the pacing step (2026-12-26), nothing came for 54% of an Endless run and a third of a normal stage. In Endless, 9 of 10 runs should stay under about 4 seconds.
+
 ### Speed and accuracy
 Every frame is 1/60 of a second of game time, give or take 5% (`Time.captureDeltaTime`), and frames run as fast as the CPU allows. Lane changes and contact depend slightly on frame length, so this plays like a 60 fps phone.
 
@@ -73,11 +76,11 @@ The 30-stage repeat on 2026-12-23 (256 stage and 48 Endless runs) matched on 29 
 ### The golden check
 The same seed plays exactly the same games, so work that should not change gameplay (UI, effects, sound, text) must leave the run CSVs byte for byte the same. This is a much sharper test than comparing win rates, and takes about 2 minutes.
 
-`SwarmOutput\E2a_shield` (2026-12-25) is the golden batch since the squad's shield became a wall that stops zombies ahead of the squad. `D3_30stage` was the one before, and matched to the last byte until that rule went in. It holds one 30-stage campaign for every profile and ads setting, plus every benchmark stage and Endless gear snapshot once per profile. It is a fingerprint, too small to judge balance. The older `B4_cooldown` no longer matches anything after D0. To check a change, rebuild the player, then from inside PowerShell:
+`SwarmOutput\E6_pacing` (2026-12-26) is the golden batch since the pacing step: zombies wake earlier and walk faster, and flashes no longer share the random generator of the spawns. `E2a_shield` was the one before, and matched to the last byte until then. It holds one 30-stage campaign for every profile and ads setting, plus every benchmark stage and Endless gear snapshot once per profile. It is a fingerprint, too small to judge balance. The older `B4_cooldown` no longer matches anything after D0. To check a change, rebuild the player, then from inside PowerShell:
 
 ```
 & Tools\RunSwarm.ps1 -Campaigns 1 -StageRuns 1 -EndlessRuns 1 -RunsPerWorker 1 -Workers 16 -Seed 7 -OutDir SwarmOutput\Check
-Get-ChildItem SwarmOutput\E2a_shield -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
+Get-ChildItem SwarmOutput\E6_pacing -Filter *.csv | Where-Object Name -match '^(runs|campaigns)_' | Where-Object {
     (Get-FileHash $_.FullName).Hash -ne (Get-FileHash "SwarmOutput\Check\$($_.Name)").Hash } | Select-Object Name
 ```
 

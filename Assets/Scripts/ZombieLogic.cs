@@ -46,6 +46,7 @@ public class ZombieLogic : EnemyTarget
     private float currentHealth;
     private float fullHealth;
     private float squadSpeed;
+    private float wakeDistance;
     private HelplessSurvivorPickup guardedRescue;
     private bool isCrossing; // Its lunge began in the lane the squad was not in.
 
@@ -67,6 +68,7 @@ public class ZombieLogic : EnemyTarget
     {
         base.OnEnable();
         SetHealthMultiplier(1f);
+        wakeDistance = activationDistance;
         state = State.Idle;
         guardedRescue = null;
         isCrossing = false;
@@ -78,6 +80,9 @@ public class ZombieLogic : EnemyTarget
         currentHealth = fullHealth = health * multiplier;
         if (healthBar != null) healthBar.Show(1f);
     }
+
+    /// <summary>Lets this one sleep longer than its kind, because something stands in its way.</summary>
+    public void WakeAt(float distance) => wakeDistance = distance;
 
     /// <summary>Killing this zombie helps unlock the rescue. Letting it through loses it.</summary>
     public void Guard(HelplessSurvivorPickup rescue)
@@ -92,7 +97,7 @@ public class ZombieLogic : EnemyTarget
         Vector3 toSquad = PlayerManager.Instance.transform.position - rb.position;
         float distanceAhead = -toSquad.z;
 
-        if (state == State.Idle && distanceAhead < activationDistance)
+        if (state == State.Idle && distanceAhead < wakeDistance)
         {
             state = State.Advancing;
             rb.linearVelocity = Vector3.back * moveSpeed;

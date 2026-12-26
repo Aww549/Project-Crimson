@@ -296,6 +296,20 @@ function Add-Endless {
     Add-Table 'Gear', 'Profile', 'Runs', 'Meters, 10th pct', 'Median', '90th pct', 'Best', 'Median seconds', 'Best seconds', 'Extracted' $table
 }
 
+# How long nothing was coming at the squad. The 90th percentile shows what an unlucky run feels like.
+function Add-Quiet {
+    $groups = [ordered]@{}
+    foreach ($stage in ((Group-Rows $attempts { param($r) $r.stage }).Keys | Sort-Object { [int]$_ })) { $groups["Stage $stage"] = Select-Rows $attempts { param($r) $r.stage -eq $stage } }
+    $groups['Endless'] = Select-Rows $runs { param($r) $r.stage -eq '0' }
+    $table = foreach ($name in $groups.Keys) {
+        $rows = $groups[$name]
+        if ($rows.Count -eq 0) { continue }
+        $longest = Get-Values $rows 'quietLongest'
+        , @($name, $rows.Count, (Format-Number (Get-Percentile $longest 0.5)), (Format-Number (Get-Percentile $longest 0.9)), "$(Format-Number (100 * (Get-Mean $rows 'quietShare')) '0')%")
+    }
+    Add-Table 'Where', 'Runs', 'Longest, middle run', 'Longest, 90th pct', 'Share of the run' $table
+}
+
 function Add-StageBenchmarks {
     $byStage = Group-Rows $stageBenchmarks { param($r) $r.stage }
     $table = foreach ($stage in ($byStage.Keys | Sort-Object { [int]$_ })) {
@@ -341,6 +355,7 @@ if ($attempts.Count -gt 0 -and $attempts[0].PSObject.Properties['killedBy']) {
 if ($campaigns.Count -gt 0) { Add-Line '## Campaign Pacing'; Add-Line; Add-Pacing }
 if ($runs.Count -gt 0) { Add-Line '## Economy and Attrition'; Add-Line; Add-Economy }
 if ($endlessBenchmarks.Count -gt 0) { Add-Line '## Endless at Fixed Gear'; Add-Line; Add-Endless }
+if ($runs.Count -gt 0 -and $runs[0].PSObject.Properties['quietLongest']) { Add-Line '## Quiet Stretches'; Add-Line; Add-Line 'Seconds in which no zombie was on its way and no boss was there.'; Add-Line; Add-Quiet }
 if ($stageBenchmarks.Count -gt 0) { Add-Line '## Stages at Fixed Gear'; Add-Line; Add-StageBenchmarks }
 if ($campaigns.Count -gt 0 -and $adSettings.Count -eq 2) { Add-Line '## Ads Off and On'; Add-Line; Add-AdsComparison }
 

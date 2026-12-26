@@ -156,3 +156,16 @@ MonoBehaviour:
       count: 1
       spacing: 2.5
       delay: 0
+  - arrivalTime: 47.5
+    isBreather: 0
+    healthMultiplier: 1.8
+    leftLane:
+    - kind: 0
+      count: 3
+      spacing: 2.5
+      delay: 0
+    rightLane:
+    - kind: 0
+      count: 3
+      spacing: 2.5
+      delay: 0

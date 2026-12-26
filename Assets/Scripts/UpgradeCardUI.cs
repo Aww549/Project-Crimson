@@ -207,7 +207,7 @@ public class UpgradeCardUI : PanelBlock
         switch (upgrade)
         {
             case SanctuaryUpgrade.FortifyAmmo: return "BULLET DAMAGE";
-            case SanctuaryUpgrade.CombatTraining: return "RIFLEMEN AT THE START";
+            case SanctuaryUpgrade.CombatTraining: return "RIFLES AT THE START";
             case SanctuaryUpgrade.ScrapScavenging:
                 string vaults = SquadText.Percent(SanctuaryRules.VaultMultiplier(level) - 1f), kills = SquadText.Percent(SanctuaryRules.KillScrapMultiplier(level, config) - 1f);
                 return $"SCRAP PER PICKUP\nVAULTS +{vaults}, KILLS +{kills}";

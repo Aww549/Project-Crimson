@@ -56,6 +56,7 @@ public class SwarmDriver : MonoBehaviour
     private SwarmCsv campaigns;
     private SwarmBot bot;
     private SwarmProbe probe;
+    private SwarmQuiet quiet;
     private PlayerMovement movement;
     private LaneStrike strike;
     private float bossStartTime;
@@ -331,6 +332,7 @@ public class SwarmDriver : MonoBehaviour
         bot = new SwarmBot(args.profile, new System.Random(seed), run, FindAnyObjectByType<GameTimer>(), strike,
             FindAnyObjectByType<LaneFlood>(FindObjectsInactive.Include));
         probe = new SwarmProbe();
+        quiet = new SwarmQuiet();
         bossStartTime = -1f;
         frameRandom = new System.Random(~seed);
         frames = 0;
@@ -369,6 +371,7 @@ public class SwarmDriver : MonoBehaviour
         }
         bot.Tick();
         probe.Tick(movement, strike);
+        quiet.Tick();
     }
     #endregion
 
@@ -382,7 +385,7 @@ public class SwarmDriver : MonoBehaviour
             "scrapVault", "scrapPickup", "scrapKills", "scrapReward", "rescueSeen", "rescued",
             "ammo", "training", "firstAid", "scavenging", "slots", "deployed", "classes", "roster",
             "lostShambler", "lostRunner", "lostHeavy", "lostSlam", "lostHazard", "lostSpitter", "shieldBlocks", "killedBy", "bossStartHp", "bossLostZombies",
-            "shots", "laneChange", "lunge", "telegraph", "frameMs", "frameSpreadMs");
+            "shots", "laneChange", "lunge", "telegraph", "frameMs", "frameSpreadMs", "quietLongest", "quietShare");
 
         for (int stage = STAGES_PER_MILESTONE; stage <= args.lastStage; stage += STAGES_PER_MILESTONE) milestones.Add(stage);
         IReadOnlyList<int> tierStages = GameDataManager.Instance.SanctuaryConfig.TierUnlockStages;
@@ -421,7 +424,7 @@ public class SwarmDriver : MonoBehaviour
             SwarmTelemetry.HealthLost(HitSource.Spitter), SwarmTelemetry.ShieldBlocks,
             SwarmTelemetry.KilledBy == HitSource.Unknown ? "None" : SwarmTelemetry.KilledBy.ToString(), bossStartHealth, SwarmTelemetry.BossZombieHealthLost,
             SwarmTelemetry.Shots, probe.laneChange.Value, probe.lunge.Value, probe.telegraph.Value,
-            1000f * mean, 1000f * Mathf.Sqrt(Mathf.Max(0f, frameSquares / Mathf.Max(1, frames) - mean * mean)));
+            1000f * mean, 1000f * Mathf.Sqrt(Mathf.Max(0f, frameSquares / Mathf.Max(1, frames) - mean * mean)), quiet.Longest, quiet.Share);
     }
     #endregion
 }

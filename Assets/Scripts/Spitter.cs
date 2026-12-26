@@ -9,6 +9,8 @@ public class Spitter : MonoBehaviour
 {
     private const float FIRST_SPIT = 0.5f;
     private const float INTERVAL = 2.4f;
+    // It walks out of the mist long before it spits.
+    private const float RANGE = 60f;
     // At 9.25 units a second, the squad has over two seconds to leave the lane.
     private const float LEAD_DISTANCE = 24f;
     // It never spits at its own feet.
@@ -33,10 +35,12 @@ public class Spitter : MonoBehaviour
     {
         if (!zombie.IsAdvancing || RunManager.Instance.State != RunState.Running) return;
 
+        if (squad == null) squad = PlayerManager.Instance.GetComponent<PlayerMovement>();
+        if (transform.position.z - squad.transform.position.z > RANGE) return;
+
         cooldown -= Time.deltaTime;
         if (cooldown > 0f) return;
 
-        if (squad == null) squad = PlayerManager.Instance.GetComponent<PlayerMovement>();
         float z = squad.transform.position.z + LEAD_DISTANCE;
         if (z > transform.position.z - CLEARANCE || !LaneHazard.HasRoomAt(z, POOL_GAP)) return;
 

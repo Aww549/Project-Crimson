@@ -118,7 +118,7 @@ public static class CombatArt
     {
         bool isSquad = walk == 1;
         material.SetFloat("_Walk", walk);
-        material.SetFloat("_StepLength", isSquad ? 1.9f : 0.7f);
+        material.SetFloat("_StepLength", isSquad ? 1.9f : 0.9f);
         material.SetFloat("_Swing", isSquad ? 0.7f : 0.6f);
         material.SetFloat("_Bob", isSquad ? 0.07f : 0.05f);
         material.SetFloat("_Sway", 0f);

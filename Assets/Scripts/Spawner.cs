@@ -28,10 +28,6 @@ public class Spawner : MonoBehaviour
     public float spawnDistance = 140f;
     public float laneDistance = 5f;
 
-    [Header("Rescues")]
-    [Tooltip("Gap behind the last guard. 14 units is about 1.5 seconds of travel.")]
-    public float rescueGap = 14f;
-
     [Header("Endless: Rows")]
     [Tooltip("At 9.25 units a second, 50 is a row every 5.4 seconds.")]
     public float distanceBetweenRows = 50f;
@@ -51,6 +47,20 @@ public class Spawner : MonoBehaviour
     public float healthGrowthPerWave = 0.06f;
     [Tooltip("Multiplied by the wave number squared, so health eventually outgrows any squad.")]
     public float healthGrowthSquared = 0.004f;
+
+    // From where the last guard meets the squad: two seconds of travel.
+    private const float RESCUE_GAP = 18.5f;
+    // Nobody walks through a gate or through the survivor they guard: this much room stays in front of either.
+    private const float CLEARANCE = 3f;
+    // However little room there is, it has to be up before it can lunge.
+    private const float LATEST_WAKE = 15f;
+    // In Endless, where nobody knows the next row yet, a zombie starts in front of it.
+    private const float ENDLESS_ROOM = 40f;
+    // Makes up for the zombies in loot rows and for the second Runner.
+    private const float ENDLESS_HEALTH = 0.9f;
+    // Every loot row of Endless brings a few, so it is never only a walk.
+    private const int LOOT_ZOMBIES = 2, WAVES_PER_LOOT_ZOMBIE = 10;
+    private const int RUNNERS = 2, LATE_RUNNERS = 3, LATE_RUNNER_WAVE = 9;
 
     private readonly Dictionary<SpawnKind, GameObject> prefabByKind = new Dictionary<SpawnKind, GameObject>();
     private StageData stage;
@@ -201,19 +211,20 @@ public class Spawner : MonoBehaviour
 
     private void SpawnStageWave(StageWave wave)
     {
-        Gate leftGate = SpawnLane(wave, wave.leftLane, 0);
-        Gate rightGate = SpawnLane(wave, wave.rightLane, 1);
+        Gate leftGate = SpawnLane(wave, wave.leftLane, 0, NextGateZ(0));
+        Gate rightGate = SpawnLane(wave, wave.rightLane, 1, NextGateZ(1));
 
         // Two gates side by side are always a choice, never a double reward.
         if (leftGate != null && rightGate != null) Gate.LinkAsChoice(leftGate, rightGate);
     }
 
     // Returns the lane's gate, if it has one.
-    private Gate SpawnLane(StageWave wave, List<LaneSpawn> spawns, int lane)
+    private Gate SpawnLane(StageWave wave, List<LaneSpawn> spawns, int lane, float nextGateZ)
     {
         Gate laneGate = null;
         bool hasRescue = false;
         float lastGuardZ = ArrivalZ(wave.arrivalTime);
+        bool isGuarding = spawns.Exists(spawn => spawn.kind == SpawnKind.Rescue);
         laneZombies.Clear();
 
         foreach (LaneSpawn spawn in spawns)
@@ -224,8 +235,10 @@ public class Spawner : MonoBehaviour
                 continue;
             }
 
-            float z = ArrivalZ(wave.arrivalTime + spawn.delay) + WalkDistance(spawn.kind);
             int count = WithExtraZombies(spawn.kind, spawn.count);
+            float meetsAt = ArrivalZ(wave.arrivalTime + spawn.delay), room = nextGateZ - meetsAt - (count - 1) * spawn.spacing - CLEARANCE;
+            if (isGuarding) room = Mathf.Min(room, RESCUE_GAP - CLEARANCE);
+            float walk = Walk(spawn.kind, room, (meetsAt - playerTransform.position.z) / playerSpeed, out float wakeAt), z = meetsAt + walk;
             for (int i = 0; i < count; i++)
             {
                 GameObject instance = Spawn(spawn.kind, lane, z + i * spawn.spacing, wave.healthMultiplier);
@@ -233,24 +246,41 @@ public class Spawner : MonoBehaviour
                 if (instance.TryGetComponent(out Gate gate)) laneGate = gate;
                 if (instance.TryGetComponent(out ZombieLogic zombie))
                 {
+                    zombie.WakeAt(wakeAt);
                     laneZombies.Add(zombie);
-                    lastGuardZ = Mathf.Max(lastGuardZ, instance.transform.position.z);
+                    lastGuardZ = Mathf.Max(lastGuardZ, instance.transform.position.z - walk);
                 }
             }
         }
 
         // Last, once every guard is known, including the Loud trait's extras.
-        if (hasRescue && RollForRescue()) SpawnRescue(lane, lastGuardZ + rescueGap);
+        if (hasRescue && RollForRescue()) SpawnRescue(lane, lastGuardZ + RESCUE_GAP);
         return laneGate;
     }
 
-    // How far a zombie walks between waking up and meeting the squad. Starting it this
-    // much farther away makes it arrive on time whatever its speed.
-    private float WalkDistance(SpawnKind kind)
+    // Where the next gate in this lane stands. The wave itself is still the next one here.
+    private float NextGateZ(int lane)
     {
+        for (int i = nextStageWave + 1; i < stage.waves.Count; i++)
+        {
+            foreach (LaneSpawn spawn in lane == 0 ? stage.waves[i].leftLane : stage.waves[i].rightLane)
+            {
+                if (StageData.IsGate(spawn.kind)) return ArrivalZ(stage.waves[i].arrivalTime + spawn.delay);
+            }
+        }
+        return float.PositiveInfinity;
+    }
+
+    // How far a zombie walks between waking up and meeting the squad. Starting it this much farther away makes it
+    // arrive on time whatever its speed. With little room it wakes later, and with little time it is on its way already.
+    private float Walk(SpawnKind kind, float room, float timeLeft, out float wakeAt)
+    {
+        wakeAt = 0f;
         if (!prefabByKind.TryGetValue(kind, out GameObject prefab) || prefab == null) return 0f;
         if (!prefab.TryGetComponent(out ZombieLogic zombie)) return 0f;
-        return zombie.activationDistance * zombie.moveSpeed / (playerSpeed + zombie.moveSpeed);
+        float closing = playerSpeed + zombie.moveSpeed;
+        wakeAt = Mathf.Clamp(room * closing / zombie.moveSpeed, LATEST_WAKE, zombie.activationDistance);
+        return zombie.moveSpeed * Mathf.Min(wakeAt / closing, timeLeft);
     }
     #endregion
 
@@ -315,6 +345,7 @@ public class Spawner : MonoBehaviour
                 Spawn(SpawnKind.Scrap, lane, z);
             }
         }
+        SpawnShamblers(Random.Range(0, 2), Mathf.Min(1 + waveNumber / WAVES_PER_LOOT_ZOMBIE, LOOT_ZOMBIES), waveNumber / 2, distanceBetweenRows * 0.5f);
     }
 
     private void SpawnGauntletWave()
@@ -330,11 +361,8 @@ public class Spawner : MonoBehaviour
 
     private void SpawnRunnerWave()
     {
-        int count = WithExtraZombies(SpawnKind.Runner, waveNumber > 8 ? 2 : 1);
-        for (int i = 0; i < count; i++)
-        {
-            Spawn(SpawnKind.Runner, Random.Range(0, 2), nextSpawnZ + i * zombieSpacing * 1.5f);
-        }
+        int count = WithExtraZombies(SpawnKind.Runner, waveNumber >= LATE_RUNNER_WAVE ? LATE_RUNNERS : RUNNERS);
+        for (int i = 0; i < count; i++) SpawnWalking(SpawnKind.Runner, Random.Range(0, 2), i * zombieSpacing * 1.5f, 1f);
     }
 
     private void SpawnEliteStandoffWave()
@@ -342,18 +370,24 @@ public class Spawner : MonoBehaviour
         int eliteLane = Random.Range(0, 2);
         lastThreatLane = eliteLane;
 
-        Spawn(SpawnKind.Heavy, eliteLane, nextSpawnZ + zombieSpacing, HealthMultiplier(waveNumber));
+        SpawnWalking(SpawnKind.Heavy, eliteLane, zombieSpacing, HealthMultiplier(waveNumber));
         SpawnShamblers(1 - eliteLane, 3, waveNumber / 2);
     }
 
-    private void SpawnShamblers(int lane, int count, int difficultyWave)
+    private void SpawnShamblers(int lane, int count, int difficultyWave, float behind = 0f)
     {
         count = WithExtraZombies(SpawnKind.Shambler, count);
         float multiplier = HealthMultiplier(difficultyWave);
-        for (int i = 0; i < count; i++)
-        {
-            Spawn(SpawnKind.Shambler, lane, nextSpawnZ + i * zombieSpacing, multiplier);
-        }
+        for (int i = 0; i < count; i++) SpawnWalking(SpawnKind.Shambler, lane, behind + i * zombieSpacing, multiplier);
+    }
+
+    // Meets the squad this far behind the front of the row.
+    private void SpawnWalking(SpawnKind kind, int lane, float behind, float multiplier)
+    {
+        float meetsAt = nextSpawnZ + behind;
+        float walk = Walk(kind, ENDLESS_ROOM, (meetsAt - playerTransform.position.z) / playerSpeed, out float wakeAt);
+        GameObject zombie = Spawn(kind, lane, meetsAt + walk, multiplier * ENDLESS_HEALTH);
+        if (zombie != null) zombie.GetComponent<ZombieLogic>().WakeAt(wakeAt);
     }
 
     private float HealthMultiplier(int difficultyWave)

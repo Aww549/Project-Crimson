@@ -32,7 +32,7 @@ Material:
     - _GlowPaint: 1
     - _Gradient: 0.3
     - _Rim: 1
-    - _StepLength: 0.7
+    - _StepLength: 0.9
     - _Sway: 0
     - _Swing: 0.6
     - _Walk: 2

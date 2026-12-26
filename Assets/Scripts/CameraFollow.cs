@@ -110,7 +110,7 @@ public class CameraFollow : MonoBehaviour
             return;
         }
 
-        float targetZoomT = (float)playerManager.survivorCount / survivorCountForMaxOffset;
+        float targetZoomT = (float)playerManager.playerVisuals.Soldiers / survivorCountForMaxOffset; // Those who are seen, not all the firepower.
         targetZoomT = Mathf.Clamp01(targetZoomT);
 
         currentZoomT = Mathf.Lerp(currentZoomT, targetZoomT, Time.deltaTime * zoomSmoothSpeed);

@@ -98,7 +98,7 @@ public class StageData : ScriptableObject
     }
 
     // Listed one by one, because new kinds are appended and gates are no longer next to each other.
-    private static bool IsGate(SpawnKind kind)
+    public static bool IsGate(SpawnKind kind)
     {
         switch (kind)
         {

@@ -11,8 +11,10 @@ public class PlayerVisuals : MonoBehaviour
     /// <summary>Which of the two leaders is played, until players can choose.</summary>
     public const bool IS_LEADER_FEMALE = true;
     // Background shots, from riflemen who are not the one the game shows firing.
-    private const float TRACERS_PER_RIFLEMAN = 0.5f;
-    private const float MAX_TRACERS_PER_SECOND = 3f;
+    private const float TRACERS_PER_RIFLE = 0.45f;
+    private const float MAX_TRACERS_PER_SECOND = 6f;
+    // How many extra rifles it takes until the next soldier joins. In between, those who are there fire faster.
+    private static readonly int[] JOINS_AT = { 1, 3, 6, 10, 15 };
     private const float TRACER_RANGE = 22f;
     private const float MAX_LEAN = 12f;
     private const float LEAN_SPEED = 160f;
@@ -22,7 +24,6 @@ public class PlayerVisuals : MonoBehaviour
 
     [Header("Visual Settings")]
     public GameObject survivorPrefab;
-    public int maxVisualSurvivors = 20;
     [SerializeField] private Transform leaderVisual;
     [SerializeField] private PlayerMovement movement;
 
@@ -35,6 +36,7 @@ public class PlayerVisuals : MonoBehaviour
     private GameObject[] riflemen;
     private Transform[] riflemenVisuals; // Looked up in advance, because the first lookup of each one allocates.
     private readonly List<Transform> visualSurvivors = new List<Transform>();
+    private int rifles;
 
     // Visuals only, because leaning a whole unit would tilt its hitbox and the fire point with it.
     private readonly List<Transform> leaning = new List<Transform>();
@@ -108,7 +110,7 @@ public class PlayerVisuals : MonoBehaviour
         get
         {
             int count = GameDataManager.Instance != null ? SanctuaryRules.StartingRiflemen(GameDataManager.Instance.gameData.combatTrainingLevel) - 1 : 0;
-            int rows = (Mathf.Clamp(count, 0, maxVisualSurvivors) + survivorsPerRow - 1) / survivorsPerRow;
+            int rows = (SoldiersFor(count) + survivorsPerRow - 1) / survivorsPerRow;
             return rows * rowSpacing + SpecialistSquad.Instance.FormationDepth + 0.6f;
         }
     }
@@ -190,12 +192,12 @@ public class PlayerVisuals : MonoBehaviour
     private void ShowTracers()
     {
         int count = visualSurvivors.Count;
-        if (count < 2 || RunManager.Instance == null || RunManager.Instance.State != RunState.Running) return;
+        if (count == 0 || RunManager.Instance == null || RunManager.Instance.State != RunState.Running) return;
 
         nextTracer -= Time.deltaTime;
         if (nextTracer > 0f) return;
         // Uneven gaps, so it never sounds out a rhythm of its own.
-        nextTracer = Mathf.Lerp(0.6f, 1.4f, (float)random.NextDouble()) / Mathf.Min(count * TRACERS_PER_RIFLEMAN, MAX_TRACERS_PER_SECOND);
+        nextTracer = Mathf.Lerp(0.6f, 1.4f, (float)random.NextDouble()) / Mathf.Min(rifles * TRACERS_PER_RIFLE, MAX_TRACERS_PER_SECOND);
 
         int index = random.Next(count);
         if (index == lastShooter) index = (index + 1) % count;
@@ -244,15 +246,14 @@ public class PlayerVisuals : MonoBehaviour
     /// <summary>Call once, before the first AddVisualSurvivor and after the Specialists are in place.</summary>
     public void BuildRiflemen()
     {
-        // Built under an inactive parent, so no collider exists before its rifleman is shown. Even one that is
-        // switched off again at once changes the order of physics callbacks, and with it the games a swarm seed plays.
+        // Built under an inactive parent, so nobody is seen before they join.
         var factory = new GameObject("RiflemenFactory");
         factory.SetActive(false);
 
-        riflemen = new GameObject[maxVisualSurvivors];
-        riflemenVisuals = new Transform[maxVisualSurvivors];
-        visualSurvivors.Capacity = maxVisualSurvivors;
-        leaning.Capacity = leaning.Count + maxVisualSurvivors;
+        riflemen = new GameObject[JOINS_AT.Length];
+        riflemenVisuals = new Transform[riflemen.Length];
+        visualSurvivors.Capacity = riflemen.Length;
+        leaning.Capacity = leaning.Count + riflemen.Length;
         yaws.Capacity = leaning.Capacity;
 #if !SWARM_SIM
         int rank = Rank;
@@ -274,7 +275,7 @@ public class PlayerVisuals : MonoBehaviour
 #if !SWARM_SIM
     private SquadFormation.Spot SpotOf(int index) => SquadFormation.Rifleman(index, survivorsPerRow, positionSpacing, rowSpacing, SpecialistSquad.Instance.FormationDepth);
 
-    // Moves only what is seen, so the hitbox stays on the grid.
+    // Off the grid and a little turned, so nobody stands in a line.
     private void Place(Transform visual, int index)
     {
         SquadFormation.Spot spot = SpotOf(index);
@@ -285,7 +286,7 @@ public class PlayerVisuals : MonoBehaviour
     }
 #endif
 
-    // Where the hitboxes are: a simple grid behind the player, and behind the Specialists if there are any.
+    // A simple grid behind the player, and behind the Specialists if there are any.
     private Vector3 FormationPosition(int index)
     {
         int rowIndex = index / survivorsPerRow;
@@ -295,10 +296,21 @@ public class PlayerVisuals : MonoBehaviour
         return new Vector3(xPos, 0, zPos);
     }
 
-    /// <summary>Shows one more rifleman. Does nothing once everyone is out.</summary>
+    /// <summary>How many soldiers are seen. Firepower counts every rifle, this does not.</summary>
+    public int Soldiers => visualSurvivors.Count;
+
+    private static int SoldiersFor(int rifles)
+    {
+        int soldiers = 0;
+        while (soldiers < JOINS_AT.Length && rifles >= JOINS_AT[soldiers]) soldiers++;
+        return soldiers;
+    }
+
+    /// <summary>One more rifle. Now and then somebody comes with it.</summary>
     public void AddVisualSurvivor()
     {
-        if (visualSurvivors.Count >= riflemen.Length) return;
+        rifles++;
+        if (SoldiersFor(rifles) <= visualSurvivors.Count) return;
 
         int index = visualSurvivors.Count;
         GameObject rifleman = riflemen[index];
@@ -309,9 +321,8 @@ public class PlayerVisuals : MonoBehaviour
 #else
         AddLeaning(visual, SpotOf(index).yaw);
 #endif
-        // In this order: where a collider first appears also decides the order of physics callbacks.
-        rifleman.SetActive(true);
         rifleman.transform.localPosition = FormationPosition(index);
+        rifleman.SetActive(true);
     }
 
     /// <summary>The end of the leader's barrel, in the world.</summary>
@@ -323,8 +334,7 @@ public class PlayerVisuals : MonoBehaviour
         CombatFx.MuzzleFlash(leaderVisual, LEADER_MUZZLE_OFFSET);
         if (visualSurvivors.Count == 0) return;
 
-        // Spawns share this generator, so dropping the call would change which game every swarm seed plays.
-        lastShooter = Random.Range(0, visualSurvivors.Count);
+        lastShooter = random.Next(visualSurvivors.Count);
         CombatFx.MuzzleFlash(riflemenVisuals[lastShooter], MUZZLE_OFFSET);
     }
 }

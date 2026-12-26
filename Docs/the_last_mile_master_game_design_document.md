@@ -51,13 +51,13 @@ The entire game operates as a single closed loop using **one progression currenc
 ### 2-Lane Spatial Design & Controls
 * **50/50 Lane Split:** The road is divided cleanly into Left and Right lanes, optimized for immediate split-second readability in Portrait (9:16) orientation.
 * **Snap Movement:** Crisp Left/Right lane switching (swipe, tap sides, or hold and drag left and right without lifting on mobile; `A`/`D` or Arrow keys on PC).
-* **Autonomous Forward Fire:** The player's lead defender and accompanying riflemen automatically fire straight down their current lane. Adding mid-run riflemen visually expands the firing line behind the leader to communicate escalating fire rate.
+* **Autonomous Forward Fire:** The player's lead defender and accompanying riflemen automatically fire straight down their current lane. Every rifle counts for the firepower, but at most **5 soldiers** are ever seen, so the squad stays readable: one joins at 1, 3, 6, 10 and 15 extra rifles. In between, those who are there fire faster.
 
 ### Late-Lane Swarm Convergence (Damage Rule)
 Players must actively manage **both** lanes rather than camping one side. Once any surviving zombie in *either* lane crosses a close-range threshold near the bottom of the screen, it breaks out of its lane and lunges directly toward the player's squad to attack. This makes missed enemies visually intuitive in any location while preserving tight 2-lane triage pressure.
 
 ### Enemy Archetypes & Pacing
-Waves escalate dynamically across each stage and include brief **Breather Waves** to maintain rhythm and fairness. Distinct archetypes force constant target-priority decisions:
+Waves escalate dynamically across each stage and include brief **Breather Waves** to maintain rhythm and fairness. The road never feels empty: zombies wake at the edge of the mist, about 110 m away, and come at the squad (Shambler 2.2 m/s, Heavy and Spitter 1.5, Runner 7). A pack always waits behind the last gates before a boss, and every loot row in Endless brings a few zombies. Nobody walks through a gate or through a survivor they guard. Distinct archetypes force constant target-priority decisions:
 * **Normal (Shambler):** Baseline horde threat that creates stack depth in a lane.
 * **Fast Runner:** High-speed sprinter that punishes autopilot and forces urgent lane snaps.
 * **Heavy Tank:** High-HP anchor that absorbs sustained gunfire and body-blocks shots meant for threats behind it.
@@ -170,7 +170,7 @@ Sanctuary is a pre-built, single-screen hub—not a freeform grid base-builder. 
 ### The Four Sanctuary Buildings
 * **Armory (Firepower):**
   * *Fortify Ammo:* Permanently raises starting bullet damage floor.
-  * *Combat Training:* Permanently raises the number of riflemen the squad starts with.
+  * *Combat Training:* Permanently raises the number of rifles the squad starts with.
 * **Hospital (Survivability & Trauma Care):**
   * *First Aid Kit:* Permanently raises starting squad HP and shield capacity.
   * *Rescue Stabilization:* Houses newly extracted Specialists recovering for 1 run.

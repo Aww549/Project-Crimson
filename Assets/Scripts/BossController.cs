@@ -18,7 +18,7 @@ public class BossController : EnemyTarget
 
     private const int BATCHES = 2;
     private const float BATCH_INTERVAL = 3.5f;
-    private const float SUPPORT_DISTANCE = 45f;
+    private const float SUPPORT_DISTANCE = 51f; // About 3.6 seconds before a Shambler lunges.
     private const float SUPPORT_HEALTH_PER_CYCLE = 0.2f;
 
     private const float WARNING_SCALE_PER_CYCLE = 0.88f;

@@ -53,6 +53,7 @@ public static partial class CampArt
         walker.SetFloat("_Bob", 0.03f);
         prowler.CopyPropertiesFromMaterial(CombatArt.Load("Zombie"));
         prowler.SetFloat("_Walk", 4f);
+        prowler.SetFloat("_StepLength", 0.7f); // It only shuffles past.
         Material halo = CombatArt.Make("CampHalo", "The Last Mile/Camp Halo");
         halo.SetColor("_BaseColor", new Color(1f, 0.8f, 0.5f, 0.36f)); // Faint: it hints, the sign says.
         // The one building the player is sent to, and the one under a finger.
