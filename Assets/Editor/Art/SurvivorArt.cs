@@ -77,8 +77,10 @@ public static class SurvivorArt
     /// <summary>Both arms, holding a gun. Sleeves run from 0, bare, to 1, down to the wrist.</summary>
     public static void Arms(MeshKit kit, Person who, float sleeve, Color gloves)
     {
+        int first = kit.TriangleCount;
         Arm(kit, who, 1, new Vector3(0.31f * who.Wide, 1.19f, 0.09f), new Vector3(0.12f, 1.2f, 0.33f), sleeve, gloves);
         Arm(kit, who, -1, new Vector3(-0.27f * who.Wide, 1.17f, 0.23f), new Vector3(0.05f, 1.23f, 0.6f), sleeve, gloves);
+        kit.HeldSince(first);
     }
 
     public static void Arm(MeshKit kit, Person who, int side, Vector3 elbow, Vector3 hand, float sleeve, Color gloves, float swing = 0f)
@@ -103,6 +105,18 @@ public static class SurvivorArt
             kit.Paint(color).Box(Vector3.zero, new Vector3(0.16f, 0.09f, 0.21f) * size, 0.03f, default, 0.8f, 0.85f);
             if (size > 1.05f) kit.Paint(color * 0.88f).Brick(new Vector3(side * 0.05f, -0.07f, 0f) * size, new Vector3(0.1f, 0.1f, 0.19f) * size, 0.02f);
             if (trim.a > 0f) kit.Paint(trim).Brick(new Vector3(side * 0.082f, -0.025f, 0f) * size, new Vector3(0.028f, 0.05f, 0.225f) * size, 0.008f);
+        }
+        kit.At(Vector3.zero);
+    }
+
+    /// <summary>Sanctuary, painted on by hand: a roof over a door. Seen from behind.</summary>
+    public static void Mark(MeshKit kit, Vector3 at, Color color)
+    {
+        kit.At(at).Limb(0f).Paint(color);
+        foreach (int side in new[] { -1, 1 })
+        {
+            kit.Brick(new Vector3(side * 0.034f, 0.05f, 0f), new Vector3(0.1f, 0.024f, 0.012f), 0f, new Vector3(0f, 0f, side * -38f));
+            kit.Brick(new Vector3(side * 0.058f, -0.02f, 0f), new Vector3(0.024f, 0.1f, 0.012f), 0f);
         }
         kit.At(Vector3.zero);
     }
@@ -309,6 +323,7 @@ public static class SurvivorArt
     /// </summary>
     public static void Hold(MeshKit kit, Gun gun, float reach = 1.12f)
     {
+        int first = kit.TriangleCount;
         kit.At(new Vector3(0.08f, 1.27f, reach - 1.12f)).Limb(0f);
         switch (gun)
         {
@@ -349,7 +364,7 @@ public static class SurvivorArt
                 kit.Paint(GUN * 0.9f).Brick(new Vector3(0f, -0.13f, 0.56f), new Vector3(0.05f, 0.19f, 0.08f), 0.015f, new Vector3(-10f, 0f, 0f));
                 break;
         }
-        kit.At(Vector3.zero);
+        kit.HeldSince(first).At(Vector3.zero);
     }
     #endregion
 }

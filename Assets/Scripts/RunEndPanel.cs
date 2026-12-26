@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -5,16 +6,18 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The results, all on one screen. This part of the road map comes out of the mist the run ended in, with the title above it.
+/// The results, all on one screen. A torn piece of the road map lies in the mist the run ended in, with the title above it.
 /// Below, on a steel shutter as in the campaign view: what the run paid and the ad that doubles it, the squad with whoever was
 /// hurt, and the ways on. On a wide screen the shutter stands on the right. Nothing is ever locked. If going on would cost a
 /// Specialist, the button says who, and takes a second tap. Built when the run ends, so the run itself pays nothing.
 /// </summary>
 public class RunEndPanel : MonoBehaviour
 {
-    private const string TITLE_PAINT = "UI/TitlePaint", MIST = "Mist/Sheet", RIM = "Mist/Rim", SHADE = "Mist/Shade";
+    private const string TITLE_PAINT = "UI/TitlePaint", COVER = "Mist/Sheet", GROUND = "Mist/Ground", TORN = "Mist/Torn", WISPS = "Mist/Wisps";
     private static readonly Color DEFEAT_DARK = new Color(0.055f, 0.022f, 0.024f);
-    private const float NIGHT = 0.24f; // How dark the mist gets around the map, so the title stands out.
+    private static readonly Color DEFEAT_MIST = new Color(0.27f, 0.085f, 0.075f);
+    private const float CLOSE_SECONDS = 0.55f; // The mist comes back before the next run.
+    private const float PAPER_SIDE = 14f, PAPER_BELOW = 60f;
     private static readonly VertexGradient VICTORY_TITLE = Gradient(new Color32(255, 243, 218, 255), new Color32(242, 154, 56, 255)); // As on the main menu.
     private static readonly VertexGradient DEFEAT_TITLE = Gradient(new Color32(246, 120, 92, 255), new Color32(172, 26, 22, 255));
 
@@ -23,7 +26,6 @@ public class RunEndPanel : MonoBehaviour
     private const float WIDEST = 900f, SIDE = 40f;
     private const float TITLE = 140f, TITLE_TOP = 26f, METERS = 84f;
     private const float SHUTTER_TOP = 44f, SHUTTER_BOTTOM = 30f, BELOW = 300f, FOOT = 34f; // It goes on below the safe area.
-    private const float OVERLAP = 60f; // The map goes on behind the shutter, so its rim stays hidden there.
     private const float PORTRAIT = 104f, NAME = 36f, STATE = 32f;
     private const float SPACING = 14f;
     private const float NEWS_LINE = 48f;
@@ -44,6 +46,8 @@ public class RunEndPanel : MonoBehaviour
     private RosterOutcome outcome;
     private MenuFactory factory;
     private RectTransform column, root, safeArea, shutter, mapArea;
+    private MapStrip strip;
+    private bool isLeaving;
     private bool isWide;
     private float width;
     private CountUpText amountCounter;
@@ -85,23 +89,26 @@ public class RunEndPanel : MonoBehaviour
         factory = new MenuFactory(buttonPrefab, titleFont);
         isWide = ScreenShape.IsWide;
         root = MenuFactory.FullScreen(transform, "Content");
-        // The camera is still in the mist of the sector. After a defeat it only gets dark.
+        // The camera is still in the mist of the sector. After a defeat it is dark and red.
         BiomeLook look = RunManager.Instance.Look;
-        Color mist = result.victory && look != null ? look.fogColor : DEFEAT_DARK, night = result.victory ? mist * NIGHT : DEFEAT_DARK;
-        mist.a = night.a = 1f;
-        root.gameObject.AddComponent<Image>().color = night; // Also catches taps meant for the HUD.
+        Color mist = result.victory && look != null ? look.fogColor : DEFEAT_MIST;
+        mist.a = 1f;
+        root.gameObject.AddComponent<Image>().color = mist * 0.5f; // Also catches taps meant for the HUD.
         mood = root.gameObject.AddComponent<RunEndMood>();
         Rect screen = ((RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform).rect;
         width = Mathf.Min(WIDEST, isWide ? screen.width * 0.5f - 2f * SIDE : screen.width - 2f * SIDE);
 
-        // From the back to the front: the map, the dark around it, blood, mist, the title and the shutter.
+        // From the back to the front: the mist it lies in, the map with its torn edge, wisps that drift over it, blood, and the
+        // mist everything comes out of. Then the title and the shutter.
+        Sheet(root, "Ground", GROUND, mist);
         mapArea = MenuFactory.FullScreen(root, "Map Area");
-        BuildMap();
-        Sheet(mapArea, "Rim", RIM, night);
-        RectTransform shade = MenuFactory.TopStrip(mapArea, "Shade", 0f, (TITLE_TOP + TITLE + (result.isEndless ? METERS : 0f)) * 1.9f);
-        MenuFactory.Plate(shade, null, new Color(night.r, night.g, night.b, 0.97f)).material = Resources.Load<Material>(SHADE);
+        if (BuildMap())
+        {
+            Sheet(mapArea, "Torn", TORN, mist);
+            Sheet(root, "Wisps", WISPS, Color.Lerp(mist, Color.white, result.victory ? 0.12f : 0f));
+        }
         if (!result.victory) mood.Bleed(root);
-        Image cover = Sheet(root, "Mist", MIST, mist);
+        Image cover = Sheet(root, "Mist", COVER, mist);
 
         safeArea = MenuFactory.FullScreen(root, "SafeArea");
         safeArea.gameObject.AddComponent<SafeAreaFitter>();
@@ -171,26 +178,34 @@ public class RunEndPanel : MonoBehaviour
     {
         Canvas.ForceUpdateCanvases();
         LayoutRebuilder.ForceRebuildLayoutImmediate(column);
+        Rect safe = safeArea.rect;
+        float low = root.InverseTransformPoint(safeArea.TransformPoint(safe.min)).y - root.rect.yMin, high = root.rect.yMax - root.InverseTransformPoint(safeArea.TransformPoint(safe.max)).y;
+        float top = high + TitleRoom;
         if (isWide)
         {
-            mapArea.offsetMax = new Vector2(-(width + 2f * SIDE + root.rect.xMax - EdgeOf(safeArea, 1f)) + OVERLAP, 0f);
+            mapArea.offsetMin = new Vector2(PAPER_SIDE, PAPER_SIDE);
+            mapArea.offsetMax = new Vector2(-(width + 2f * SIDE + root.rect.xMax - EdgeOf(safeArea, 1f)) + PAPER_BELOW, -top);
             return;
         }
         float height = column.rect.height + SHUTTER_TOP + SHUTTER_BOTTOM;
         shutter.offsetMax = new Vector2(0f, shutter.offsetMin.y + height);
-        float low = root.InverseTransformPoint(safeArea.TransformPoint(safeArea.rect.min)).y - root.rect.yMin;
-        mapArea.offsetMin = new Vector2(0f, low + height - OVERLAP);
+        mapArea.offsetMin = new Vector2(PAPER_SIDE, low + height - PAPER_BELOW);
+        mapArea.offsetMax = new Vector2(-PAPER_SIDE, -top);
     }
+
+    // The paper begins below the title.
+    private float TitleRoom => TITLE_TOP + TITLE + (result.isEndless ? METERS : 0f) - 6f;
 
     private float EdgeOf(RectTransform rect, float side) => root.InverseTransformPoint(rect.TransformPoint(new Vector3(Mathf.Lerp(rect.rect.xMin, rect.rect.xMax, side), 0f, 0f))).x;
 
     // Not without a save, or for a stage that is not on it.
-    private void BuildMap()
+    private bool BuildMap()
     {
-        if (Data == null || (!result.isEndless && result.stageNumber == 0)) return;
-        // What has to be seen keeps clear of the title, the rim and the shutter.
-        float top = TITLE_TOP + TITLE + (result.isEndless ? METERS : 0f) + 34f;
-        MapStrip.Create(factory, mapArea, result, Data, new Vector4(64f, OVERLAP + 44f, isWide ? OVERLAP + 40f : 64f, top));
+        if (Data == null || (!result.isEndless && result.stageNumber == 0)) return false;
+        // What has to be seen keeps clear of the torn edge and the shutter.
+        const float EDGE = 76f;
+        strip = MapStrip.Create(factory, mapArea, result, Data, new Vector4(EDGE, isWide ? EDGE : PAPER_BELOW + 34f, isWide ? PAPER_BELOW + 34f : EDGE, EDGE + 8f));
+        return true;
     }
 
     // How far, and how that compares.
@@ -279,9 +294,9 @@ public class RunEndPanel : MonoBehaviour
         amountCounter = CountUpText.On(amounts);
         if (result.isEndless)
         {
-            TextMeshProUGUI stats = PayoutLabel("Stats", PAYOUT_PADDING + linesHeight, PAYOUT_STATS, 32f, TextAlignmentOptions.Left);
+            TextMeshProUGUI stats = PayoutLabel("Stats", PAYOUT_PADDING + linesHeight, PAYOUT_STATS, 30f, TextAlignmentOptions.Left);
             stats.color = MenuFactory.MUTED_COLOR;
-            stats.text = Record("time", $"{result.seconds / 60}:{result.seconds % 60:00}", result.records.time) + "   " + Record("kills", result.kills.ToString(), result.records.kills);
+            stats.text = Record("time", $"{result.seconds / 60}:{result.seconds % 60:00}", result.records.time) + "  " + Record("kills", result.kills.ToString(), result.records.kills);
         }
 
         doubleButton = AddButton(part, "Double Scrap", 0f, DOUBLE_WIDTH, WatchForDoubleScrap);
@@ -588,8 +603,21 @@ public class RunEndPanel : MonoBehaviour
             foreach (Survivor specialist in dismissed) RosterRules.Dismiss(Data, specialist);
             GameDataManager.Instance.SaveGame();
         }
+        StartCoroutine(GoOn(next.Value));
+    }
+
+    // Moves in on the next stage while the mist closes over it.
+    private IEnumerator GoOn(int next)
+    {
+        if (isLeaving) yield break;
+        isLeaving = true;
+        glow.IsOn = false;
+        foreach (Button button in root.GetComponentsInChildren<Button>()) button.interactable = false;
+        if (strip != null) strip.Approach(Mathf.Max(0, next), CLOSE_SECONDS);
+        mood.Close(CLOSE_SECONDS);
+        for (float left = CLOSE_SECONDS; left > 0f; left -= Mathf.Min(Time.unscaledDeltaTime, 1f / 30f)) yield return null;
         Time.timeScale = 1f;
-        SceneTransitionManager.Instance.LoadHighwayScene(next.Value);
+        SceneTransitionManager.Instance.LoadHighwayScene(next);
     }
 
     private static string Cost(List<Survivor> untreated, List<Survivor> dismissed)

@@ -37,7 +37,7 @@ public static partial class GateArt
         Arch(log, gate, "Gate_Overdrive", ORANGE, AmmoBelt);
         Sprite pierce = ReadabilityArtGenerator.SavePierceIcon();
         Edit("Gate_Overdrive", root => Find(root.transform, "Icon").GetComponent<SpriteRenderer>().sprite = pierce);
-        Arch(log, gate, "Gate_Shield", CYAN, Dome);
+        Arch(log, gate, "Gate_Shield", CYAN, PlateRow);
         Arch(log, gate, "Gate_CooldownReset", VIOLET, BrokenRing);
         Shutter(log, gate);
         Props(log, gate);
@@ -258,30 +258,25 @@ public static partial class GateArt
         kit.At(Vector3.zero);
     }
 
-    // Plated like a row of riot shields, over the heads of whoever runs through, for the gate that shields them.
-    private static void Dome(MeshKit kit, Color color)
+    // Plates of the squad's own shield, one over the other like scales, in the blue of its rim.
+    private static void PlateRow(MeshKit kit, Color color)
     {
-        const int SIDES = 12, ROWS = 3;
-        const float FLOOR = 3.1f, DEEP = 1.02f, STEP = 27f;
-        Vector3 On(float side, float climb, float size)
+        const float FLOOR = 3.1f, DEEP = 0.62f;
+        const int PLATES = 5;
+        foreach (float y in new[] { FLOOR + 0.35f, FLOOR + 1.05f }) kit.Paint(GUNMETAL).Bone(new Vector3(-1.85f, y - 0.12f, DEEP + 0.14f), new Vector3(1.85f, y - 0.12f, DEEP + 0.14f), 0.06f, 0.06f, 5);
+        for (int side = -1; side <= 1; side += 2) kit.Paint(GUNMETAL * 0.85f).Bone(new Vector3(side * 1.85f, 0.1f, DEEP + 0.14f), new Vector3(side * 1.85f, FLOOR + 1.1f, DEEP + 0.14f), 0.06f, 0.06f, 4);
+        for (int i = 0; i < PLATES; i++)
         {
-            float turn = side * 2f * Mathf.PI / SIDES, up = climb * Mathf.Deg2Rad;
-            return new Vector3(Mathf.Cos(turn) * Mathf.Cos(up) * 1.95f * size, FLOOR + Mathf.Sin(up) * 2.15f * size, DEEP + Mathf.Sin(turn) * Mathf.Cos(up) * 0.85f * size);
+            float from = i - (PLATES - 1) * 0.5f, front = Mathf.Abs(from) * 0.05f;
+            kit.At(new Vector3(from * 0.78f, FLOOR + 0.82f - Mathf.Abs(from) * 0.14f, DEEP + front), new Vector3(-6f, 0f, from * -5f));
+            kit.Paint(STEEL * 0.75f).Box(Vector3.zero, new Vector3(0.92f, 1.4f, 0.1f), 0.03f, default, 0.9f);
+            kit.Paint(kit.Vary(color, 0.09f)).Box(new Vector3(0f, 0f, -0.045f), new Vector3(0.78f, 1.22f, 0.05f), 0.02f, default, 0.9f);
+            // A slit to look through, bolts, and paint that has come off below.
+            kit.Paint(DARK).Slab(0f, 0.3f, -0.075f, 0.48f, 0.1f, 0.012f);
+            foreach (float x in new[] { -0.3f, 0.3f }) foreach (float y in new[] { -0.48f, 0.5f }) kit.Paint(STEEL * 1.2f).Slab(x, y, -0.08f, 0.08f, 0.08f, 0.03f);
+            kit.Paint(STEEL * 0.6f).Slab(new Vector3(kit.Range(-0.2f, 0.2f), kit.Range(-0.4f, -0.1f), -0.073f), new Vector3(kit.Range(0.16f, 0.32f), 0.05f, 0.01f), new Vector3(0f, 0f, kit.Range(-40f, 40f)));
         }
-
-        var profile = new Vector2[ROWS + 1];
-        for (int row = 0; row <= ROWS; row++) profile[row] = new Vector2(Mathf.Cos(row * STEP * Mathf.Deg2Rad), Mathf.Sin(row * STEP * Mathf.Deg2Rad)) * 0.97f;
-        kit.Paint(DARK).Lathe(new Vector3(0f, FLOOR, DEEP), default, new Vector3(1.95f, 2.15f, 0.85f), SIDES, false, profile);
-        for (int row = 0; row < ROWS; row++)
-        for (int i = 0; i < SIDES; i++)
-        {
-            float from = i + 0.55f, to = i + 1.45f, low = row * STEP + 1.5f, high = (row + 1) * STEP - 1.5f;
-            Vector3 a = On(from, low, 1f), b = On(to, low, 1f), c = On(to, high, 1f), d = On(from, high, 1f);
-            kit.Paint(kit.Vary(color, 0.07f)).Patch((a + c) * 0.5f - new Vector3(0f, FLOOR, DEEP), a, b, c, d);
-        }
-        // The rim, and the two posts it stands on.
-        for (int i = 0; i < SIDES; i++) kit.Paint(STEEL * 0.8f).Bone(On(i + 0.5f, 0f, 1.01f), On(i + 1.5f, 0f, 1.01f), 0.055f, 0.055f, 4);
-        for (int side = -1; side <= 1; side += 2) kit.Paint(GUNMETAL * 0.85f).Bone(new Vector3(side * 1.92f, 0.1f, DEEP), new Vector3(side * 1.92f, FLOOR, DEEP), 0.06f, 0.06f, 4);
+        kit.At(Vector3.zero);
     }
 
     // Goes around the sign and starts over, for the gate that readies the skill again.

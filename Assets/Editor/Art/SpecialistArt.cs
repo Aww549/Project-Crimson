@@ -4,12 +4,12 @@ using static SurvivorArt;
 /// <summary>
 /// The three Specialist classes at their three Tiers. The class is the outline: the Sniper is a tall cloak with a rifle case
 /// above the shoulder, the Engineer a square box with a mast, the Grenadier a broad block with a drum. The Tier is how much
-/// is on it: bare, then vest and pack, then full armor with gold.
+/// is on it: bare, then vest and pack, then dark steel plates with gold.
 /// </summary>
 public static class SpecialistArt
 {
     // The colors of their roster cards, as cloth.
-    private static readonly Color PLUM = new Color(0.68f, 0.52f, 0.74f), WHITE = new Color(0.93f, 0.95f, 0.96f), OLIVE = new Color(0.6f, 0.62f, 0.36f);
+    private static readonly Color PLUM = new Color(0.68f, 0.52f, 0.74f), SHIRT = new Color(0.86f, 0.79f, 0.66f), PLATE = new Color(0.4f, 0.42f, 0.46f), OLIVE = new Color(0.6f, 0.62f, 0.36f);
     private static readonly Color DARK_PLUM = new Color(0.36f, 0.28f, 0.38f), HAZARD = new Color(1f, 0.6f, 0.14f), STEEL = new Color(0.5f, 0.55f, 0.6f), DARK_OLIVE = new Color(0.36f, 0.37f, 0.25f);
 
     // Where all three hold their weapon. SpecialistSquad shows the flash here.
@@ -41,7 +41,7 @@ public static class SpecialistArt
         else DrumLauncher(kit, tier);
         // Muzzle up, its butt on the ground.
         Matrix4x4 lean = Matrix4x4.TRS(new Vector3(kind == SpecialistClass.Grenadier ? 0.5f : 0.4f, kind == SpecialistClass.Sniper ? 0.2f : 0f, 0.08f), Quaternion.Euler(-6f, 0f, -7f) * Quaternion.Euler(-90f, 0f, 0f), Vector3.one);
-        return kit.MoveSince(first, lean * Matrix4x4.Translate(new Vector3(-0.08f, -1.28f, 0f)));
+        return kit.MoveSince(first, lean * Matrix4x4.Translate(new Vector3(-0.08f, -1.28f, 0f))).PutDown();
     }
 
     // Around the fire: on the knees, held out to the warmth, or folded.
@@ -91,7 +91,7 @@ public static class SpecialistArt
         }
         if (tier == 3)
         {
-            Shoulders(kit, who, WHITE * 0.92f, 1.2f, GOLD);
+            Shoulders(kit, who, PLATE, 1.2f, GOLD);
             if (isOnDuty) kit.Paint(GOLD).Lathe(new Vector3(0f, 1.6f, -0.005f), new Vector3(-10f, 0f, 0f), new Vector3(1f, 1f, 1.05f), 8, false, new Vector2(0.187f, -0.012f), new Vector2(0.187f, 0.022f)); // Around the hood.
         }
         if (isSeated)
@@ -106,15 +106,16 @@ public static class SpecialistArt
     // The butt sits well behind the shoulder, so the muzzle stays clear of the leader in front.
     private static void LongRifle(MeshKit kit, int tier)
     {
+        int first = kit.TriangleCount;
         kit.At(new Vector3(0.08f, 1.28f, 0f));
-        Color body = tier == 3 ? WHITE * 0.85f : tier == 2 ? DARK_PLUM * 1.5f : WOOD;
+        Color body = tier == 3 ? WOOD * 0.72f : tier == 2 ? DARK_PLUM * 1.5f : WOOD;
         kit.Paint(body).Brick(new Vector3(0f, -0.03f, -0.02f), new Vector3(0.07f, 0.15f, 0.34f), 0.02f, new Vector3(-6f, 0f, 0f), 1f, 0.9f).Brick(new Vector3(0f, 0f, 0.34f), new Vector3(0.08f, 0.12f, 0.46f), 0.02f);
         kit.Paint(GUN).Bone(new Vector3(0f, 0.01f, 0.5f), new Vector3(0f, 0.01f, REACH), 0.036f, 0.03f, 5);
         kit.Paint(tier == 3 ? GOLD : GUN * 0.8f).Bone(new Vector3(0f, 0.01f, REACH - 0.12f), new Vector3(0f, 0.01f, REACH), 0.055f, 0.055f, 6);
         float scope = 0.036f + tier * 0.012f;
         kit.Paint(GUN * 1.3f).Tube(new Vector3(0f, 0.14f, 0.1f), new Vector3(0f, 0.14f, 0.36f + tier * 0.05f), scope, scope * 1.25f, 6);
         if (tier >= 2) for (int side = -1; side <= 1; side += 2) kit.Paint(GUN).Bone(new Vector3(side * 0.02f, -0.02f, 0.72f), new Vector3(side * 0.13f, -0.2f, 0.68f), 0.018f, 0.014f, 4);
-        kit.At(Vector3.zero);
+        kit.HeldSince(first).At(Vector3.zero);
     }
     #endregion
 
@@ -123,7 +124,7 @@ public static class SpecialistArt
     private static void Engineer(MeshKit kit, int tier, bool isFemale, Pose pose)
     {
         bool isSeated = pose == Pose.Seated, isOnDuty = pose == Pose.Road;
-        var who = new Person { isFemale = isFemale, hasTintedSkin = true, skin = isFemale ? TAN : FAIR, hair = isFemale ? BLACK_HAIR : RED_HAIR, cut = isFemale ? Hair.Tail : Hair.Short, headgear = Hat.HardHat, hat = tier == 3 ? WHITE : HAZARD, top = WHITE * 0.9f, legs = new Color(0.38f, 0.46f, 0.56f), bulk = 1.04f };
+        var who = new Person { isFemale = isFemale, hasTintedSkin = true, skin = isFemale ? TAN : FAIR, hair = isFemale ? BLACK_HAIR : RED_HAIR, cut = isFemale ? Hair.Tail : Hair.Short, headgear = Hat.HardHat, hat = tier == 3 ? HAZARD * 1.02f : HAZARD, top = SHIRT * 0.96f, legs = new Color(0.38f, 0.46f, 0.56f), bulk = 1.04f };
         Legs(kit, who, true, tier == 1 ? STRAP * 1.3f : STEEL);
         Torso(kit, who);
         // Work braces at Tier 1, a hazard vest from Tier 2.
@@ -134,7 +135,7 @@ public static class SpecialistArt
         // The box: square, hard edged and wider at each Tier.
         float wide = 0.4f + tier * 0.05f, high = 0.4f + tier * 0.045f, deep = 0.23f + tier * 0.02f, back = -0.15f - deep * 0.5f;
         kit.At(new Vector3(0f, 1.27f, back), new Vector3(3f, 0f, 0f)).Limb(0f);
-        kit.Paint(tier == 1 ? STEEL : WHITE * 0.92f).Box(Vector3.zero, new Vector3(wide, high, deep), 0.025f);
+        kit.Paint(tier == 1 ? STEEL : tier == 2 ? new Color(0.62f, 0.4f, 0.24f) : PLATE * 1.15f).Box(Vector3.zero, new Vector3(wide, high, deep), 0.025f);
         kit.Paint(tier == 1 ? STEEL * 0.7f : STEEL * 0.8f).Brick(new Vector3(0f, -0.02f, -deep * 0.5f - 0.01f), new Vector3(wide * 0.7f, high * 0.6f, 0.05f), 0.01f);
         for (int i = -1; i <= 1; i++) kit.Paint(GUN).Slab(new Vector3(0f, i * 0.07f - 0.02f, -deep * 0.5f - 0.04f), new Vector3(wide * 0.55f, 0.03f, 0.012f));
         for (int side = -1; side <= 1; side += 2) kit.Paint(HAZARD).Brick(new Vector3(side * (wide * 0.5f - 0.03f), high * 0.5f, 0f), new Vector3(0.06f, 0.035f, deep + 0.02f), 0.008f);
@@ -142,8 +143,8 @@ public static class SpecialistArt
 
         if (tier == 3)
         {
-            Shoulders(kit, who, WHITE, 1.2f, GOLD);
-            kit.At(Vector3.zero).Paint(WHITE * 0.95f).Brick(new Vector3(0f, 1.34f, 0.235f), new Vector3(0.32f, 0.22f, 0.06f), 0.02f, new Vector3(8f, 0f, 0f), 1.1f);
+            Shoulders(kit, who, PLATE, 1.2f, GOLD);
+            kit.At(Vector3.zero).Paint(PLATE * 1.1f).Brick(new Vector3(0f, 1.34f, 0.235f), new Vector3(0.32f, 0.22f, 0.06f), 0.02f, new Vector3(8f, 0f, 0f), 1.1f);
             if (isOnDuty) kit.Paint(GOLD).Lathe(new Vector3(0f, 1.675f, 0.07f), default, new Vector3(1f, 1f, 1.12f), 8, false, new Vector2(0.173f, 0.02f), new Vector2(0.168f, 0.05f));
         }
         if (isSeated) RestingArms(kit, who, 0.6f, HAZARD * 0.85f, SpecialistClass.Engineer);
@@ -152,7 +153,9 @@ public static class SpecialistArt
         kit.At(Vector3.zero).Paint(STRAP * 1.2f).Brick(new Vector3(0.21f, 0.98f, -0.02f), new Vector3(0.1f, 0.17f, 0.17f), 0.02f).Brick(new Vector3(-0.21f, 0.98f, -0.02f), new Vector3(0.1f, 0.17f, 0.17f), 0.02f);
         if (isSeated) return;
         Hold(kit, Gun.Carbine, REACH);
+        int sight = kit.TriangleCount;
         if (tier >= 2) kit.At(new Vector3(0.08f, 1.27f, 0f)).Paint(HAZARD).Brick(new Vector3(0f, 0.09f, 0.38f), new Vector3(0.09f, 0.08f, 0.2f), 0.015f).At(Vector3.zero);
+        kit.HeldSince(sight);
     }
 
     // A whip aerial, then a dish, then a sentry's sensor head between two panels.
@@ -169,11 +172,11 @@ public static class SpecialistArt
         }
         if (tier == 2)
         {
-            kit.Paint(WHITE).Lathe(new Vector3(x, top, 0.02f), new Vector3(62f, 0f, 0f), Vector3.one, 8, false, new Vector2(0.03f, -0.05f), new Vector2(0.16f, 0.02f), new Vector2(0.17f, 0.04f), new Vector2(0.02f, 0f));
+            kit.Paint(STEEL * 1.25f).Lathe(new Vector3(x, top, 0.02f), new Vector3(62f, 0f, 0f), Vector3.one, 8, false, new Vector2(0.03f, -0.05f), new Vector2(0.16f, 0.02f), new Vector2(0.17f, 0.04f), new Vector2(0.02f, 0f));
             kit.Paint(HAZARD).Brick(new Vector3(x, top + 0.02f, 0.1f), new Vector3(0.05f, 0.05f, 0.09f), 0.01f);
             return;
         }
-        kit.Paint(WHITE).Box(new Vector3(0f, top, 0f), new Vector3(0.2f, 0.15f, 0.2f), 0.03f);
+        kit.Paint(HAZARD).Box(new Vector3(0f, top, 0f), new Vector3(0.2f, 0.15f, 0.2f), 0.03f);
         kit.Paint(GUN).Brick(new Vector3(0f, top, 0.1f), new Vector3(0.14f, 0.08f, 0.05f), 0.015f);
         for (int side = -1; side <= 1; side += 2)
         {
@@ -188,7 +191,7 @@ public static class SpecialistArt
     private static void Grenadier(MeshKit kit, int tier, bool isFemale, Pose pose)
     {
         bool isSeated = pose == Pose.Seated, isOnDuty = pose == Pose.Road;
-        var who = new Person { isFemale = isFemale, hasTintedSkin = true, skin = isFemale ? BROWN : TAN, hair = isFemale ? RED_HAIR : BLACK_HAIR, cut = !isFemale ? Hair.None : tier == 3 ? Hair.Braid : Hair.Bun, headgear = tier == 3 ? Hat.Helmet : Hat.Bandana, hat = tier == 3 ? OLIVE : HAZARD * 0.95f, top = tier == 1 ? WHITE * 0.85f : OLIVE, legs = DARK_OLIVE * 1.15f, bulk = isFemale ? 1.38f : 1.32f };
+        var who = new Person { isFemale = isFemale, hasTintedSkin = true, skin = isFemale ? BROWN : TAN, hair = isFemale ? RED_HAIR : BLACK_HAIR, cut = !isFemale ? Hair.None : tier == 3 ? Hair.Braid : Hair.Bun, headgear = tier == 3 ? Hat.Helmet : Hat.Bandana, hat = tier == 3 ? OLIVE : HAZARD * 0.95f, top = tier == 1 ? SHIRT * 0.95f : OLIVE, legs = DARK_OLIVE * 1.15f, bulk = isFemale ? 1.38f : 1.32f };
         Legs(kit, who, tier >= 2, DARK_OLIVE * 1.6f);
         Torso(kit, who);
         if (tier >= 2) Vest(kit, who, DARK_OLIVE * 1.35f, STRAP * 1.4f);
@@ -231,6 +234,7 @@ public static class SpecialistArt
 
     private static void DrumLauncher(MeshKit kit, int tier)
     {
+        int first = kit.TriangleCount;
         kit.At(new Vector3(0.08f, 1.27f, 0f)).Limb(0f);
         kit.Paint(tier == 1 ? WOOD : DARK_OLIVE * 1.4f).Brick(new Vector3(0f, -0.02f, 0.13f), new Vector3(0.08f, 0.15f, 0.26f), 0.025f, new Vector3(-6f, 0f, 0f));
         float drum = 0.125f + tier * 0.012f;
@@ -243,7 +247,7 @@ public static class SpecialistArt
         kit.Paint(GUN).Bone(new Vector3(0f, 0.02f, 0.5f), new Vector3(0f, 0.01f, REACH), 0.062f, 0.07f, 7);
         kit.Paint(tier == 3 ? GOLD : GUN * 0.75f).Bone(new Vector3(0f, 0.01f, REACH - 0.09f), new Vector3(0f, 0.01f, REACH), 0.088f, 0.088f, 7);
         kit.Paint(Color.black).Panel(new Vector3(0f, 0.01f, REACH + 0.003f), Vector3.forward, 0.09f, 0.09f);
-        kit.At(Vector3.zero);
+        kit.HeldSince(first).At(Vector3.zero);
     }
     #endregion
 }

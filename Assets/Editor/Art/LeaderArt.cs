@@ -7,7 +7,7 @@ using static SurvivorArt;
 /// </summary>
 public static class LeaderArt
 {
-    private static readonly Color SLATE = new Color(0.5f, 0.59f, 0.69f), PALE_SLATE = new Color(0.59f, 0.67f, 0.76f), TROUSERS = new Color(0.27f, 0.3f, 0.36f), LEATHER = new Color(0.25f, 0.18f, 0.145f), GUARD_BLUE = new Color(0.27f, 0.47f, 0.78f), PLATE = new Color(0.62f, 0.66f, 0.7f);
+    private static readonly Color SLATE = new Color(0.5f, 0.59f, 0.69f), PALE_SLATE = new Color(0.59f, 0.67f, 0.76f), TROUSERS = new Color(0.27f, 0.3f, 0.36f), LEATHER = new Color(0.25f, 0.18f, 0.145f), GUARD_BLUE = new Color(0.27f, 0.47f, 0.78f), PLATE = new Color(0.44f, 0.47f, 0.52f);
     private static readonly Color ASH_BLOND = new Color(1f, 0.9f, 0.69f), ASH_BROWN = new Color(0.62f, 0.49f, 0.35f);
     private static readonly Color BLANKET = new Color(1f, 0.52f, 0.16f);
 
@@ -25,11 +25,14 @@ public static class LeaderArt
         Harness(kit, who);
         LegGear(kit, rank);
         Head(kit, who);
+        int arms = kit.TriangleCount;
         Aim(kit, who, rank);
+        kit.HeldSince(arms);
         Belt(kit, who, rank);
         Hold(kit, Gun.Pistol, rank == 4 ? 0.98f : 0.88f);
+        int light = kit.TriangleCount;
         if (rank >= 3) kit.At(new Vector3(0.05f, 1.27f, 0f)).Paint(GUN * 1.5f).Bone(new Vector3(0f, -0.03f, 0.7f), new Vector3(0f, -0.03f, 0.82f), 0.022f, 0.026f, 5);
-        kit.At(Vector3.zero);
+        kit.HeldSince(light).At(Vector3.zero);
         return kit;
     }
 

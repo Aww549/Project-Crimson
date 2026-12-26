@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// The squad's shield: a small, slightly curved honeycomb that stands on the road ahead of the leader. PlayerManager shows and
-/// hides it, and HitSpray throws its cells when it breaks. Its place and shape are only here,
+/// The squad's shield: a gun shield from a car door, steel plates and a road sign, pushed ahead of the leader. PlayerManager shows
+/// and hides it, and HitSpray throws its pieces when it breaks. It is laid out in cells, as it was when it was a honeycomb. Its place and shape are only here,
 /// and so is the rule for what runs into it.
 /// </summary>
 public class ShieldWall : MonoBehaviour
@@ -23,9 +23,9 @@ public class ShieldWall : MonoBehaviour
 
     private const float GROUND_GAP = 0.08f;
     private const float CURVE = 0.12f;
-    private const float RISE_SECONDS = 0.2f;
+    private const float DROP_SECONDS = 0.17f, DROP = 1.5f, LEAN = 16f, SETTLE_SECONDS = 0.16f, SINK = 0.05f;
 
-    private float risen;
+    private float elapsed;
 
     /// <summary>
     /// True if a zombie this far from the squad's center has run into the wall. One that comes in from the side misses it, and
@@ -53,18 +53,27 @@ public class ShieldWall : MonoBehaviour
 #if !SWARM_SIM
     void OnEnable()
     {
-        risen = 0f;
-        Rise();
+        elapsed = 0f;
+        Place();
     }
 
     void Update()
     {
-        if (risen >= 1f) return;
-        risen = Mathf.Min(1f, risen + Time.deltaTime / RISE_SECONDS);
-        Rise();
+        if (elapsed >= DROP_SECONDS + SETTLE_SECONDS) return;
+        elapsed += Time.deltaTime;
+        Place();
     }
 
-    // Fast at first, then it settles. The material fades it in with its height.
-    private void Rise() => transform.localScale = new Vector3(1f, Mathf.Max(0.01f, 1f - (1f - risen) * (1f - risen)), 1f);
+    // Slams down and settles into the road. Nothing this heavy bounces.
+    private void Place()
+    {
+        float falling = 1f - Mathf.Clamp01(elapsed / DROP_SECONDS), settling = Mathf.Clamp01((elapsed - DROP_SECONDS) / SETTLE_SECONDS);
+        falling = 1f - (1f - falling) * (1f - falling);
+        float sunk = elapsed < DROP_SECONDS ? 0f : SINK * Mathf.Sin(settling * Mathf.PI);
+        Vector3 at = transform.position;
+        at.y = DROP * falling - sunk;
+        transform.position = at;
+        transform.localRotation = Quaternion.Euler(LEAN * falling, 0f, 0f);
+    }
 #endif
 }

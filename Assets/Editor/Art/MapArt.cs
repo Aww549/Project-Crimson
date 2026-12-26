@@ -166,7 +166,7 @@ public static class MapArt
         Vector2 place = Vector2.zero;
         for (float y = from; y <= to; y += 14f)
         {
-            for (float x = 56f; x <= MapRoute.WIDTH - 50f - wide; x += 22f)
+            for (float x = 92f; x <= MapRoute.WIDTH - 84f - wide; x += 14f) // The results tear off a strip at both sides.
             {
                 float room = 150f; // More than that is no better.
                 foreach (Vector3 other in taken)
@@ -573,6 +573,19 @@ public static class MapArt
         New(3).Disc(middle, 64f, Color.white).Circle(middle, 64f, 7f, INK, 1.1f).Save(FOLDER + "Stop.png");
         New(4).Disc(middle, 56f, Color.white).Circle(middle, 57f, 6f, INK, 1.1f).Circle(middle, 69f, 9f, RED, 2.1f).Save(FOLDER + "Boss.png");
         New(5).Circle(middle, 70f, 6f, Color.white, 2.2f).Save(FOLDER + "Mark.png");
+        // Two hasty loops, each a picture of its own, so they can be drawn one after the other. The hand runs clockwise, and no
+        // end meets its beginning.
+        for (int loop = 0; loop < 2; loop++)
+        {
+            var points = new Vector2[34];
+            for (int i = 0; i < points.Length; i++)
+            {
+                float share = i / (points.Length - 1f), angle = (loop == 0 ? 90f : -90f) - 3f - share * (loop == 0 ? 351f : 338f);
+                float reach = (loop == 0 ? Mathf.Lerp(61f, 73f, share) : Mathf.Lerp(74f, 63f, share)) + Mathf.Sin(share * 9f + loop * 2f) * 2.4f;
+                points[i] = middle + (loop == 0 ? V(-1.5f, 1f) : V(2f, -1.5f)) + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad) * reach, Mathf.Sin(angle * Mathf.Deg2Rad) * reach * (loop == 0 ? 0.95f : 1f));
+            }
+            New(20 + loop).Stroke(loop == 0 ? 7.5f : 6f, Color.white, 2.2f, points).Save($"{FOLDER}Loop{loop + 1}.png");
+        }
         Color pencil = RED;
         New(6).Stroke(13f, pencil, 3f, V(24, 30), V(76, 84), V(138, 134)).Stroke(13f, pencil, 3f, V(28, 132), V(82, 78), V(134, 24)).Save(FOLDER + "Cross.png");
         // For the stages without a vehicle: a pin.

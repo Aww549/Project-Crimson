@@ -170,10 +170,10 @@ public class MenuFactory
     /// <summary>The same arrow for every way back. The phone's Back button presses it too.</summary>
     public Button BackButton(Transform parent, UnityAction onClick)
     {
-        const float MARGIN = 26f;
+        const float MARGIN = 15f;
         Button button = CornerButton(parent, "BACK", onClick);
         button.GetComponentInChildren<TextMeshProUGUI>(true).text = "";
-        Icon(button.transform, "UI/Back", TEXT_COLOR, MARGIN);
+        Icon(button.transform, "UI/BackBent", TEXT_COLOR, MARGIN);
         button.gameObject.AddComponent<OnBackKey>();
         return button;
     }

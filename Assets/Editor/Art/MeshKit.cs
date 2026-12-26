@@ -27,6 +27,9 @@ public class MeshKit
         public int ground; // For lamplight: the face it lies on, counted from 1.
     }
 
+    /// <summary>In place of a swing: this is held, and tips down instead.</summary>
+    public const float HELD = 4f;
+
     /// <summary>The glow mask of bare skin. The material gives it its color, so paint it white.</summary>
     public const float SKIN = -0.25f;
 
@@ -105,6 +108,33 @@ public class MeshKit
         limb = new Vector4(swing, pivotY, pivotZ, 0f);
         joint = Vector4.zero;
         habit = Vector3.zero;
+        return this;
+    }
+
+    /// <summary>
+    /// Arms and weapon, as everything built since there were this many triangles. The shader lowers them around the shoulders once
+    /// the danger is over.
+    /// </summary>
+    public MeshKit HeldSince(int first)
+    {
+        for (int i = first; i < faces.Count; i++)
+        {
+            Face face = faces[i];
+            face.limb = new Vector4(HELD, 1.38f, 0.03f, 0f);
+            faces[i] = face;
+        }
+        return this;
+    }
+
+    /// <summary>Nobody holds it anymore, so it stays as it is.</summary>
+    public MeshKit PutDown()
+    {
+        for (int i = 0; i < faces.Count; i++)
+        {
+            Face face = faces[i];
+            if (face.limb.x == HELD) face.limb = Vector4.zero;
+            faces[i] = face;
+        }
         return this;
     }
 
@@ -449,7 +479,7 @@ public class MeshKit
         {
             Face face = faces[i];
             float height = (face.a.y + face.b.y + face.c.y) / 3f;
-            MoveFace(i, face.limb.x == 0f ? lower : height > 0.56f ? thigh : shin);
+            MoveFace(i, face.limb.x == 0f || face.limb.x == HELD ? lower : height > 0.56f ? thigh : shin);
             face = faces[i];
             face.limb = Vector4.zero;
             faces[i] = face;

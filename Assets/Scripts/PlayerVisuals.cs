@@ -84,13 +84,16 @@ public class PlayerVisuals : MonoBehaviour
 
     // The ride home
     #region
-    private const float RUN_SPEED = 8.5f, CLIMB_FROM = 1.4f, LONGEST_WAIT = 0.35f;
+    private const float RUN_SPEED = 5.6f, CLIMB_FROM = 1.4f, LONGEST_WAIT = 0.35f;
     private Transform vehicle;
     private Vector3 door;
     private float boardingTime;
     private int aboard;
 
     public bool IsBoarding => vehicle != null;
+
+    /// <summary>From 0, ready to fire, to 1, with every weapon pointed at the road.</summary>
+    public float Lowered { get; set; }
     public bool IsAboard => IsBoarding && aboard == leaning.Count;
 
     /// <summary>How far behind the leader the last row stands.</summary>
@@ -185,7 +188,7 @@ public class PlayerVisuals : MonoBehaviour
         if (IsBoarding) share = 1f; // Whoever still stands takes a step in place.
         stride = Mathf.MoveTowards(stride, share, BRACE_SPEED * Time.deltaTime);
         Shader.SetGlobalFloat(ROAD_SCROLL_DIST, z);
-        Shader.SetGlobalVector(SQUAD_POSE, new Vector4(stride, 0f, 0f, 0f));
+        Shader.SetGlobalVector(SQUAD_POSE, new Vector4(stride, Lowered, 0f, 0f));
     }
 
     // Most while the other lane is still far away, and upright again on arrival.

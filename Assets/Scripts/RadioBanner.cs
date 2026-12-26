@@ -21,8 +21,6 @@ public class RadioBanner : MonoBehaviour
     private const float TEXT_HEIGHT = 80f; // Two lines. Longer ones shrink, so the box never reaches the boss bar.
     private const float BOTTOM_PADDING = 14f;
     private const float LEFT = 30f, WIDE_SCALE = 0.84f; // On a wide screen: beside the road, and a little smaller.
-    private static readonly Color BACKGROUND_COLOR = new Color(0.03f, 0.05f, 0.1f, 0.82f);
-    private static readonly Color ACCENT_COLOR = new Color32(251, 191, 36, 255);
 
     [SerializeField] private TMP_FontAsset titleFont;
 
@@ -104,22 +102,20 @@ public class RadioBanner : MonoBehaviour
         group.interactable = false;
 
         RectTransform background = MenuFactory.FullScreen(panel, "Background");
-        Image card = MenuFactory.Card(background, Vector2.zero, Vector2.zero);
-        card.color = BACKGROUND_COLOR;
-        card.rectTransform.anchorMin = Vector2.zero;
-        card.rectTransform.anchorMax = Vector2.one;
+        HudPaper.Sheet(background);
         light = PinToTop(MenuFactory.Card(panel, new Vector2(-414f, 0f), new Vector2(18f, 18f)), 21f);
-        light.color = ACCENT_COLOR;
+        light.color = HudPaper.PENCIL;
 
         var factory = new MenuFactory(null, titleFont);
         TextMeshProUGUI heading = PinToTop(factory.LeftLabel(panel, "Heading", new Vector2(-95f, 0f), new Vector2(600f, 40f), 34f), 10f);
         heading.font = titleFont;
-        heading.color = ACCENT_COLOR;
+        heading.color = HudPaper.PENCIL;
         heading.characterSpacing = 6f;
         heading.text = "SANCTUARY RADIO";
         lineText = PinToTop(factory.LeftLabel(panel, "Line", Vector2.zero, new Vector2(TEXT_WIDTH, TEXT_HEIGHT), 34f), TEXT_TOP);
         lineText.alignment = TextAlignmentOptions.TopLeft;
         lineText.fontSize = 34f;
+        lineText.color = HudPaper.INK;
     }
 
     private static T PinToTop<T>(T graphic, float distance) where T : Graphic

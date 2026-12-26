@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>Who made the game, which version this is, and how to reach them. Opens over Settings.</summary>
-public class AboutPanel : MonoBehaviour
+public class AboutPanel : ShutterPage
 {
     private const string STUDIO = "Hideside Interactive";
     private const string DEVELOPER = "Aws Kamoona";
@@ -14,88 +14,99 @@ public class AboutPanel : MonoBehaviour
     private TextMeshProUGUI copyLabel;
 
     /// <summary>Builds it hidden. Create it last, so it is drawn over everything else.</summary>
-    public static AboutPanel Create(MenuFactory factory, Transform parent)
+    public static AboutPanel Create(MenuFactory factory, Transform parent) => Create<AboutPanel>(factory, parent, "ABOUT");
+
+    protected override void Build()
     {
-        RectTransform rect = MenuFactory.FullScreen(parent, "AboutPanel");
-        rect.gameObject.SetActive(false);
-        var panel = rect.gameObject.AddComponent<AboutPanel>();
-        panel.Build(factory);
-        PanelTransition.Add(rect.gameObject, new Vector2(0f, -50f));
-        return panel;
-    }
+        RectTransform game = Row(0, "Game", 96f, false);
+        TextMeshProUGUI name = Factory.Line(game, 74f, TextAlignmentOptions.Center);
+        name.font = Factory.TitleFont;
+        name.color = MenuFactory.GOLD_COLOR;
+        name.text = "THE LAST MILE";
+        AddFact("STUDIO", STUDIO);
+        AddFact("DEVELOPER", DEVELOPER);
+        AddFact("VERSION", Application.version);
 
-    public void Open() => gameObject.SetActive(true);
-
-    private void Build(MenuFactory factory)
-    {
-        MenuFactory.Backdrop(transform);
-        factory.Title(transform, "ABOUT", 620f);
-        TextMeshProUGUI game = factory.Label(transform, "Game", new Vector2(0f, 510f), new Vector2(860f, 60f), 44f);
-        game.text = "<color=#FBBF24>THE LAST MILE</color>";
-
-        MenuFactory.Card(transform, new Vector2(0f, 300f), new Vector2(900f, 300f));
-        AddFact(factory, "STUDIO", STUDIO, 390f);
-        AddFact(factory, "DEVELOPER", DEVELOPER, 300f);
-        AddFact(factory, "VERSION", Application.version, 210f);
-
-        AddLink(factory, "WEBSITE", WEBSITE_LABEL, 20f);
-        factory.Button(transform, "OPEN WEBSITE", new Vector2(0f, -30f), new Vector2(840f, 110f), () => Application.OpenURL(WEBSITE));
-
+        RectTransform website = AddLink("WEBSITE", WEBSITE_LABEL);
+        Fill(website, "OPEN WEBSITE", 0f, 1f, () => Application.OpenURL(WEBSITE));
         // The address stays readable and can be copied, for phones without a mail app.
-        AddLink(factory, "CONTACT", EMAIL, -230f);
-        factory.Button(transform, "SEND EMAIL", new Vector2(-150f, -280f), new Vector2(540f, 110f), () => Application.OpenURL("mailto:" + EMAIL));
-        copyLabel = factory.Button(transform, "COPY", new Vector2(280f, -280f), new Vector2(280f, 110f), CopyEmail).GetComponentInChildren<TextMeshProUGUI>(true);
+        RectTransform contact = AddLink("CONTACT", EMAIL);
+        Fill(contact, "SEND EMAIL", 0f, 0.66f, () => Application.OpenURL("mailto:" + EMAIL));
+        copyLabel = Fill(contact, "COPY", 0.66f, 1f, CopyEmail).GetComponentInChildren<TextMeshProUGUI>(true);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        AddTestButtons(factory);
+        AddTestButtons();
 #endif
-        factory.Button(transform, "BACK", new Vector2(0f, -540f), new Vector2(640f, 130f), () => gameObject.SetActive(false)).gameObject.AddComponent<OnBackKey>();
     }
 
-    private void AddFact(MenuFactory factory, string title, string value, float y)
+    private void AddFact(string title, string value)
     {
-        TextMeshProUGUI label = factory.LeftLabel(transform, title, new Vector2(-265f, y), new Vector2(290f, 70f), 36f);
-        label.text = title;
-        label.color = MenuFactory.MUTED_COLOR;
-        factory.LeftLabel(transform, title + " Value", new Vector2(150f, y), new Vector2(520f, 70f), 48f).text = value;
+        RectTransform row = Row(0, title, 104f);
+        Name(row, title, 0.4f, 40f).color = MenuFactory.MUTED_COLOR;
+        RectTransform right = MenuFactory.FullScreen(row, "Value");
+        MenuFactory.Fill(right, 0.36f, 1f);
+        right.offsetMax = new Vector2(-34f, 0f);
+        TextMeshProUGUI label = Factory.Line(right, 50f, TextAlignmentOptions.Right);
+        label.font = Factory.TitleFont;
+        label.text = value;
     }
 
-    private void AddLink(MenuFactory factory, string title, string address, float cardTop)
+    // The address above, and below it what can be done with it.
+    private RectTransform AddLink(string title, string address)
     {
-        MenuFactory.Card(transform, new Vector2(0f, cardTop - 10f), new Vector2(900f, 220f));
-        factory.Label(transform, title, new Vector2(0f, cardTop + 58f), new Vector2(840f, 56f), 40f).text =
-            $"<color=#94A3B8><size=80%>{title}</size></color>  {address}";
+        RectTransform row = Row(1, title, 214f);
+        RectTransform upper = MenuFactory.TopStrip(row, "Address", 10f, 84f), lower = MenuFactory.BottomStrip(row, "Ways", 120f);
+        Name(upper, title, 0.32f, 40f).color = MenuFactory.MUTED_COLOR;
+        RectTransform right = MenuFactory.FullScreen(upper, "Value");
+        MenuFactory.Fill(right, 0.28f, 1f);
+        right.offsetMax = new Vector2(-34f, 0f);
+        Factory.Line(right, 38f, TextAlignmentOptions.Right).text = address;
+        lower.offsetMin = new Vector2(16f, 14f);
+        lower.offsetMax = new Vector2(-16f, lower.offsetMax.y);
+        return lower;
+    }
+
+    private Button Fill(RectTransform row, string name, float left, float right, UnityEngine.Events.UnityAction onClick)
+    {
+        Button button = Factory.Button(row, name, Vector2.zero, Vector2.zero, onClick);
+        var rect = (RectTransform)button.transform;
+        MenuFactory.Fill(rect, left, right);
+        rect.offsetMin = new Vector2(6f, 0f);
+        rect.offsetMax = new Vector2(-6f, 0f);
+        return button;
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     // For testing on a phone. Release builds do not have them.
-    private void AddTestButtons(MenuFactory factory)
+    private void AddTestButtons()
     {
 #if !SWARM_SIM
-        // Below BACK. Neither is saved.
+        // Neither is saved.
+        RectTransform upper = Row(1, "Test", 100f, false);
         Button looks = null;
         string UnlockLabel() => CampaignRules.IsAllUnlockedForTest ? "ALL STAGES OPEN" : "UNLOCK STAGES";
-        factory.Button(transform, UnlockLabel(), new Vector2(-215f, -690f), new Vector2(410f, 96f), () =>
+        Fill(upper, UnlockLabel(), 0f, 0.5f, () =>
         {
             CampaignRules.IsAllUnlockedForTest = !CampaignRules.IsAllUnlockedForTest;
             // The front of the menu shows what is locked, so it is built again.
             SceneTransitionManager.Instance.LastMenuView = MenuView.Home;
             SceneTransitionManager.Instance.LoadMainMenu();
         });
-        looks = factory.Button(transform, TestLooks.Label, new Vector2(215f, -690f), new Vector2(410f, 96f), () =>
+        looks = Fill(upper, TestLooks.Label, 0.5f, 1f, () =>
         {
             TestLooks.Next();
             MenuFactory.SetButton(looks, TestLooks.Label, true);
         });
 #endif
+        RectTransform lower = Row(1, "Save", 100f, false);
         Button reset = null, newGame = null;
-        reset = factory.Button(transform, "RESET TUTORIAL", new Vector2(-215f, -407f), new Vector2(410f, 96f), () =>
+        reset = Fill(lower, "RESET TUTORIAL", 0f, 0.5f, () =>
         {
             GameDataManager.Instance.ReplayTutorial();
             MenuFactory.SetButton(reset, "TUTORIAL RESET", true);
         });
         bool isArmed = false;
-        newGame = factory.Button(transform, "NEW GAME", new Vector2(215f, -407f), new Vector2(410f, 96f), () =>
+        newGame = Fill(lower, "NEW GAME", 0.5f, 1f, () =>
         {
             if (!isArmed)
             {

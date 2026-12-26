@@ -40,8 +40,11 @@ public class RunEndMood : MonoBehaviour
         public float startTime;
     }
 
+    private static readonly int CLOCK = Shader.PropertyToID("_MistTime");
+
     private RectTransform title, shutter;
     private CanvasRenderer cover;
+    private float thinned, closing, closeSeconds;
     private Vector2 shutterRest;
     private bool isShutterWide, isUp;
     private RectTransform total;
@@ -67,6 +70,7 @@ public class RunEndMood : MonoBehaviour
     public void Emerge(Image mist, RectTransform panel, bool isWide)
     {
         cover = mist.canvasRenderer;
+        thinned = 1f;
         shutter = panel;
         shutterRest = panel.anchoredPosition;
         isShutterWide = isWide;
@@ -121,7 +125,8 @@ public class RunEndMood : MonoBehaviour
     void Update()
     {
         elapsed += Mathf.Min(Time.unscaledDeltaTime, MAX_STEP);
-        if (cover != null) Thin();
+        Shader.SetGlobalFloat(CLOCK, Time.unscaledTime);
+        Thin();
         if (shutter != null && !isUp) RaiseShutter();
         if (blood != null && elapsed < SOAK_SECONDS + MAX_STEP) Soak();
         if (title != null)
@@ -133,10 +138,19 @@ public class RunEndMood : MonoBehaviour
 
     private void Thin()
     {
-        float left = 1f - Mathf.Clamp01(elapsed / THIN_SECONDS);
+        if (closeSeconds > 0f) closing += Mathf.Min(Time.unscaledDeltaTime, MAX_STEP) / closeSeconds;
+        float left = Mathf.Max(1f - Mathf.Clamp01(elapsed / THIN_SECONDS), Mathf.Clamp01(closing * 1.15f));
+        if (left == thinned) return;
+        thinned = left;
+        cover.gameObject.SetActive(left > 0f);
         cover.SetAlpha(left);
-        if (left <= 0f) cover.gameObject.SetActive(false);
-        if (left <= 0f) cover = null;
+    }
+
+    /// <summary>The mist closes over everything again.</summary>
+    public void Close(float seconds)
+    {
+        cover.transform.SetAsLastSibling();
+        closeSeconds = seconds;
     }
 
     // Fast, then a hard stop, and it sinks back by a finger's width. Heavy things do not bounce.

@@ -31,12 +31,13 @@ public class RoadMap : MonoBehaviour
     private static int? stoodAt;
 
     private ScrollRect scroll;
-    private RectTransform area, screen, sheet, veil, mark, vehicle;
+    private RectTransform area, screen, sheet, veil, vehicle;
     private Image[] pictures;
     private Image glow, piece, loop, way;
     private Image[] notes;
     private Button endless;
     private MapLine line;
+    private MapCircle circle, before; // Where the player is, and where they came from.
     private Place[] places;
     private int next = 1, chosen = 1, first = 1, last = MapRoute.STAGES;
     private bool isPart;
@@ -72,7 +73,7 @@ public class RoadMap : MonoBehaviour
     private void Build(MenuFactory factory, Action<int> onStage, Action onEndless)
     {
         gameObject.AddComponent<RectMask2D>();
-        MenuFactory.Plate(area, null, PAPER * 0.55f).raycastTarget = !isPart; // Drags may start anywhere.
+        MenuFactory.Plate(area, null, isPart ? PAPER * 0.8f : PAPER * 0.55f).raycastTarget = !isPart; // Drags may start anywhere.
         sheet = MenuFactory.FullScreen(area, "Sheet");
         sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(0.5f, 0f);
         sheet.sizeDelta = new Vector2(MapRoute.WIDTH, MapRoute.HEIGHT);
@@ -111,9 +112,6 @@ public class RoadMap : MonoBehaviour
         }
 
         glow = MenuFactory.Plate(At(sheet, "Glow", Vector2.zero, Vector2.one * 260f), "UI/ButtonGlowRound", new Color(1f, 0.55f, 0.12f, 0f));
-        mark = At(sheet, "Chosen", Vector2.zero, Vector2.one * STOP * 1.5f);
-        MenuFactory.Plate(mark, FOLDER + "Mark", INK);
-
         places = new Place[MapRoute.STAGES + 1];
         for (int i = first; i <= last; i++)
         {
@@ -135,6 +133,8 @@ public class RoadMap : MonoBehaviour
             places[i] = new Place { ring = ring, number = label, cross = cross };
         }
 
+        before = MapCircle.Create(At(sheet, "Before", Vector2.zero, Vector2.zero));
+        circle = MapCircle.Create(At(sheet, "Circle", Vector2.zero, Vector2.zero));
         vehicle = At(sheet, "Vehicle", Vector2.zero, Vector2.one * 176f);
         piece = MenuFactory.Plate(vehicle, null, Color.white);
         if (isPart) return;
@@ -270,9 +270,7 @@ public class RoadMap : MonoBehaviour
         veil.offsetMax = new Vector2(0f, MapRoute.HEIGHT);
         if (endless != null) endless.interactable = isEndlessOpen;
 
-        bool isBoss = CampaignRules.IsBossStage(chosen);
-        mark.anchoredPosition = MapRoute.Stop(chosen);
-        mark.sizeDelta = Vector2.one * (isBoss ? BOSS : STOP) * 1.42f;
+        if (!isPart && circle.Stage != chosen) Circle(chosen);
         glow.gameObject.SetActive(data.currentStage <= MapRoute.STAGES);
         glow.rectTransform.anchoredPosition = MapRoute.Stop(next);
 
@@ -290,8 +288,6 @@ public class RoadMap : MonoBehaviour
     {
         Draw(data, stage);
         stoodAt = next; // Already seen here, so the map itself does not show it again.
-        mark.gameObject.SetActive(isDefeat);
-        mark.GetComponent<Image>().color = PENCIL;
         if (isDefeat || !isNewClear)
         {
             // A replay is told where it was played.
@@ -303,6 +299,22 @@ public class RoadMap : MonoBehaviour
         if (stage < MapRoute.STAGES) DriveOn(stage, 0f);
         else Drive(stage);
     }
+
+    /// <summary>Somebody circles this stage: that is where the player is. The one before steps back.</summary>
+    public void Circle(int stage)
+    {
+        if (circle.Stage > 0 && isPart)
+        {
+            before.Draw(circle.Stage, MapRoute.Stop(circle.Stage), CircleSize(circle.Stage), false);
+            before.StepBack();
+        }
+        circle.Draw(stage, MapRoute.Stop(stage), CircleSize(stage), true);
+    }
+
+    /// <summary>The stage that is circled, or 0.</summary>
+    public int Circled => circle.Stage;
+
+    private static float CircleSize(int stage) => (CampaignRules.IsBossStage(stage) ? BOSS : STOP) * 1.62f;
 
     /// <summary>Draws the cross over a stage, from 0 to 1.</summary>
     public void Cross(int stage, float share)

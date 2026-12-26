@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 /// <summary>
 /// Offers to end an Endless run on the player's terms. Takes the place of the meters at the top of the screen while the
@@ -16,7 +17,6 @@ public class ExtractButton : MonoBehaviour, IPointerClickHandler
     private const float POP_SCALE = 0.35f;
     private const float BREATHS_PER_SECOND = 1.2f;
     private const float BREATH_SCALE = 0.025f;
-    private static readonly Color BAR_COLOR = new Color32(120, 53, 15, 255);
 
     [Tooltip("The question itself.")]
     [SerializeField] private TextMeshProUGUI label;
@@ -71,11 +71,15 @@ public class ExtractButton : MonoBehaviour, IPointerClickHandler
         RunConfig config = GameDataManager.Instance != null ? GameDataManager.Instance.RunConfig : null;
         string bonus = SquadText.Percent(RunConfig.OrDefault(config).ExtractionBonus);
 
+        Image tag = HudPaper.Sheet((RectTransform)transform);
+        tag.color = HudPaper.GOLD;
+        tag.raycastTarget = true;
+        label.color = HudPaper.INK;
         TextMeshProUGUI hint = new MenuFactory(null, label.font).Label(transform, "Hint", new Vector2(0f, -24f), new Vector2(320f, 40f), 34f);
         hint.font = label.font;
         hint.color = label.color;
         hint.text = $"TAP TO LEAVE: +{bonus} {MenuFactory.SCRAP}";
-        timeFill = MenuFactory.Bar(transform, new Vector2(0f, -56f), new Vector2(310f, 14f), BAR_COLOR);
+        timeFill = MenuFactory.Bar(transform, new Vector2(0f, -56f), new Vector2(300f, 12f), HudPaper.PENCIL);
     }
 
     private static void Extract() => RunManager.Instance.EndRun(true);

@@ -5,9 +5,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// The corner button for the active skill: a painted face in a steel ring that fills with light as the skill recharges.
-/// Fires on touch down, because waiting for release feels late. Only shows what SpecialistSquad tells it. The picture and
-/// the paint can be changed, so it can stand for any skill.
+/// The corner button for the active skill: a canvas pouch. While the skill recharges it is closed, and the seam around it lights
+/// up stitch by stitch. Then the flap opens and the thing is there to grab. Fires on touch down, because waiting for release feels
+/// late. Only shows what SpecialistSquad tells it. What lies in the pouch can be changed, so it can stand for any skill.
 /// </summary>
 public class SkillButton : MonoBehaviour, IPointerDownHandler
 {
@@ -26,109 +26,79 @@ public class SkillButton : MonoBehaviour, IPointerDownHandler
     public void ShowTooEarly() { }
     public void ShowReset() { }
 #else
-    private const string PATH = "UI/Skill";
+    private const string PATH = "UI/Hud/Pouch";
     private const float MAX_STEP = 1f / 30f;
 
-    // How deep the face sits. 0 is level with the ring, below 0 stands out.
-    private const float PRESSED = 1f;
-    private const float WAITING = 0.55f;
-    private const float KICKED_UP = -0.75f;
-    private const float KNOCK = 0.45f;
-    private const float DEPTH_SCALE = 0.09f;
-    private const float DEPTH_DROP = 9f;
-    private const float SETTLE_SPEED = 13f;
+    private const float NUMBER_SIZE = 96f;
+    private const float POUCH = 0.86f; // As a share of the button. The cloth it is sewn to takes the rest.
+    // How deep it is pushed in. Below 0 it stands out.
+    private const float PRESSED = 1f, KICKED_UP = -1f, KNOCK = 0.55f, DEPTH_SCALE = 0.07f, DEPTH_DROP = 7f, SETTLE_SPEED = 11f;
+    private const float GRAB_SECONDS = 0.24f, GRAB_HEIGHT = 120f, RISE_SECONDS = 0.22f, RISE = 46f, CLOSES_AFTER = 0.34f;
+    private const float LIGHT_SECONDS = 0.45f, KNOCK_SECONDS = 0.18f, SWEEP_SECONDS = 0.3f, PULSES_PER_SECOND = 0.6f;
 
-    private const float FLASH_SECONDS = 0.3f;
-    private const float FLASH_ALPHA = 0.75f;
-    private const float SOFT_FLASH_ALPHA = 0.3f;
-    private const float BURST_SECONDS = 0.32f;
-    private const float BURST_FROM = 1.15f;
-    private const float BURST_TO = 1.9f;
-    private const float KNOCK_SECONDS = 0.16f;
-    private const float SWEEP_SECONDS = 0.3f;
-    private const float PULSES_PER_SECOND = 0.6f;
+    private static readonly Color CHARGING_LIGHT = new Color(0.93f, 0.62f, 0.2f), READY_LIGHT_LOW = new Color(1f, 0.72f, 0.24f), READY_LIGHT_HIGH = new Color(1f, 0.93f, 0.66f), RESET_LIGHT = new Color(0.72f, 0.5f, 1f);
+    private static readonly Color CLOSED = new Color(0.78f, 0.76f, 0.74f), REFUSED = new Color(0.92f, 0.52f, 0.42f);
 
-    private const float ICON_SHARE = 0.46f;
-    private const float NUMBER_SIZE = 104f;
-
-    private static readonly Color DEFAULT_PAINT = new Color(0.98f, 0.42f, 0.07f);
-    private static readonly Color DARK_PAINT = new Color(0.2f, 0.2f, 0.23f);
-    private static readonly Color REFUSED_PAINT = new Color(0.36f, 0.3f, 0.3f);
-    private static readonly Color CHARGING_LIGHT = new Color(1f, 0.66f, 0.22f);
-    private static readonly Color READY_LIGHT_LOW = new Color(1f, 0.62f, 0.16f);
-    private static readonly Color READY_LIGHT_HIGH = new Color(1f, 0.9f, 0.56f);
-    private static readonly Color RESET_LIGHT = new Color(0.66f, 0.42f, 1f);
-    private static readonly Color DIM_ICON = new Color(1f, 1f, 1f, 0.06f);
-
-    private RectTransform face;
-    private CanvasRenderer faceLook;
-    private Image icon;
-    private CanvasRenderer iconLook;
-    private CanvasRenderer lightLook;
-    private CanvasRenderer flashLook;
-    private RectTransform burst;
-    private CanvasRenderer burstLook;
-    private CanvasRenderer labelLook;
-    private Color paint = DEFAULT_PAINT;
+    private RectTransform pouch, thing;
+    private GameObject back, front, closed;
+    private CanvasRenderer closedLook, thingLook, seamLook, lightLook, labelLook;
+    private Image thingImage;
+    private Color light = READY_LIGHT_LOW;
 
     private int shownSeconds = -1;
     private bool isReady = true;
-    private float charge = 1f;
-    private float depth;
-    private float flashLeft;
-    private float burstLeft;
-    private float knockLeft;
-    private float sweepLeft;
-    private float sweepFrom;
-    private float glowTime;
+    private float charge = 1f, depth;
+    private float sincePressed = 99f, sinceReady = 99f, knockLeft, sweepLeft, sweepFrom, glowTime;
 
     /// <summary>The light the tutorial puts behind this button. The button's own glow rests while it is on.</summary>
     public ButtonGlow TutorialLight { get; set; }
 
     void Awake()
     {
-        background.sprite = Resources.Load<Sprite>(PATH + "Frame");
-        background.color = Color.white;
-        cooldownFill.sprite = Resources.Load<Sprite>(PATH + "Charge");
+        lightLook = MenuFactory.Plate(MenuFactory.FullScreen(transform, "Light"), "UI/ButtonGlowRound", new Color(1f, 0.72f, 0.3f)).canvasRenderer;
+        lightLook.transform.SetAsFirstSibling();
+        ((RectTransform)lightLook.transform).offsetMin = Vector2.one * -60f;
+        ((RectTransform)lightLook.transform).offsetMax = Vector2.one * 60f;
+        // The object itself only catches the touch. Its picture is a child, so the light lies behind it.
+        background.sprite = null;
+        background.color = Color.clear;
+        AddLayer(transform, "Patch");
+        cooldownFill.sprite = Resources.Load<Sprite>(PATH + "Seam");
         cooldownFill.color = Color.white;
         cooldownFill.fillClockwise = true;
         cooldownFill.fillAmount = 1f;
-        lightLook = cooldownFill.canvasRenderer;
+        cooldownFill.transform.SetAsLastSibling();
+        seamLook = cooldownFill.canvasRenderer;
 
-        Image faceImage = AddLayer(transform, "Face");
-        face = faceImage.rectTransform;
-        faceLook = faceImage.canvasRenderer;
-        icon = AddLayer(face, "Grenade");
-        icon.rectTransform.anchorMin = (0.5f - ICON_SHARE * 0.5f) * Vector2.one;
-        icon.rectTransform.anchorMax = (0.5f + ICON_SHARE * 0.5f) * Vector2.one;
-        iconLook = icon.canvasRenderer;
-        flashLook = AddLayer(face, "Flash").canvasRenderer;
-        Image burstImage = AddLayer(transform, "Burst");
-        burst = burstImage.rectTransform;
-        burstLook = burstImage.canvasRenderer;
+        pouch = MenuFactory.FullScreen(transform, "Pouch");
+        pouch.anchorMin = Vector2.one * (0.5f - POUCH * 0.5f);
+        pouch.anchorMax = Vector2.one * (0.5f + POUCH * 0.5f);
+        back = AddLayer(pouch, "Back").gameObject;
+        thingImage = AddLayer(pouch, "Grenade");
+        thing = thingImage.rectTransform;
+        thingLook = thingImage.canvasRenderer;
+        front = AddLayer(pouch, "Front").gameObject;
+        Image flap = AddLayer(pouch, "Closed");
+        closed = flap.gameObject;
+        closedLook = flap.canvasRenderer;
 
-        label.transform.SetParent(face, false);
+        label.transform.SetParent(pouch, false);
+        label.transform.SetAsLastSibling();
         label.enableAutoSizing = false;
         label.fontSize = NUMBER_SIZE;
-        label.color = Color.white;
+        label.color = HudPaper.LIGHT;
         labelLook = label.canvasRenderer;
         Draw();
     }
 
-    /// <summary>Makes the button stand for another skill.</summary>
+    /// <summary>Puts something else into the pouch. The picture has to be as large as the pouch, and the seam lights up in this color.</summary>
     public void SetSkill(Sprite picture, Color color)
     {
-        icon.sprite = picture;
-        paint = color;
+        thingImage.sprite = picture;
+        light = color;
     }
 
-    private static Image AddLayer(Transform parent, string name)
-    {
-        var layer = MenuFactory.FullScreen(parent, name).gameObject.AddComponent<Image>();
-        layer.sprite = Resources.Load<Sprite>(PATH + name);
-        layer.raycastTarget = false;
-        return layer;
-    }
+    private static Image AddLayer(Transform parent, string name) => MenuFactory.Plate(MenuFactory.FullScreen(parent, name), PATH + name, Color.white);
 
     /// <summary>Called every frame of the run.</summary>
     public void ShowCooldown(float secondsLeft, float cooldown)
@@ -154,34 +124,36 @@ public class SkillButton : MonoBehaviour, IPointerDownHandler
         HapticsManager.Play(HapticCue.Tap);
     }
 
-    /// <summary>A gate made the skill ready at once. The ring runs full before the face comes up.</summary>
+    /// <summary>A gate made the skill ready at once. The seam runs full before the pouch opens.</summary>
     public void ShowReset()
     {
         sweepFrom = isReady ? 0f : charge;
         sweepLeft = SWEEP_SECONDS;
     }
 
+    // It is grabbed out of the pouch, which then falls shut.
     private void ShowPressed()
     {
         depth = PRESSED;
-        burstLeft = BURST_SECONDS;
-        flashLeft = sweepLeft = knockLeft = 0f;
+        sincePressed = 0f;
+        sinceReady = 99f;
+        sweepLeft = knockLeft = 0f;
         HapticsManager.Play(HapticCue.GateClaimed);
     }
 
     private void ShowReady()
     {
         depth = KICKED_UP;
-        flashLeft = FLASH_SECONDS;
-        glowTime = 0f;
+        sinceReady = glowTime = 0f;
+        sincePressed = 99f;
     }
 
     // On real time, so it also comes to rest while the game stands still.
     void Update()
     {
         float step = Mathf.Min(Time.unscaledDeltaTime, MAX_STEP);
-        flashLeft = Mathf.Max(0f, flashLeft - step);
-        burstLeft = Mathf.Max(0f, burstLeft - step);
+        sincePressed += step;
+        sinceReady += step;
         knockLeft = Mathf.Max(0f, knockLeft - step);
         glowTime += step;
         if (sweepLeft > 0f)
@@ -190,7 +162,7 @@ public class SkillButton : MonoBehaviour, IPointerDownHandler
             if (sweepLeft <= 0f) ShowReady();
         }
         // Comes to rest without swinging past it.
-        depth = Mathf.Lerp(depth, LooksReady ? 0f : WAITING, 1f - Mathf.Exp(-SETTLE_SPEED * step));
+        depth = Mathf.Lerp(depth, 0f, 1f - Mathf.Exp(-SETTLE_SPEED * step));
         Draw();
     }
 
@@ -198,31 +170,36 @@ public class SkillButton : MonoBehaviour, IPointerDownHandler
 
     private void Draw()
     {
-        float knock = knockLeft / KNOCK_SECONDS;
-        float sunk = depth + KNOCK * knock;
-        face.localScale = (1f - DEPTH_SCALE * sunk) * Vector3.one;
-        face.anchoredPosition = new Vector2(0f, -DEPTH_DROP * sunk);
+        bool looksReady = LooksReady, isOpen = looksReady || sincePressed < CLOSES_AFTER;
+        if (closed.activeSelf == isOpen)
+        {
+            back.SetActive(isOpen);
+            front.SetActive(isOpen);
+            closed.SetActive(!isOpen);
+            if (!isOpen) depth = 0.5f; // The flap falls.
+        }
+        float knock = knockLeft / KNOCK_SECONDS, sunk = depth + KNOCK * knock;
+        pouch.localScale = (1f - DEPTH_SCALE * sunk) * Vector3.one;
+        pouch.anchoredPosition = new Vector2(Mathf.Sin(knock * Mathf.PI * 3f) * 7f * knock, -DEPTH_DROP * sunk);
+        closedLook.SetColor(Color.Lerp(CLOSED, REFUSED, knock));
 
-        bool looksReady = LooksReady;
-        faceLook.SetColor(looksReady ? paint : Color.Lerp(DARK_PAINT, REFUSED_PAINT, knock));
-        iconLook.SetColor(looksReady ? Color.white : DIM_ICON);
-        labelLook.SetAlpha(isReady ? 0f : 1f);
+        // Comes up as the pouch opens, and is pulled out when it is used.
+        float grabbed = sincePressed / GRAB_SECONDS, risen = Mathf.Clamp01(sinceReady / RISE_SECONDS);
+        thingLook.SetAlpha(looksReady ? 1f : isOpen ? 1f - Mathf.Clamp01(grabbed) : 0f);
+        float breath = Mathf.Sin(glowTime * PULSES_PER_SECOND * 2f * Mathf.PI) * 2f;
+        thing.anchoredPosition = new Vector2(0f, looksReady ? -RISE * (1f - risen) * (1f - risen) + breath : GRAB_HEIGHT * grabbed);
+        labelLook.SetAlpha(isReady || isOpen ? 0f : 1f);
 
         cooldownFill.fillAmount = sweepLeft > 0f ? Mathf.Lerp(1f, sweepFrom, sweepLeft / SWEEP_SECONDS) : charge;
-        lightLook.SetColor(sweepLeft > 0f ? RESET_LIGHT : looksReady ? ReadyLight() : CHARGING_LIGHT);
-
-        float flash = flashLeft / FLASH_SECONDS;
-        flashLook.SetAlpha(flash * flash * (GameSettings.IsFlashReduced ? SOFT_FLASH_ALPHA : FLASH_ALPHA));
-
-        float flown = 1f - burstLeft / BURST_SECONDS;
-        burst.localScale = Mathf.Lerp(BURST_FROM, BURST_TO, 1f - (1f - flown) * (1f - flown)) * Vector3.one;
-        burstLook.SetColor(new Color(1f, 0.8f, 0.45f, burstLeft > 0f ? 1f - flown * flown : 0f));
+        seamLook.SetColor(sweepLeft > 0f ? RESET_LIGHT : looksReady ? ReadyLight() : CHARGING_LIGHT);
+        float lit = 1f - Mathf.Clamp01(sinceReady / LIGHT_SECONDS);
+        lightLook.SetAlpha(looksReady ? Mathf.Max(lit * (GameSettings.IsFlashReduced ? 0.4f : 0.9f), 0.2f) : 0f);
     }
 
     private Color ReadyLight()
     {
         if (TutorialLight != null && TutorialLight.IsOn) return READY_LIGHT_HIGH;
-        return Color.Lerp(READY_LIGHT_LOW, READY_LIGHT_HIGH, 0.5f + 0.5f * Mathf.Cos(glowTime * PULSES_PER_SECOND * 2f * Mathf.PI));
+        return Color.Lerp(light, READY_LIGHT_HIGH, 0.5f + 0.5f * Mathf.Cos(glowTime * PULSES_PER_SECOND * 2f * Mathf.PI));
     }
 #endif
 }

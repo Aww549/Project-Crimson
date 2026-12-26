@@ -4,13 +4,13 @@ using static SurvivorArt;
 /// <summary>
 /// The Riflemen, who grow with Sanctuary: civilians in their own torn clothes, the same people patched up, a militia in
 /// matching vests and shoulder pads but still bareheaded, and at Rank 4 the Sanctuary Guard, the only ones with helmets
-/// and plates.
+/// and plates: dark steel they beat into shape themselves, over blue work clothes, with leather and a painted mark.
 /// </summary>
 public static class SoldierArt
 {
     // Blue and ochre, stronger than any zombie's rags.
     private static readonly Color BLUE = new Color(0.4f, 0.66f, 0.98f), DEEP_BLUE = new Color(0.27f, 0.47f, 0.78f), TEAL = new Color(0.34f, 0.62f, 0.64f), OCHRE = new Color(0.9f, 0.62f, 0.28f), YELLOW = new Color(0.94f, 0.77f, 0.34f), CAMEL = new Color(0.82f, 0.58f, 0.36f);
-    private static readonly Color CREAM = new Color(0.94f, 0.9f, 0.78f), SCAVENGED = new Color(0.66f, 0.56f, 0.4f), MILITIA = new Color(0.8f, 0.76f, 0.62f), PLATE = new Color(0.92f, 0.92f, 0.88f);
+    private static readonly Color CREAM = new Color(0.94f, 0.9f, 0.78f), SCAVENGED = new Color(0.66f, 0.56f, 0.4f), MILITIA = new Color(0.8f, 0.76f, 0.62f), PLATE = new Color(0.4f, 0.42f, 0.46f), LEATHER = new Color(0.46f, 0.3f, 0.19f);
 
     /// <summary>How many different people each Rank has.</summary>
     public static readonly int[] LOOKS = { 6, 5, 4, 4 };
@@ -112,18 +112,22 @@ public static class SoldierArt
         var who = new Person
         {
             isFemale = look % 2 == 1, skin = look == 0 || look == 3 ? TAN : look == 1 ? FAIR : BROWN, hair = look == 1 ? BLOND_HAIR : BLACK_HAIR,
-            cut = look == 1 ? Hair.Tail : look == 3 ? Hair.Braid : Hair.None, headgear = look == 0 || look == 3 ? Hat.Visor : Hat.Helmet, hat = PLATE, top = DEEP_BLUE, legs = DEEP_BLUE * 0.62f, bulk = look % 2 == 0 ? 0.93f : 1f
+            cut = look == 1 ? Hair.Tail : look == 3 ? Hair.Braid : Hair.None, headgear = look == 0 || look == 3 ? Hat.Visor : Hat.Helmet, hat = PLATE * 1.05f, top = BLUE * 0.92f, legs = DEEP_BLUE * 0.7f, bulk = look % 2 == 0 ? 0.93f : 1f
         };
         Legs(kit, who, true, PLATE * 0.9f);
         for (int side = -1; side <= 1; side += 2) kit.Limb(side, 0.92f, 0f).Paint(PLATE * 0.85f).Brick(new Vector3(side * 0.13f, 0.32f, 0.045f), new Vector3(0.13f, 0.24f, 0.09f), 0.025f).Brick(new Vector3(side * 0.15f, 0.76f, 0.03f), new Vector3(0.11f, 0.22f, 0.19f), 0.025f);
         kit.Limb(0f);
         Torso(kit, who);
-        Vest(kit, who, PLATE, DEEP_BLUE * 0.8f);
+        Vest(kit, who, LEATHER, LEATHER * 0.72f);
         kit.At(Vector3.zero).Paint(PLATE * 0.95f).Brick(new Vector3(0f, 1.36f, 0.23f), new Vector3(0.3f, 0.19f, 0.06f), 0.02f, new Vector3(8f, 0f, 0f), 1.1f);
         kit.Paint(DEEP_BLUE).Lathe(new Vector3(0f, 1.46f, 0.03f), default, new Vector3(1f, 1f, 0.9f), 8, false, new Vector2(0.18f, 0f), new Vector2(0.15f, 0.075f));
         Head(kit, who, DEEP_BLUE * 0.8f);
-        Carry(kit, look < 2 ? Pack.Hard : Pack.Frame, look < 2 ? PLATE * 0.85f : CANVAS * 0.95f, DEEP_BLUE);
-        Arms(kit, who, 1f, GUN * 1.3f);
+        // A stripe of paint over the helmet, and scratches down to the bare metal.
+        kit.At(new Vector3(0f, 0f, 0.07f)).Paint(CREAM * 0.94f).Brick(new Vector3(0.075f, 1.79f, -0.02f), new Vector3(0.045f, 0.03f, 0.22f), 0.008f, new Vector3(0f, 0f, -26f));
+        kit.Paint(PLATE * 1.7f).Brick(new Vector3(-0.1f, 1.765f, -0.07f), new Vector3(0.012f, 0.02f, 0.1f), 0f, new Vector3(0f, 24f, 32f)).At(Vector3.zero);
+        Carry(kit, look < 2 ? Pack.Hard : Pack.Frame, look < 2 ? LEATHER * 1.12f : CANVAS * 0.95f, DEEP_BLUE);
+        Mark(kit, look < 2 ? new Vector3(0f, 1.3f, -0.392f) : new Vector3(0f, 1.18f, -0.42f), CREAM);
+        Arms(kit, who, 1f, LEATHER * 0.8f);
         Shoulders(kit, who, PLATE, 1.15f, BLUE);
         Hold(kit, Gun.Rifle);
     }

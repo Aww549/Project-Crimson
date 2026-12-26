@@ -45,7 +45,7 @@ public class MistBank : MonoBehaviour
         {
             float depth = 1f - i / (LAYERS - 1f); // The farthest first.
             // Thin at the front, dense at the back. Red only keeps the layers apart.
-            Color32 color = new Color(i / (float)LAYERS, 0f, 0f, Mathf.Lerp(0.26f, 0.62f, depth));
+            Color32 color = new Color(i / (float)LAYERS, 0f, 0f, Mathf.Lerp(0.34f, 0.66f, depth));
             for (int corner = 0; corner < 4; corner++)
             {
                 bool isRight = corner == 1 || corner == 2, isTop = corner >= 2;

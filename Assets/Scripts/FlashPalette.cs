@@ -28,6 +28,8 @@ public class FlashPalette : ScriptableObject
     public Material sparkMaterial;
     [Tooltip("The squad's shield, and the cells it breaks into.")]
     public Material shieldMaterial;
+    [Tooltip("What it breaks into. Takes its color from the particles.")]
+    public Material shieldPieceMaterial;
     public Mesh shieldCell;
     [Header("Gates, built by GateArt")]
     public Material gateMaterial;

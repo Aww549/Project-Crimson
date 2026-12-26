@@ -21,7 +21,7 @@ CBUFFER_START(UnityPerMaterial)
     half _Fogged;
 CBUFFER_END
 
-// Set once per frame by PlayerVisuals. X is how far the squad is into its stride: 0 braced, 1 running.
+// Set once per frame by PlayerVisuals. X is how far the squad is into its stride: 0 braced, 1 running. Y is how far weapons are lowered.
 float _RoadScrollDist;
 float4 _SquadPose;
 // Set once per run by BiomeApplier.
@@ -33,6 +33,9 @@ half4 _RimColor;
 #define PROWL_ALONE 4
 #define TOOL_ANGLE 1.15
 #define BRACED_ANGLE 0.32
+// Arms and weapon have this in place of a swing.
+#define HELD 3.5
+#define LOWERED_ANGLE 0.8
 // As far as every zombie's lunge reaches; ModelArt checks that. From there on its feet also cover part of the gap it closes.
 #define LUNGE_DISTANCE 9.0
 #define LUNGE_STRIDE 0.35
@@ -132,7 +135,7 @@ void ApplyWalk(inout StylizedAttributes input)
         float step, rise;
         sincos(alone.x * PI / max(_StepLength * input.limb.w, 0.01), step, rise);
         float3 moved = input.positionOS.xyz;
-        TurnAcross(moved, input.normalOS, input.limb.yz, input.limb.x > 2.0 ? alone.z * TOOL_ANGLE : input.limb.x * step * _Swing * alone.y);
+        TurnAcross(moved, input.normalOS, input.limb.yz, input.limb.x > 2.0 ? (input.limb.x > HELD ? 0.0 : alone.z * TOOL_ANGLE) : input.limb.x * step * _Swing * alone.y);
         moved.y += abs(rise) * _Bob * alone.y;
         input.positionOS.xyz = moved;
         return;
@@ -151,7 +154,15 @@ void ApplyWalk(inout StylizedAttributes input)
     sincos(travelled * PI / max(_StepLength * input.limb.w, 0.01), swing, lift);
 
     float3 position = input.positionOS.xyz;
-    TurnAcross(position, input.normalOS, input.limb.yz, input.limb.x * lerp(BRACED_ANGLE, swing * _Swing, stride));
+    float angle = input.limb.x * lerp(BRACED_ANGLE, swing * _Swing, stride);
+    if (abs(input.limb.x) > HELD)
+    {
+        // Low ready. Everyone has a moment of their own, which only depends on their place in the squad.
+        float own = frac(UNITY_MATRIX_M._m03 * 0.61 + (UNITY_MATRIX_M._m23 - _RoadScrollDist) * 0.37 + 8.0) * 0.45;
+        float lowered = smoothstep(0.0, 1.0, saturate(_SquadPose.y * 1.45 - own));
+        angle = sign(input.limb.x) * lowered * (LOWERED_ANGLE + 0.035 * swing * stride);
+    }
+    TurnAcross(position, input.normalOS, input.limb.yz, angle);
     input.positionOS.xyz = position;
 
     input.positionOS.y += abs(lift) * _Bob * stride;

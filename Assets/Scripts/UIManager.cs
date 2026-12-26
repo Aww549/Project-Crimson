@@ -52,10 +52,9 @@ public class UIManager : MonoBehaviour
 
     // The line. Both ends are equally wide, so its middle is the middle of the screen.
     private const float EDGE = 30f, TOP = 28f, LINE = 56f, END = 244f, GAP = 24f, WIDEST = 640f;
-    private const float WINDOW_BAR = 8f, FOLLOWS = 4.5f; // The progress glides after the clock, this many times a second.
+    private const float WINDOW_BAR = 7f, FOLLOWS = 4.5f; // The progress glides after the clock, this many times a second.
     // Below it
-    private const float BELOW = 102f, BOSS_HEIGHT = 56f, BOSS_WIDTH = 900f, UNDER_OFFER = 186f, OVERDRIVE = 160f;
-    private static readonly Color PLATE_COLOR = new Color(0.03f, 0.05f, 0.1f, 0.72f);
+    private const float BELOW = 102f, BOSS_HEIGHT = 56f, BOSS_WIDTH = 900f, UNDER_OFFER = 186f, OVERDRIVE = 160f, BANNER = 330f, BANNER_WIDE = 190f;
     private const string SCRAP_FORMAT = MenuFactory.SCRAP + " {0}";
     private const float SCRAP_SECONDS = 0.25f;
 
@@ -108,11 +107,15 @@ public class UIManager : MonoBehaviour
         healthBar.Set(health);
         healthBar.SetShield(hasShield);
 
-        scrapPlate = Plate(scrapCountText.rectTransform);
-        scrapLight = ScrapCounter.Create(scrapPlate, scrapCountText, LINE);
-        scrapCountText.alignment = TextAlignmentOptions.Center;
-        Round((RectTransform)bossBar.transform, BOSS_HEIGHT).color = PLATE_COLOR;
-        Round(bossFill, BOSS_HEIGHT);
+        scrapPlate = Under(scrapCountText.rectTransform);
+        scrapLight = ScrapCounter.Create(scrapPlate);
+        Write(scrapCountText, 45f);
+        scrapCountText.margin = new Vector4(26f, 0f, 0f, 0f); // Clear of the hole.
+        Write(healthText, 45f);
+        HudPaper.Sheet((RectTransform)bossBar.transform);
+        bossFill.parent.gameObject.AddComponent<RectMask2D>().padding = Vector4.one * HudPaper.LINE;
+        bossFillImage.sprite = Resources.Load<Sprite>(HudPaper.PAINT);
+        Write(bossNameText, 44f);
 
         var bar = (RectTransform)stageProgressFill.parent;
         if (!RunManager.Instance.IsEndless)
@@ -121,12 +124,12 @@ public class UIManager : MonoBehaviour
             stageProgressFill.gameObject.SetActive(false);
             return;
         }
-        Round(bar, WINDOW_BAR).color = new Color(1f, 1f, 1f, 0.16f);
-        Round(stageProgressFill, WINDOW_BAR).color = MenuFactory.GOLD_COLOR;
+        Round(bar, WINDOW_BAR).color = new Color(HudPaper.INK.r, HudPaper.INK.g, HudPaper.INK.b, 0.25f);
+        Round(stageProgressFill, WINDOW_BAR).color = HudPaper.PENCIL;
         bar.gameObject.AddComponent<Canvas>(); // Moves in every frame, and nothing else has to be drawn again for it.
-        distancePlate = Plate(distanceText.rectTransform);
-        distanceText.alignment = TextAlignmentOptions.Center;
-        distanceText.fontSize = 42f;
+        distancePlate = Under(distanceText.rectTransform);
+        HudPaper.Sheet(distancePlate);
+        Write(distanceText, 39f);
         distanceText.margin = new Vector4(0f, 0f, 0f, 8f);
         bar.SetAsLastSibling();
     }
@@ -140,13 +143,22 @@ public class UIManager : MonoBehaviour
         return image;
     }
 
-    // Behind a text and as big, so it can be read in front of any sky.
-    private static RectTransform Plate(RectTransform text)
+    // Behind a text and as big.
+    private static RectTransform Under(RectTransform text)
     {
         RectTransform rect = MenuFactory.FullScreen(text.parent, text.name + " Plate");
         rect.SetSiblingIndex(text.GetSiblingIndex());
-        MenuFactory.Plate(rect, "UI/Rounded", PLATE_COLOR).pixelsPerUnitMultiplier = 64f / LINE;
         return rect;
+    }
+
+    // Ink on paper, in the narrow letters of the titles.
+    private void Write(TextMeshProUGUI text, float size)
+    {
+        text.font = extractButton.Font;
+        text.fontSize = size;
+        text.color = HudPaper.INK;
+        text.fontStyle = FontStyles.Normal;
+        text.alignment = TextAlignmentOptions.Center;
     }
 
     private void Arrange()
@@ -165,7 +177,7 @@ public class UIManager : MonoBehaviour
         Put(distanceText.rectTransform, 0.5f, 0f, middle, TOP, LINE);
         if (distancePlate != null) Put(distancePlate, 0.5f, 0f, middle, TOP, LINE);
         var bar = (RectTransform)stageProgressFill.parent;
-        Put(bar, 0.5f, 0f, isEndless ? middle - 36f : middle, isEndless ? TOP + LINE - WINDOW_BAR - 5f : TOP, isEndless ? WINDOW_BAR : LINE);
+        Put(bar, 0.5f, 0f, isEndless ? middle - 36f : middle, isEndless ? TOP + LINE - WINDOW_BAR - 9f : TOP, isEndless ? WINDOW_BAR : LINE);
         if (!isEndless && middle != middleWidth)
         {
             if (road != null) Destroy(road.gameObject);
@@ -177,6 +189,7 @@ public class UIManager : MonoBehaviour
         Put((RectTransform)bossBar.transform, 0.5f, 0f, isWide ? Mathf.Min(BOSS_WIDTH, room) : BOSS_WIDTH, isWide ? TOP : BELOW, BOSS_HEIGHT);
         float below = isEndless ? UNDER_OFFER : isBoss && !isWide ? BELOW + BOSS_HEIGHT + 14f : BELOW;
         radio.PlaceAt(isWide, below);
+        stageBannerText.rectTransform.anchoredPosition = new Vector2(0f, isWide ? BANNER_WIDE : BANNER);
         overdriveText.rectTransform.anchoredPosition = new Vector2(0f, -(isWide ? BELOW : below + OVERDRIVE));
     }
 
@@ -278,7 +291,7 @@ public class UIManager : MonoBehaviour
 
     public void UpdateHealth(int health, int maxHealth)
     {
-        healthText.SetText("{0} HP", health);
+        healthText.SetText("{0}", health);
         this.health = (float)health / maxHealth;
 #if !SWARM_SIM
         if (healthBar != null) healthBar.Set(this.health);
@@ -332,6 +345,11 @@ public class UIManager : MonoBehaviour
     public void UpdateBoss(float healthFraction, BossBarState state)
     {
         SetFill(bossFill, healthFraction);
+#if !SWARM_SIM
+        // Its name stands in the middle: on paint first, then on paper.
+        Color ink = healthFraction > 0.5f && state != BossBarState.Vulnerable ? HudPaper.LIGHT : HudPaper.INK;
+        if (bossNameText.color != ink) bossNameText.color = ink;
+#endif
         bossFillImage.color = state == BossBarState.Vulnerable ? BOSS_VULNERABLE_COLOR
             : state == BossBarState.Barricaded ? BOSS_BARRICADED_COLOR
             : state == BossBarState.Channeling ? BOSS_CHANNELING_COLOR

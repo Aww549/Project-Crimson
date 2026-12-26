@@ -11,11 +11,8 @@ public static class MistArt
     {
         if (!AssetDatabase.IsValidFolder("Assets/Resources/Mist")) AssetDatabase.CreateFolder("Assets/Resources", "Mist");
         Save("Bank", "The Last Mile/Mist Bank");
-        Save("Sheet", "The Last Mile/Mist Sheet").SetFloat("_Edge", 0f);
-        Save("Rim", "The Last Mile/Mist Sheet").SetFloat("_Edge", 0.085f);
-        Material shade = Save("Shade", "The Last Mile/Mist Sheet");
-        shade.SetFloat("_Edge", 0f);
-        shade.SetFloat("_Fall", 1f);
+        string[] kinds = { "Sheet", "Ground", "Torn", "Wisps" }; // In the order of the shader.
+        for (int i = 0; i < kinds.Length; i++) Save(kinds[i], "The Last Mile/Mist Sheet").SetFloat("_Kind", i);
         AssetDatabase.SaveAssets();
     }
 

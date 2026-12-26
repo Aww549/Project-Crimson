@@ -21,7 +21,7 @@ public class HitSpray : MonoBehaviour
     private const int SPARKS = 6;
     private const float TRACER_SPEED = 75f;
     private const float TRACER_SIZE = 0.05f;
-    private const float SHARD_GRAVITY = 0.7f;
+    private const float SHARD_GRAVITY = 1.5f;
     private const int MAX_DUST = 110;
 
     // Dark and matte, and never as bright as a warning.
@@ -50,7 +50,7 @@ public class HitSpray : MonoBehaviour
         spray.sparks = spray.AddSystem("Sparks", palette.sparkMaterial, MAX_SPARKS, GRAVITY, ParticleSystemRenderMode.Stretch);
         spray.stains = spray.AddSystem("Stains", palette.bloodMaterial, MAX_STAINS, 0f, ParticleSystemRenderMode.HorizontalBillboard);
         spray.tracers = spray.AddSystem("Tracers", palette.sparkMaterial, MAX_TRACERS, 0f, ParticleSystemRenderMode.Stretch);
-        spray.shards = spray.AddSystem("ShieldShards", palette.shieldMaterial, ShieldWall.CELLS, SHARD_GRAVITY, ParticleSystemRenderMode.Mesh);
+        spray.shards = spray.AddSystem("ShieldShards", palette.shieldPieceMaterial, ShieldWall.CELLS, SHARD_GRAVITY, ParticleSystemRenderMode.Mesh);
         spray.dust = spray.AddSystem("Dust", palette.bloodMaterial, MAX_DUST, 0f, ParticleSystemRenderMode.Mesh);
         var cloud = spray.dust.GetComponent<ParticleSystemRenderer>();
         cloud.mesh = Puff();
@@ -166,7 +166,10 @@ public class HitSpray : MonoBehaviour
         tracers.Emit(tracer, 1);
     }
 
-    /// <summary>The squad's shield breaks into its cells. They keep up with the squad, so they never fly through it.</summary>
+    // Bare steel, rust, the paint of a car door and the blue mark on its rim.
+    private static readonly Color[] PLATES = { new Color(0.5f, 0.52f, 0.56f), new Color(0.36f, 0.38f, 0.42f), new Color(0.56f, 0.32f, 0.19f), new Color(0.33f, 0.56f, 0.56f), new Color(0.2f, 0.66f, 0.9f) };
+
+    /// <summary>The squad's shield flies apart. The pieces keep up with the squad, so they never fly through it.</summary>
     public void Shatter(Vector3 squad, float squadSpeed)
     {
         for (int i = 0; i < ShieldWall.CELLS; i++)
@@ -174,12 +177,13 @@ public class HitSpray : MonoBehaviour
             Vector3 cell = ShieldWall.Cell(i);
             var shard = new ParticleSystem.EmitParams
             {
-                position = new Vector3(squad.x + cell.x, cell.y, squad.z + ShieldWall.DISTANCE + cell.z),
-                velocity = new Vector3(cell.x * 1.8f + Range(-0.8f, 0.8f), Range(0.5f, 3f), squadSpeed + Range(0.5f, 3f)),
-                startSize = 1f,
-                startLifetime = Range(0.3f, 0.5f),
-                startColor = Color.white,
-                angularVelocity3D = new Vector3(Range(-420f, 420f), Range(-420f, 420f), Range(-200f, 200f))
+                position = new Vector3(squad.x + cell.x, cell.y * 0.7f, squad.z + ShieldWall.DISTANCE + cell.z),
+                velocity = new Vector3(cell.x * 2.4f + Range(-1.4f, 1.4f), Range(2.5f, 6.5f), squadSpeed + Range(1.5f, 6f)),
+                startSize = Range(0.5f, 1.15f),
+                startLifetime = Range(0.5f, 0.85f),
+                startColor = PLATES[i % PLATES.Length] * Range(0.85f, 1.15f),
+                rotation3D = new Vector3(Range(0f, 360f), Range(0f, 360f), Range(0f, 360f)),
+                angularVelocity3D = new Vector3(Range(-620f, 620f), Range(-420f, 420f), Range(-420f, 420f))
             };
             shards.Emit(shard, 1);
         }

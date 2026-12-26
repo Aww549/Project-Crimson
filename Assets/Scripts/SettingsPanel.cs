@@ -1,37 +1,22 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>Volume, mute, comfort and graphics, and the way to the About page. Covers whichever menu opened it.</summary>
-public class SettingsPanel : MonoBehaviour
+public class SettingsPanel : ShutterPage
 {
-    private const float VOLUME_STEP = 0.1f;
+    private const int NOTCHES = 10;
+    private const float VOLUME_STEP = 1f / NOTCHES, VOLUME_ROW = 214f;
     private const string GEAR_PATH = "UI/Gear";
-    private const float ROW_HEIGHT = 140f;
-    private const float ROW_SPACING = 152f;
-    private const float FIRST_ROW = 470f;
+    private static readonly Color LIT = new Color32(250, 190, 48, 255), DARK = new Color32(20, 26, 40, 255), MUTED = new Color32(92, 98, 112, 255);
 
-    private TextMeshProUGUI musicText;
-    private TextMeshProUGUI sfxText;
-    private Button musicToggle;
-    private Button sfxToggle;
-    private Button shakeToggle;
-    private Button flashToggle;
-    private Button vibrationToggle;
-    private Button graphicsToggle;
+    private Image[] musicNotches, sfxNotches, graphicsNotches;
+    private FlipSwitch musicSwitch, sfxSwitch, shakeSwitch, flashSwitch, vibrationSwitch;
+    private TextMeshProUGUI graphicsText;
 
     /// <summary>Builds it hidden. Create it last, so it is drawn over everything else.</summary>
-    public static SettingsPanel Create(MenuFactory factory, Transform parent)
-    {
-        RectTransform rect = MenuFactory.FullScreen(parent, "SettingsPanel");
-        rect.gameObject.SetActive(false);
-        var panel = rect.gameObject.AddComponent<SettingsPanel>();
-        panel.Build(factory);
-        PanelTransition.Add(rect.gameObject, new Vector2(0f, -50f));
-        return panel;
-    }
-
-    public void Open() => gameObject.SetActive(true);
+    public static SettingsPanel Create(MenuFactory factory, Transform parent) => Create<SettingsPanel>(factory, parent, "SETTINGS");
 
     /// <summary>The gear in the top right corner that opens this.</summary>
     public void AddGear(MenuFactory factory, Transform parent)
@@ -47,39 +32,77 @@ public class SettingsPanel : MonoBehaviour
         icon.raycastTarget = false;
     }
 
-    private void Build(MenuFactory factory)
+    protected override void Build()
     {
-        MenuFactory.Backdrop(transform);
-        factory.Title(transform, "SETTINGS", 620f);
-        (musicText, musicToggle) = AddRow(factory, "MUSIC", RowY(0), ChangeMusic, () => GameSettings.IsMusicMuted = !GameSettings.IsMusicMuted);
-        (sfxText, sfxToggle) = AddRow(factory, "SOUND", RowY(1), ChangeSfx, () => GameSettings.IsSfxMuted = !GameSettings.IsSfxMuted);
-        shakeToggle = AddToggleRow(factory, "SCREEN SHAKE", RowY(2), () => GameSettings.IsShakeReduced = !GameSettings.IsShakeReduced);
-        flashToggle = AddToggleRow(factory, "FLASHES", RowY(3), () => GameSettings.IsFlashReduced = !GameSettings.IsFlashReduced);
-        vibrationToggle = AddToggleRow(factory, "VIBRATION", RowY(4), ToggleVibration);
-        if (GraphicsPresets.AreAvailable) graphicsToggle = AddToggleRow(factory, "GRAPHICS", RowY(5), NextGraphics);
-        AboutPanel about = AboutPanel.Create(factory, transform);
-        factory.Button(transform, "ABOUT", new Vector2(0f, -425f), new Vector2(640f, 100f), about.Open);
-        factory.Button(transform, "BACK", new Vector2(0f, -560f), new Vector2(640f, 120f), () => gameObject.SetActive(false)).gameObject.AddComponent<OnBackKey>();
+        (musicNotches, musicSwitch) = AddVolume("MUSIC", ChangeMusic, () => GameSettings.IsMusicMuted = !GameSettings.IsMusicMuted);
+        (sfxNotches, sfxSwitch) = AddVolume("SOUND", ChangeSfx, () => GameSettings.IsSfxMuted = !GameSettings.IsSfxMuted);
+        vibrationSwitch = AddSwitch(0, "VIBRATION", ToggleVibration);
+        shakeSwitch = AddSwitch(1, "SCREEN SHAKE", () => GameSettings.IsShakeReduced = !GameSettings.IsShakeReduced);
+        flashSwitch = AddSwitch(1, "FLASHES", () => GameSettings.IsFlashReduced = !GameSettings.IsFlashReduced);
+        if (GraphicsPresets.AreAvailable) AddGraphics();
+        AboutPanel about = AboutPanel.Create(Factory, transform);
+        RectTransform row = Row(1, "About", 116f, false);
+        MenuFactory.Fill((RectTransform)Factory.Button(row, "ABOUT", Vector2.zero, Vector2.zero, about.Open).transform, 0f, 1f);
         about.transform.SetAsLastSibling(); // Over everything else.
     }
 
-    private static float RowY(int row) => FIRST_ROW - row * ROW_SPACING;
-
-    private (TextMeshProUGUI, Button) AddRow(MenuFactory factory, string title, float y, System.Action<float> change, UnityEngine.Events.UnityAction toggle)
+    // The name and its switch above, ten notches between minus and plus below.
+    private (Image[], FlipSwitch) AddVolume(string title, System.Action<float> change, UnityAction toggle)
     {
-        MenuFactory.Card(transform, new Vector2(0f, y), new Vector2(900f, ROW_HEIGHT));
-        factory.LeftLabel(transform, title, new Vector2(-305f, y), new Vector2(220f, 80f), 52f).text = title;
-        factory.Button(transform, "-", new Vector2(-105f, y), new Vector2(110f, 110f), () => change(-VOLUME_STEP));
-        TextMeshProUGUI value = factory.Label(transform, title + " Volume", new Vector2(30f, y), new Vector2(140f, 80f), 48f);
-        factory.Button(transform, "+", new Vector2(165f, y), new Vector2(110f, 110f), () => change(VOLUME_STEP));
-        return (value, factory.Button(transform, title + " Toggle", new Vector2(335f, y), new Vector2(180f, 110f), toggle));
+        RectTransform row = Row(0, title, VOLUME_ROW);
+        RectTransform upper = MenuFactory.TopStrip(row, "Upper", 6f, 104f), lower = MenuFactory.BottomStrip(row, "Lower", 104f);
+        lower.anchoredPosition += Vector2.up * 2f;
+        Name(upper, title);
+        FlipSwitch flip = FlipSwitch.On(At(upper, title + " Toggle", 22f, 380f, toggle), Factory);
+        Button less = At(lower, title + " -", 0f, 96f, () => change(-VOLUME_STEP)), more = At(lower, title + " +", 22f, 96f, () => change(VOLUME_STEP));
+        less.GetComponentInChildren<TextMeshProUGUI>(true).text = "-";
+        more.GetComponentInChildren<TextMeshProUGUI>(true).text = "+";
+        var left = (RectTransform)less.transform;
+        left.anchorMin = Vector2.zero;
+        left.anchorMax = new Vector2(0f, 1f);
+        left.pivot = new Vector2(0f, 0.5f);
+        left.anchoredPosition = new Vector2(22f, 0f);
+        RectTransform middle = MenuFactory.FullScreen(lower, "Notches");
+        middle.offsetMin = new Vector2(136f, 20f);
+        middle.offsetMax = new Vector2(-136f, -20f);
+        return (Notches(middle, NOTCHES), flip);
     }
 
-    private Button AddToggleRow(MenuFactory factory, string title, float y, UnityEngine.Events.UnityAction toggle)
+    private static Image[] Notches(RectTransform place, int count)
     {
-        MenuFactory.Card(transform, new Vector2(0f, y), new Vector2(900f, ROW_HEIGHT));
-        factory.LeftLabel(transform, title, new Vector2(-165f, y), new Vector2(500f, 80f), 52f).text = title;
-        return factory.Button(transform, title + " Toggle", new Vector2(275f, y), new Vector2(300f, 110f), toggle);
+        var notches = new Image[count];
+        for (int i = 0; i < count; i++)
+        {
+            RectTransform notch = MenuFactory.FullScreen(place, "Notch");
+            MenuFactory.Fill(notch, i / (float)count, (i + 1f) / count);
+            notch.offsetMin = new Vector2(5f, 0f);
+            notch.offsetMax = new Vector2(-5f, 0f);
+            notches[i] = MenuFactory.Plate(notch, "UI/Rounded", DARK);
+            notches[i].pixelsPerUnitMultiplier = 32f / 7f;
+        }
+        return notches;
+    }
+
+    private FlipSwitch AddSwitch(int column, string title, UnityAction toggle)
+    {
+        RectTransform row = Row(column, title);
+        Name(row, title, 0.52f);
+        return FlipSwitch.On(At(row, title + " Toggle", 22f, 400f, toggle), Factory);
+    }
+
+    // More than two choices, so the whole plate steps through them.
+    private void AddGraphics()
+    {
+        RectTransform row = Row(1, "GRAPHICS");
+        Name(row, "GRAPHICS", 0.4f);
+        Button button = At(row, "GRAPHICS Toggle", 22f, 400f, NextGraphics);
+        button.GetComponentInChildren<TextMeshProUGUI>(true).text = "";
+        RectTransform upper = MenuFactory.FullScreen(button.transform, "State"), lower = MenuFactory.FullScreen(button.transform, "Notches");
+        MenuFactory.Fill(upper, 0f, 1f, 0.32f, 1f);
+        graphicsText = Factory.Line(upper, 44f, TextAlignmentOptions.Center);
+        graphicsText.font = Factory.TitleFont;
+        MenuFactory.Fill(lower, 0.08f, 0.92f, 0.14f, 0.32f);
+        graphicsNotches = Notches(lower, GraphicsPresets.COUNT);
     }
 
     void OnEnable()
@@ -121,22 +144,24 @@ public class SettingsPanel : MonoBehaviour
     }
 
     // Rounded, so ten steps down always end at exactly 0.
-    private static float Step(float volume, float step) => Mathf.Round((volume + step) * 10f) / 10f;
+    private static float Step(float volume, float step) => Mathf.Round((volume + step) * NOTCHES) / NOTCHES;
 
     private void Refresh()
     {
-        ShowRow(musicText, musicToggle, GameSettings.MusicVolume, GameSettings.IsMusicMuted);
-        ShowRow(sfxText, sfxToggle, GameSettings.SfxVolume, GameSettings.IsSfxMuted);
-        shakeToggle.GetComponentInChildren<TextMeshProUGUI>(true).text = GameSettings.IsShakeReduced ? "REDUCED" : "FULL";
-        flashToggle.GetComponentInChildren<TextMeshProUGUI>(true).text = GameSettings.IsFlashReduced ? "REDUCED" : "FULL";
-        if (graphicsToggle != null) graphicsToggle.GetComponentInChildren<TextMeshProUGUI>(true).text = GraphicsPresets.Name(GameSettings.Graphics);
-        vibrationToggle.GetComponentInChildren<TextMeshProUGUI>(true).text = GameSettings.IsVibrationOn ? "ON" : "OFF";
+        ShowVolume(musicNotches, musicSwitch, GameSettings.MusicVolume, GameSettings.IsMusicMuted);
+        ShowVolume(sfxNotches, sfxSwitch, GameSettings.SfxVolume, GameSettings.IsSfxMuted);
+        shakeSwitch.Show(!GameSettings.IsShakeReduced, GameSettings.IsShakeReduced ? "REDUCED" : "FULL");
+        flashSwitch.Show(!GameSettings.IsFlashReduced, GameSettings.IsFlashReduced ? "REDUCED" : "FULL");
+        vibrationSwitch.Show(GameSettings.IsVibrationOn, GameSettings.IsVibrationOn ? "ON" : "OFF");
+        if (graphicsText == null) return;
+        graphicsText.text = GraphicsPresets.Name(GameSettings.Graphics);
+        for (int i = 0; i < graphicsNotches.Length; i++) graphicsNotches[i].color = i <= GameSettings.Graphics ? LIT : DARK;
     }
 
-    private static void ShowRow(TextMeshProUGUI value, Button toggle, float volume, bool isMuted)
+    private static void ShowVolume(Image[] notches, FlipSwitch flip, float volume, bool isMuted)
     {
-        value.text = SquadText.Percent(volume);
-        value.color = isMuted ? MenuFactory.DISABLED_COLOR : MenuFactory.TEXT_COLOR;
-        toggle.GetComponentInChildren<TextMeshProUGUI>(true).text = isMuted ? "MUTED" : "ON";
+        int lit = Mathf.RoundToInt(volume * NOTCHES);
+        for (int i = 0; i < notches.Length; i++) notches[i].color = i >= lit ? DARK : isMuted ? MUTED : LIT;
+        flip.Show(!isMuted, isMuted ? "MUTED" : "ON");
     }
 }

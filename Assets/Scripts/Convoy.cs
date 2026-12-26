@@ -131,7 +131,7 @@ public class Convoy : MonoBehaviour
         gameObject.SetActive(true);
         MoveTo(-movement.LaneX, from); // The lane the squad is not in.
         lastZ = from;
-        speed = isPickingUp ? squadSpeed : squadSpeed + PASSING_SPEED;
+        speed = isPickingUp ? squadSpeed : PASSING_SPEED;
         nextDust = 0f;
     }
 
@@ -167,7 +167,7 @@ public class Convoy : MonoBehaviour
     // Overtakes the squad and leaves them behind.
     private void Escort()
     {
-        MoveTo(transform.position.x, from + (squadSpeed + PASSING_SPEED) * elapsed + REACH * 0.6f * Mathf.Pow(elapsed / REACH_SECONDS, PULL));
+        MoveTo(transform.position.x, from + PASSING_SPEED * elapsed + REACH * 0.25f * Mathf.Pow(elapsed / REACH_SECONDS, PULL));
     }
 
     private void PickUp()

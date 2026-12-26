@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// The end of a won run. The camera comes down behind the squad, the vehicle rolls past, and all of them go on into a bank of
-/// mist that stands across the road: first the vehicle, then the squad, then the camera. Once it sees nothing but mist, the
+/// The end of a won run. Weapons go down and the squad falls into a walk. The camera comes down behind them, the vehicle rolls
+/// past, and all of them go on into a bank of mist that stands across the road: first the vehicle, then the squad, then the camera. Once it sees nothing but mist, the
 /// results come out of it, so nothing ever freezes. A tap brings them at once. Only for show: the run is settled and saved
 /// before it starts. A swarm build never makes one.
 /// </summary>
@@ -13,13 +13,16 @@ public class Departure : MonoBehaviour
 #if !SWARM_SIM
     private const float SKIP_AFTER = 0.4f; // So the last swipe of the run does not skip it.
     private const float GLIDE_SECONDS = 1.15f; // The camera, down from where it was.
-    private const float HASTE = 1.5f, HASTE_SECONDS = 1f; // The squad breaks into a run.
-    private const float BANK_SECONDS = 1.95f, BANK_AFTER_STOP = 15f; // How long the squad runs until it is there, or how far it is from where the vehicle stops for them.
+    private const float WALK = 0.33f, SLOWS_IN = 1.1f; // The share of its speed the squad walks at once nothing is after it.
+    private const float LOWERS_AFTER = 0.25f, LOWERS_IN = 0.9f;
+    private const float CLOSER_AFTER = 1f, CLOSER_IN = 3.2f, CLOSER = 7.5f; // The camera catches up with them in the mist.
+    private const float BANK_SECONDS = 1.3f, BANK_AFTER_STOP = 13f; // How long the squad walks until it is there, or how far it is from where the vehicle stops for them.
     private const float SLOWER = 0.66f; // The camera, compared with the vehicle that takes the squad along.
-    private const float CLOSES_BEFORE = 7f, CLOSED_AFTER = 2.5f, CLOSED_END = 4f; // The fog around the camera, in meters from the front of the bank.
+    private const float CLOSES_BEFORE = 9f, CLOSED_AFTER = 1f, CLOSED_END = 4f; // The fog around the camera, in meters from the front of the bank.
     private const float LONGEST = 8f, REST_AFTER = 1.2f;
 
     private PlayerMovement movement;
+    private PlayerVisuals visuals;
     private CameraFollow view;
     private Convoy convoy;
     private Action onDone;
@@ -35,6 +38,7 @@ public class Departure : MonoBehaviour
         RoadMap.Prepare(stage > 0 ? stage : CampaignRules.ENDLESS_STAGE);
         var departure = new GameObject("Departure").AddComponent<Departure>();
         departure.movement = squad.GetComponent<PlayerMovement>();
+        departure.visuals = squad.playerVisuals;
         departure.convoy = convoy;
         departure.isPickingUp = isPickingUp && convoy != null;
         departure.onDone = whenDone;
@@ -45,7 +49,7 @@ public class Departure : MonoBehaviour
     {
         squadFrom = movement.transform.position.z;
         if (convoy != null) convoy.Arrive(isPickingUp);
-        bankAt = isPickingUp ? convoy.StopsAt + BANK_AFTER_STOP : squadFrom + movement.moveSpeed * (HASTE_SECONDS * (1f + HASTE) * 0.5f + HASTE * (BANK_SECONDS - HASTE_SECONDS));
+        bankAt = isPickingUp ? convoy.StopsAt + BANK_AFTER_STOP : squadFrom + movement.moveSpeed * (SLOWS_IN * (1f + WALK) * 0.5f + WALK * (BANK_SECONDS - SLOWS_IN));
         convoyFrom = isPickingUp ? convoy.StopsAt : 0f;
         clear = new Vector2(RenderSettings.fogStartDistance, RenderSettings.fogEndDistance);
         MistBank.Create(bankAt);
@@ -56,9 +60,11 @@ public class Departure : MonoBehaviour
     void Update()
     {
         elapsed += Time.deltaTime;
-        if (!isPickingUp) movement.Pace = Mathf.Lerp(1f, HASTE, elapsed / HASTE_SECONDS);
+        visuals.Lowered = Mathf.Clamp01((elapsed - LOWERS_AFTER) / LOWERS_IN);
+        if (!isPickingUp) movement.Pace = Mathf.Lerp(1f, WALK, elapsed / SLOWS_IN);
         float ahead = movement.transform.position.z;
         if (isPickingUp && convoy.IsLeaving) ahead += Mathf.Max(0f, convoy.transform.position.z - convoyFrom) * SLOWER;
+        else if (!isPickingUp) ahead += CLOSER * Mathf.SmoothStep(0f, 1f, (elapsed - CLOSER_AFTER) / CLOSER_IN);
         if (view != null) view.ChasePoint = ahead;
         CloseIn();
         if (onDone != null) ReadSkip();
